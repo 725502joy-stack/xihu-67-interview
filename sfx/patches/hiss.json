@@ -1,0 +1,40 @@
+{
+ "name": "hiss",
+ "description": "冒煙／蒸氣：輕輕的「嘶——」。",
+ "layers": [
+  {
+   "wave": "noise",
+   "env": {
+    "attack": 0.08,
+    "hold": 0.25,
+    "release": 0.35,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 2500
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 7000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -30,
+  "peak_db": -1,
+  "highpass": 1000
+ },
+ "vary": {
+  "pitch": 0.5,
+  "gain_db": 1
+ },
+ "expect": {
+  "duration": [
+   0.5,
+   0.9
+  ]
+ }
+}

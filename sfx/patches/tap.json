@@ -1,0 +1,64 @@
+{
+ "name": "tap",
+ "description": "每個字落下／冒出：很輕的木頭「叩」。",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": 700,
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     2.76,
+     -8,
+     0.5
+    ],
+    [
+     5.4,
+     -16,
+     0.3
+    ]
+   ],
+   "env": {
+    "attack": 0.0005,
+    "hold": 0.002,
+    "release": 0.04,
+    "curve": 3
+   }
+  },
+  {
+   "wave": "noise",
+   "env": {
+    "attack": 0.0005,
+    "hold": 0.001,
+    "release": 0.004,
+    "curve": 3
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 3000
+    }
+   ],
+   "gain_db": -14
+  }
+ ],
+ "master": {
+  "lufs": -29,
+  "peak_db": -1,
+  "highpass": 250
+ },
+ "vary": {
+  "pitch": 3,
+  "gain_db": 1.5
+ },
+ "expect": {
+  "duration": [
+   0.02,
+   0.1
+  ]
+ }
+}

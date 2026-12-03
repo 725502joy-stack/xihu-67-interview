@@ -1,0 +1,53 @@
+{
+ "name": "drop",
+ "description": "字掉下去：滑音笛往下「咻～」。",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     1400
+    ],
+    [
+     0.45,
+     350
+    ]
+   ],
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     2,
+     -14,
+     0.5
+    ]
+   ],
+   "env": {
+    "attack": 0.01,
+    "hold": 0.35,
+    "release": 0.1,
+    "curve": 2
+   }
+  }
+ ],
+ "master": {
+  "lufs": -28,
+  "peak_db": -1,
+  "highpass": 200
+ },
+ "vary": {
+  "pitch": 0.5,
+  "gain_db": 1
+ },
+ "expect": {
+  "pitch": "falling",
+  "duration": [
+   0.35,
+   0.6
+  ]
+ }
+}

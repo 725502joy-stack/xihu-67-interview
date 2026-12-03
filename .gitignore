@@ -1,0 +1,12 @@
+# 只在自己電腦上用的檔案，不放上網站
+.claude/
+訪談電影_製作Prompt.md
+sfx/preview/
+tools/_chars.txt
+__pycache__/
+*.pyc
+
+# 系統自動產生的檔案
+.DS_Store
+Thumbs.db
+desktop.ini

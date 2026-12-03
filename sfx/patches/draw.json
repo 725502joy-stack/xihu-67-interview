@@ -1,0 +1,73 @@
+{
+ "name": "draw",
+ "description": "畫線／螢光筆：麥克筆「唰」。",
+ "layers": [
+  {
+   "wave": "noise",
+   "env": {
+    "attack": 0.03,
+    "hold": 0.18,
+    "release": 0.08,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "bandpass",
+     "cutoff": [
+      [
+       0,
+       1300
+      ],
+      [
+       0.15,
+       1900
+      ],
+      [
+       0.28,
+       1500
+      ]
+     ],
+     "q": 2.5
+    }
+   ],
+   "gain_db": 0
+  },
+  {
+   "wave": "noise",
+   "at": [
+    0.02,
+    0.1,
+    0.18
+   ],
+   "env": {
+    "attack": 0.002,
+    "hold": 0.01,
+    "release": 0.02,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "bandpass",
+     "cutoff": 1500,
+     "q": 2
+    }
+   ],
+   "gain_db": -8
+  }
+ ],
+ "master": {
+  "lufs": -30,
+  "peak_db": -1,
+  "highpass": 800
+ },
+ "vary": {
+  "pitch": 0.5,
+  "gain_db": 1
+ },
+ "expect": {
+  "duration": [
+   0.2,
+   0.4
+  ]
+ }
+}

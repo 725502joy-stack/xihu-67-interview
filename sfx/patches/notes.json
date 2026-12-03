@@ -1,0 +1,80 @@
+{
+ "name": "notes",
+ "description": "彈吉他：三個撥弦音 Do-Mi-Sol。",
+ "layers": [
+  {
+   "wave": "triangle",
+   "freq": [
+    [
+     0,
+     392
+    ],
+    [
+     0.14,
+     392
+    ],
+    [
+     0.14,
+     494
+    ],
+    [
+     0.28,
+     494
+    ],
+    [
+     0.28,
+     587
+    ]
+   ],
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     2,
+     -8,
+     0.5
+    ],
+    [
+     3,
+     -16,
+     0.3
+    ]
+   ],
+   "env": {
+    "attack": 0.002,
+    "hold": 0.3,
+    "release": 0.35,
+    "curve": 3
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 3500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -25,
+  "peak_db": -1,
+  "highpass": 150,
+  "reverb": {
+   "mix": 0.12,
+   "decay": 0.4
+  }
+ },
+ "vary": {
+  "pitch": 0.5,
+  "gain_db": 1
+ },
+ "expect": {
+  "pitch": "rising",
+  "duration": [
+   0.5,
+   1.0
+  ]
+ }
+}

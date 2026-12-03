@@ -1,0 +1,95 @@
+{
+ "name": "boom",
+ "description": "大爆炸：雜訊爆裂 + 低頻轟隆往下沉 + 一點空間感。",
+ "layers": [
+  {
+   "wave": "noise",
+   "env": {
+    "attack": 0.0005,
+    "hold": 0.005,
+    "release": 0.03,
+    "curve": 3
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 1000
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 8000
+    }
+   ],
+   "gain_db": -10
+  },
+  {
+   "wave": "noise",
+   "env": {
+    "attack": 0.012,
+    "hold": 0.3,
+    "release": 0.8,
+    "curve": 2.5
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": [
+      [
+       0,
+       2600
+      ],
+      [
+       0.3,
+       700
+      ],
+      [
+       1.0,
+       180
+      ]
+     ]
+    }
+   ],
+   "drive": 0.8
+  },
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     70
+    ],
+    [
+     0.6,
+     38
+    ]
+   ],
+   "env": {
+    "attack": 0.002,
+    "hold": 0.05,
+    "release": 0.65,
+    "curve": 2
+   },
+   "drive": 1.5,
+   "gain_db": -8
+  }
+ ],
+ "master": {
+  "lufs": -17,
+  "peak_db": -1,
+  "highpass": 30,
+  "reverb": {
+   "mix": 0.08,
+   "decay": 0.5
+  }
+ },
+ "vary": {
+  "pitch": 0.5,
+  "gain_db": 1
+ },
+ "expect": {
+  "duration": [
+   0.7,
+   1.6
+  ]
+ }
+}

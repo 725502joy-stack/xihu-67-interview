@@ -1,0 +1,41 @@
+{
+ "name": "blip",
+ "description": "點點、數字跳動：小小的往上「嗶」。",
+ "layers": [
+  {
+   "wave": "triangle",
+   "freq": [
+    [
+     0,
+     900
+    ],
+    [
+     0.04,
+     1350
+    ]
+   ],
+   "env": {
+    "attack": 0.001,
+    "hold": 0.02,
+    "release": 0.04,
+    "curve": 2.5
+   }
+  }
+ ],
+ "master": {
+  "lufs": -29,
+  "peak_db": -1,
+  "highpass": 400
+ },
+ "vary": {
+  "pitch": 0.5,
+  "gain_db": 1
+ },
+ "expect": {
+  "pitch": "rising",
+  "duration": [
+   0.04,
+   0.12
+  ]
+ }
+}

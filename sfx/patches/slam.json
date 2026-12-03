@@ -1,0 +1,99 @@
+{
+ "name": "slam",
+ "description": "大字砸下來：卡通「咚」，圓圓的低音往下掉 + 木頭敲擊 + 一點拍打聲。",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     230
+    ],
+    [
+     0.015,
+     150
+    ],
+    [
+     0.16,
+     55
+    ]
+   ],
+   "env": {
+    "attack": 0.001,
+    "hold": 0.012,
+    "release": 0.18,
+    "curve": 2.5
+   },
+   "drive": 2
+  },
+  {
+   "wave": "sine",
+   "freq": 380,
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     2.76,
+     -8,
+     0.5
+    ],
+    [
+     5.4,
+     -16,
+     0.3
+    ]
+   ],
+   "env": {
+    "attack": 0.0005,
+    "hold": 0.002,
+    "release": 0.08,
+    "curve": 3
+   },
+   "gain_db": -7
+  },
+  {
+   "wave": "noise",
+   "env": {
+    "attack": 0.0005,
+    "hold": 0.004,
+    "release": 0.03,
+    "curve": 3
+   },
+   "filters": [
+    {
+     "type": "bandpass",
+     "cutoff": 1500,
+     "q": 0.8
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 6000
+    }
+   ],
+   "gain_db": -10
+  }
+ ],
+ "master": {
+  "lufs": -19,
+  "peak_db": -1,
+  "highpass": 45,
+  "reverb": {
+   "mix": 0.1,
+   "decay": 0.35
+  }
+ },
+ "vary": {
+  "pitch": 1.5,
+  "gain_db": 1.5
+ },
+ "expect": {
+  "pitch": "falling",
+  "duration": [
+   0.12,
+   0.7
+  ]
+ }
+}

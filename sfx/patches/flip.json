@@ -1,0 +1,49 @@
+{
+ "name": "flip",
+ "description": "卡片翻轉：紙片「啪啦啦」。",
+ "layers": [
+  {
+   "wave": "noise",
+   "at": [
+    0,
+    0.045,
+    0.09,
+    0.13,
+    0.165
+   ],
+   "jitter": {
+    "time": 0.006,
+    "pitch": 0,
+    "gain_db": 3
+   },
+   "env": {
+    "attack": 0.0005,
+    "hold": 0.006,
+    "release": 0.025,
+    "curve": 3
+   },
+   "filters": [
+    {
+     "type": "bandpass",
+     "cutoff": 1800,
+     "q": 1.2
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -26,
+  "peak_db": -1,
+  "highpass": 400
+ },
+ "vary": {
+  "pitch": 0.5,
+  "gain_db": 1
+ },
+ "expect": {
+  "duration": [
+   0.15,
+   0.35
+  ]
+ }
+}

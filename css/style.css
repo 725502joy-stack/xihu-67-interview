@@ -1,0 +1,565 @@
+/* =========================================================
+   Neo-Memphis Lite ｜ 1920×1080 固定畫布，整體等比縮放
+   ========================================================= */
+@font-face {
+  font-family: "Huninn";
+  src: url("../fonts/huninn-subset.woff2") format("woff2");
+  font-display: block;
+}
+
+:root {
+  --cream: #FFF6E5;
+  --navy: #2E3A4F;
+  --coral: #FF7F66;
+  --sky: #7CC8F2;
+  --yellow: #FFD95A;
+  --white: #FFFFFF;
+  --grey: #D9D3C7;
+  --red: #E8463A;
+  --stroke: 6px;
+  --font: "Huninn", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Segoe UI Emoji", "Apple Color Emoji", sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--cream);
+  font-family: var(--font);
+  color: var(--navy);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+body.nocursor, body.nocursor * { cursor: none !important; }
+
+#stage {
+  position: fixed; left: 0; top: 0;
+  width: 1920px; height: 1080px;
+  transform-origin: 0 0;
+  overflow: hidden;
+  background: var(--cream);
+  perspective: 2400px;
+}
+#world, #bg, #deco, #scene, #fxLayer, #transLayer {
+  position: absolute; inset: 0;
+}
+#world { transform-style: flat; }
+/* 底色比畫面大一圈：畫面震動時邊緣才不會露出米色 */
+#bg { background: var(--cream); inset: -120px; }
+#deco, #fxLayer, #transLayer { pointer-events: none; }
+#scene { font-size: 52px; }
+#scene.dark { color: var(--cream); }
+
+.abs { position: absolute; }
+.center-x { left: 0; right: 0; text-align: center; }
+
+/* ---------- 67 ---------- */
+.s67 { display: inline-block; white-space: nowrap; }
+.s67 i { display: inline-block; font-style: normal; }
+
+/* ---------- 標題 ---------- */
+.title {
+  font-size: 130px; line-height: 1.15;
+  color: var(--navy);
+  text-shadow: 8px 8px 0 var(--coral);
+}
+.dark .title { color: var(--cream); text-shadow: 8px 8px 0 var(--coral); }
+
+/* ---------- 按鈕 ---------- */
+.btn {
+  position: absolute; left: 0; top: 0;
+  font-family: var(--font);
+  font-size: 60px; line-height: 1;
+  padding: 30px 64px;
+  color: var(--navy);
+  background: var(--coral);
+  border: var(--stroke) solid var(--navy);
+  border-radius: 999px;
+  box-shadow: 12px 12px 0 var(--navy);
+  cursor: pointer;
+  white-space: nowrap;
+  z-index: 20;
+}
+.btn.yellow { background: var(--yellow); }
+.btn.sky { background: var(--sky); }
+.btn.small { font-size: 48px; padding: 22px 44px; }
+.btn:focus-visible { outline: 8px solid var(--yellow); outline-offset: 8px; }
+.dark .btn { border-color: var(--cream); box-shadow: 12px 12px 0 var(--coral); }
+
+/* ---------- 形狀 ---------- */
+.sh { position: absolute; left: 0; top: 0; }
+.sh-box {
+  border: 5px solid var(--navy);
+  box-shadow: 10px 10px 0 var(--navy);
+}
+.sh-dots {
+  background-image: radial-gradient(var(--navy) 22%, transparent 24%);
+  background-size: 34px 34px;
+}
+.sh svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* ---------- 粒子 ---------- */
+.pt {
+  position: absolute; left: 0; top: 0;
+  width: 34px; height: 34px;
+  visibility: hidden;
+}
+.pt.circle { border-radius: 50%; border: 4px solid var(--navy); }
+.pt.tri { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.pt.star { clip-path: polygon(50% 0, 62% 35%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 35%); }
+.pt.bar { width: 64px; height: 18px; border-radius: 9px; }
+.cf {
+  position: absolute; left: 0; top: 0;
+  font-size: 72px; line-height: 1;
+  visibility: hidden;
+  -webkit-text-stroke: 3px var(--navy);
+  paint-order: stroke fill;
+}
+.cf.paper { width: 30px; height: 16px; border-radius: 3px; background: currentColor; border: 3px solid var(--navy); }
+
+/* ---------- 貼紙 ---------- */
+.sticker {
+  position: absolute;
+  display: inline-block;
+  font-size: 60px; line-height: 1;
+  padding: 16px 28px;
+  background: var(--yellow);
+  border: 5px solid var(--navy);
+  border-radius: 22px;
+  box-shadow: 8px 8px 0 var(--navy);
+  color: var(--navy);
+  white-space: nowrap;
+  z-index: 30;
+}
+.sticker.emoji { background: var(--white); font-size: 90px; padding: 10px 18px; }
+
+/* ---------- SCENE 00 Play ---------- */
+.play-btn {
+  position: absolute; left: 780px; top: 300px;
+  width: 360px; height: 360px;
+  border-radius: 50%;
+  background: var(--coral);
+  border: 8px solid var(--navy);
+  box-shadow: 14px 14px 0 var(--navy);
+  cursor: pointer;
+  z-index: 5;
+}
+.play-btn svg { position: absolute; inset: 70px; width: 220px; height: 220px; overflow: visible; }
+.play-ring {
+  position: absolute; left: 730px; top: 250px;
+  width: 460px; height: 460px;
+  border-radius: 50%;
+  border: 6px dashed var(--navy);
+}
+.play-cap { top: 760px; font-size: 64px; }
+.loader { position: absolute; left: 460px; top: 470px; width: 1000px; }
+.loader-label { font-size: 56px; margin-bottom: 24px; letter-spacing: 6px; }
+.loader-bar {
+  height: 90px;
+  border: 6px solid var(--navy);
+  border-radius: 45px;
+  background: var(--white);
+  overflow: hidden;
+  box-shadow: 10px 10px 0 var(--navy);
+}
+.loader-fill { height: 100%; background: var(--coral); transform-origin: left; transform: scaleX(0); }
+.loader-pct { position: absolute; right: 0; top: 0; font-size: 56px; }
+.dvd67 {
+  position: absolute; left: 0; top: 0;
+  font-size: 140px; line-height: 1;
+  padding: 10px 30px;
+  border: 6px solid var(--navy);
+  border-radius: 30px;
+  background: var(--yellow);
+  z-index: 40;
+}
+
+/* ---------- SCENE 01 成員 ---------- */
+.mb-block {
+  position: absolute; left: -400px; top: -100px;
+  width: 2720px; height: 1280px;
+  border-left: 16px solid var(--navy);
+  border-right: 16px solid var(--navy);
+}
+.mb-wrap { position: absolute; left: 0; right: 0; top: 300px; text-align: center; }
+.mb-name { font-size: 230px; line-height: 1.1; }   /* 顏色和陰影在 main.js 的 MB_LOOKS */
+.mb-meta { margin-top: 46px; display: flex; justify-content: center; align-items: center; gap: 40px; }
+.mb-nick, .mb-bio {
+  line-height: 1;
+  color: var(--navy);
+  border: 6px solid var(--navy);
+  box-shadow: 8px 8px 0 var(--navy);
+}
+.mb-nick { font-size: 92px; padding: 18px 50px; background: var(--white); border-radius: 999px; }
+.mb-bio { font-size: 80px; padding: 18px 36px; background: var(--yellow); border-radius: 18px; }
+/* 最後全員大合照 */
+.mb-line {
+  font-size: 122px; line-height: 1; white-space: nowrap;
+  color: var(--navy); text-shadow: 7px 7px 0 var(--coral);
+}
+.mb-line span {
+  display: inline-block; vertical-align: middle;
+  margin-left: 30px; padding: 8px 26px;
+  font-size: 54px; text-shadow: none;
+  background: var(--yellow);
+  border: 5px solid var(--navy); border-radius: 999px;
+  box-shadow: 6px 6px 0 var(--navy);
+}
+
+/* ---------- SCENE 02 開場 ---------- */
+.hero { top: 110px; font-size: 250px; line-height: 1.05; text-shadow: 12px 12px 0 var(--coral); }
+.hero-sub { top: 400px; font-size: 64px; }
+.hero-sub span {
+  display: inline-block;
+  padding: 10px 36px;
+  background: var(--sky);
+  border: 5px solid var(--navy);
+  border-radius: 999px;
+}
+.hero-lines { position: absolute; left: 200px; right: 200px; top: 520px; font-size: 56px; line-height: 1.6; text-align: center; }
+.hero-lines p { display: block; }
+
+/* ---------- SCENE 03 受訪者 ---------- */
+.pf-title { left: 110px; top: 70px; font-size: 120px; }
+.dotc { display: inline-block; width: .34em; text-align: center; }
+.tags { position: absolute; left: 110px; top: 280px; }
+.tag {
+  display: flex; align-items: center; gap: 22px;
+  width: max-content;
+  font-size: 54px; line-height: 1;
+  padding: 16px 34px 16px 22px;
+  margin-bottom: 22px;
+  background: var(--white);
+  border: 5px solid var(--navy);
+  border-radius: 20px;
+  box-shadow: 8px 8px 0 var(--navy);
+}
+.tag .ic { font-size: 54px; }
+.card {
+  position: absolute; left: 1210px; top: 40px;
+  width: 600px; height: 820px;
+  background: var(--yellow);
+  border: 8px solid var(--navy);
+  border-radius: 40px;
+  box-shadow: 18px 18px 0 var(--navy);
+  overflow: hidden;
+}
+.card-rarity {
+  position: absolute; right: 30px; top: 30px;
+  font-size: 56px; padding: 6px 22px;
+  background: var(--coral); border: 5px solid var(--navy); border-radius: 16px;
+}
+.card-avatar {
+  position: absolute; left: 134px; top: 40px;
+  width: 300px; height: 300px; border-radius: 50%;
+  background: var(--sky);
+  border: 8px solid var(--navy);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 84px; line-height: 1;
+  overflow: hidden;
+}
+/* 5 行資料要整個塞進卡片（卡片內高 804px），最後一行不能被卡片底部切到；
+   卡片底部也要跟「下一頁」按鈕留空隙 */
+.card-stats { position: absolute; left: 44px; right: 44px; top: 366px; font-size: 44px; line-height: 1.3; }
+.card-stats .row {
+  display: flex; justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 4px dashed var(--navy);
+}
+.card-stats .row:last-child { border-bottom: 0; }
+.card-stats .k { opacity: .75; }
+.shine {
+  position: absolute; top: -200px; left: -300px;
+  width: 160px; height: 1400px;
+  background: rgba(255, 255, 255, .75);
+  transform: rotate(20deg);
+}
+
+/* ---------- SCENE 03-B 學校 ---------- */
+.sc-title { left: 0; right: 0; top: 80px; text-align: center; font-size: 120px; }
+.stat-card {
+  position: absolute; top: 330px;
+  width: 520px; height: 520px;
+  padding: 40px 30px;
+  background: var(--white);
+  border: 7px solid var(--navy);
+  box-shadow: 16px 16px 0 var(--navy);
+  text-align: center;
+  display: flex; flex-direction: column; justify-content: center; align-items: stretch;
+}
+.stat-card .big { font-size: 88px; line-height: 1.1; margin-bottom: 36px; white-space: nowrap; }
+.stat-card .small { font-size: 46px; line-height: 1.45; }
+.stat-icon {
+  position: absolute; right: -34px; top: -56px;
+  font-size: 120px; line-height: 1;
+  filter: drop-shadow(6px 6px 0 rgba(46, 58, 79, .3));
+}
+.src-note { left: 130px; bottom: 70px; font-size: 44px; opacity: .8; }
+
+/* ---------- SCENE 04 十題選單 ---------- */
+.mn-title { left: 0; right: 0; top: 50px; text-align: center; font-size: 100px; }
+.mn-title.again { top: 62px; font-size: 86px; }
+.grid { position: absolute; left: 130px; top: 220px; width: 1660px; height: 720px; }
+.qcard {
+  position: absolute;
+  width: 300px; height: 340px;
+  border: 6px solid var(--navy);
+  box-shadow: 12px 12px 0 var(--navy);
+  cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center;
+  padding: 20px;
+}
+.qcard .qn { font-size: 120px; line-height: 1; margin-bottom: 18px; }
+.qcard .qs { font-size: 46px; line-height: 1.25; }
+.qcard.dark { color: var(--cream); }
+.qcard.seen { background: var(--grey) !important; color: var(--navy) !important; }
+.qcard.seen .qn, .qcard.seen .qs { opacity: .45; }
+.stamp {
+  position: absolute; left: 50%; top: 50%;
+  margin: -60px 0 0 -130px;
+  width: 260px; height: 120px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 56px; color: var(--red);
+  border: 7px solid var(--red);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, .85);
+  transform: rotate(-14deg);
+}
+.progress { left: 130px; top: 975px; display: flex; align-items: center; gap: 30px; font-size: 48px; }
+.ptxt { display: inline-block; transform-origin: 30% 50%; }
+.pbar { width: 420px; height: 40px; border: 5px solid var(--navy); border-radius: 20px; background: var(--white); overflow: hidden; }
+.pfill { height: 100%; background: var(--coral); transform-origin: left; transform: scaleX(0); }
+
+/* ---------- SCENE 05/06 問題與回答 ---------- */
+.qbadge {
+  left: 80px; top: 60px;
+  font-size: 110px; line-height: 1;
+  padding: 14px 40px;
+  color: var(--navy);
+  background: var(--white);
+  border: 7px solid var(--navy); border-radius: 30px;
+  box-shadow: 12px 12px 0 var(--navy);
+  z-index: 6;
+}
+.qtext {
+  position: absolute;
+  left: 160px; width: 1600px; top: 300px;
+  font-size: 116px; line-height: 1.3;
+  text-align: center;
+}
+.qtext.small {
+  left: 420px; width: 1400px; top: 60px;
+  font-size: 62px; line-height: 1.3;
+  text-align: left;
+}
+.ans-panel {
+  position: absolute;
+  left: 140px; top: 270px;
+  width: 1640px; height: 620px;
+  padding: 36px 70px;
+  background: var(--white);
+  border: 7px solid var(--navy);
+  border-radius: 46px;
+  box-shadow: 16px 16px 0 var(--navy);
+}
+.ans-panel.dark-panel { background: #3B4964; border-color: var(--cream); box-shadow: 16px 16px 0 var(--coral); color: var(--cream); }
+.tw-view { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.tw-inner { position: relative; font-size: 80px; line-height: 1.42; }
+.tw .ch, .tw .dot, .tw .laugh { visibility: hidden; opacity: 0; }
+.ch { display: inline-block; position: relative; isolation: isolate; }
+.ch::after {
+  content: ""; position: absolute;
+  left: -3px; right: -3px; bottom: .1em; height: .36em;
+  background: var(--yellow);
+  z-index: -1;
+  transform: scaleX(var(--hl, 0));
+  transform-origin: left center;
+}
+.dark-panel .ch::after { background: var(--coral); }
+.dot { display: inline-block; width: .34em; text-align: center; }
+.ch.sp { width: .3em; }
+.nb { display: inline-block; white-space: nowrap; }
+.cl { display: inline-block; }  /* 一個短句：只在短句之間換行 */
+.laugh {
+  display: inline-block;
+  font-size: 52px; line-height: 1;
+  padding: 10px 18px;
+  margin: 0 8px;
+  vertical-align: .18em;
+  background: var(--coral);
+  color: var(--navy);
+  border: 4px solid var(--navy);
+  border-radius: 16px;
+  box-shadow: 5px 5px 0 var(--navy);
+}
+.ch.red { color: var(--red); }
+.ch.gold { color: var(--coral); }
+.dark-panel .ch.gold { color: var(--yellow); }
+.avatar-mini {
+  left: 40px; top: 810px;
+  width: 210px; height: 210px; border-radius: 50%;
+  color: var(--navy);
+  background: var(--sky);
+  border: 7px solid var(--navy);
+  box-shadow: 10px 10px 0 var(--navy);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 50px; line-height: 1.05; text-align: center;
+  z-index: 8;
+}
+.bubble {
+  width: 120px; height: 90px;
+  color: var(--navy);
+  background: var(--white);
+  border: 5px solid var(--navy);
+  border-radius: 45px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 50px; letter-spacing: 4px;
+}
+
+/* ---------- 中場故障 ---------- */
+.glitch-bar { position: absolute; left: -100px; width: 2120px; z-index: 50; }
+.warn {
+  position: absolute; left: 410px; top: 230px;
+  width: 1100px; height: 620px;
+  background: var(--white);
+  border: 8px solid var(--navy);
+  border-radius: 26px;
+  box-shadow: 20px 20px 0 var(--navy);
+  overflow: hidden;
+  z-index: 60;
+}
+.warn-bar { height: 110px; background: var(--navy); color: var(--cream); font-size: 56px; display: flex; align-items: center; padding: 0 40px; gap: 20px; }
+.warn-bar .dotbtn { width: 34px; height: 34px; border-radius: 50%; border: 4px solid var(--cream); }
+.warn-main { position: relative; text-align: center; font-size: 96px; margin-top: 50px; height: 120px; }
+.warn-main .layer { position: absolute; left: 0; right: 0; }
+.warn-main .l-coral { color: var(--coral); }
+.warn-main .l-sky { color: var(--sky); }
+.warn-sub { text-align: center; font-size: 54px; margin-top: 26px; }
+.battery {
+  position: relative;
+  margin: 40px auto 0;
+  width: 520px; height: 150px;
+  border: 8px solid var(--navy); border-radius: 26px;
+  display: flex; gap: 12px; padding: 14px;
+}
+.battery::after {
+  content: ""; position: absolute; right: -36px; top: 40px;
+  width: 24px; height: 54px; background: var(--navy); border-radius: 0 10px 10px 0;
+}
+.cell { flex: 1; background: var(--coral); border-radius: 10px; visibility: hidden; }
+.cell.low { background: var(--red); }
+
+/* ---------- 解鎖 ---------- */
+.ul-line { left: 0; right: 0; text-align: center; }
+.ul-1 { top: 250px; font-size: 150px; color: var(--yellow); text-shadow: 10px 10px 0 var(--coral); }
+.ul-2 { top: 470px; font-size: 104px; color: var(--cream); }
+.countdown { left: 0; right: 0; top: 330px; text-align: center; font-size: 380px; line-height: 1; color: var(--yellow); text-shadow: 14px 14px 0 var(--coral); }
+.cd-label { left: 0; right: 0; top: 170px; text-align: center; font-size: 80px; color: var(--cream); }
+.fake { left: 0; right: 0; top: 430px; text-align: center; font-size: 110px; color: var(--cream); }
+/* 亂猜的答案：白色對話泡泡 */
+.fake-b {
+  position: relative; display: inline-block;
+  font-size: 96px; line-height: 1.2;
+  padding: 26px 60px;
+  color: var(--navy); background: var(--white);
+  border: 7px solid var(--navy); border-radius: 60px;
+  box-shadow: 14px 14px 0 var(--coral);
+  transform: rotate(-2deg);
+}
+.fake-b.r { transform: rotate(2deg); }
+.fake-b::after {
+  content: ""; position: absolute; left: 110px; bottom: -30px;
+  width: 52px; height: 52px;
+  background: var(--white);
+  border-right: 7px solid var(--navy); border-bottom: 7px solid var(--navy);
+  transform: rotate(45deg) skew(12deg, 12deg);
+}
+.fake-b.r::after { left: auto; right: 110px; }
+.xmark { left: 760px; top: 290px; width: 400px; height: 400px; z-index: 5; }
+.xmark i { position: absolute; left: -40px; top: 165px; width: 480px; height: 70px; background: var(--red); border: 6px solid var(--navy); border-radius: 35px; }
+
+/* ---------- 第 11 題 ---------- */
+.golden {
+  position: absolute; inset: 0;
+  background: rgba(46, 58, 79, .9);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 25;
+}
+.golden-line { font-size: 118px; line-height: 1.35; color: var(--yellow); text-align: center; position: relative; }
+.golden svg { width: 1300px; height: 80px; margin-top: 10px; overflow: visible; }
+
+/* ---------- 結尾 ---------- */
+.thanks { left: 0; right: 0; text-align: center; font-size: 160px; line-height: 1.25; }
+.credits { position: absolute; left: 0; right: 0; top: 0; text-align: center; color: var(--cream); }
+.cr-h { font-size: 60px; color: var(--yellow); margin: 70px 0 20px; }
+.cr-n { font-size: 90px; line-height: 1.3; }
+.cr-s {
+  display: inline-block;
+  font-size: 48px; line-height: 1;
+  padding: 8px 26px; margin: 4px 0 22px;
+  color: var(--navy); background: var(--sky);
+  border-radius: 999px;
+}
+.cr-gap { height: 60px; }
+.polaroid {
+  position: absolute; left: 170px; top: 215px;
+  width: 620px; height: 740px;
+  background: var(--white);
+  border: 6px solid var(--navy);
+  box-shadow: 16px 16px 0 var(--navy);
+  padding: 34px 34px 0;
+}
+.polaroid .photo {
+  position: relative;
+  width: 100%; height: 520px;
+  background: var(--sky);
+  border: 5px solid var(--navy);
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.polaroid .photo .face { font-size: 230px; line-height: 1; position: relative; z-index: 2; }
+.polaroid .take { text-align: center; font-size: 76px; margin-top: 30px; }
+.ng-title { left: 170px; top: 50px; font-size: 100px; }
+/* 學長的話：對話泡泡，尾巴指向左邊的拍立得（高度固定，打字引擎才知道什麼時候要捲動） */
+.ng-cap {
+  position: absolute; left: 880px; top: 360px;
+  width: 960px; height: 320px;
+  padding: 44px 54px;
+  background: var(--white);
+  border: 7px solid var(--navy); border-radius: 48px;
+  box-shadow: 14px 14px 0 var(--navy);
+}
+.ng-cap::before {
+  content: ""; position: absolute; left: -36px; top: 110px;
+  width: 62px; height: 62px;
+  background: var(--white);
+  border-left: 7px solid var(--navy); border-bottom: 7px solid var(--navy);
+  transform: rotate(45deg);
+}
+.ng-cap .tw-inner { font-size: 68px; }
+.btn .q { display: inline-block; }
+.fin-wait { left: 0; right: 0; top: 260px; text-align: center; font-size: 70px; color: var(--cream); }
+.fin-line { left: 0; right: 0; top: 430px; text-align: center; font-size: 170px; line-height: 1.2; color: var(--cream); }
+.fin-answer { color: var(--yellow); text-shadow: 12px 12px 0 var(--coral); }
+.fin67 { right: 110px; bottom: 90px; font-size: 130px; color: var(--yellow); }
+
+/* ---------- 全域覆蓋層 ---------- */
+#letterbox .lb { position: absolute; left: 0; width: 100%; height: 110px; background: #1F2838; z-index: 80; }
+#letterbox .lb-top { top: 0; transform: translateY(-100%); }
+#letterbox .lb-bot { bottom: 0; transform: translateY(100%); }
+#flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 95; }
+#toast {
+  position: absolute; left: 50%; bottom: 40px;
+  transform: translateX(-50%);
+  font-size: 44px; padding: 14px 30px;
+  background: var(--navy); color: var(--cream);
+  border-radius: 14px;
+  z-index: 99;
+  visibility: hidden;
+}
+.trans-shape { position: absolute; left: 0; top: 0; }
+.trans-full { position: absolute; inset: 0; }
+
+/* 每一題的主題小圖示（左下角，回答時縮到右上角） */
+.q-icon { left: 110px; top: 720px; font-size: 200px; line-height: 1; z-index: 2; filter: drop-shadow(10px 10px 0 rgba(46,58,79,.25)); }

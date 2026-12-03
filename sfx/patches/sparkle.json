@@ -1,0 +1,82 @@
+{
+ "name": "sparkle",
+ "description": "閃亮：一串高音小鈴鐺 + 一顆柔柔的鐘聲。",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": 2100,
+   "at": [
+    0,
+    0.04,
+    0.09,
+    0.13,
+    0.19,
+    0.24,
+    0.3,
+    0.37,
+    0.45
+   ],
+   "jitter": {
+    "time": 0.015,
+    "pitch": 5,
+    "gain_db": 4
+   },
+   "env": {
+    "attack": 0.001,
+    "hold": 0.0,
+    "release": 0.07,
+    "curve": 3
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 5000
+    }
+   ],
+   "gain_db": -11
+  },
+  {
+   "wave": "sine",
+   "freq": 1568,
+   "fm": {
+    "ratio": 3,
+    "index": [
+     [
+      0,
+      1.6
+     ],
+     [
+      0.5,
+      0.2
+     ]
+    ]
+   },
+   "env": {
+    "attack": 0.002,
+    "hold": 0.03,
+    "release": 0.55,
+    "curve": 3
+   },
+   "gain_db": -4
+  }
+ ],
+ "master": {
+  "lufs": -24,
+  "peak_db": -1,
+  "highpass": 300,
+  "reverb": {
+   "mix": 0.18,
+   "decay": 0.6
+  }
+ },
+ "vary": {
+  "pitch": 0.5,
+  "gain_db": 1
+ },
+ "expect": {
+  "duration": [
+   0.4,
+   1.4
+  ]
+ }
+}

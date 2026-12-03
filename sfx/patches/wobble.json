@@ -1,0 +1,61 @@
+{
+ "name": "wobble",
+ "description": "搖晃／發抖：抖抖的「嗚哇哇」。",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     330
+    ],
+    [
+     0.4,
+     300
+    ]
+   ],
+   "vibrato": {
+    "rate": 9,
+    "depth": 1.2
+   },
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     2,
+     -10,
+     0.6
+    ],
+    [
+     3,
+     -18,
+     0.4
+    ]
+   ],
+   "env": {
+    "attack": 0.02,
+    "hold": 0.2,
+    "release": 0.15,
+    "curve": 2
+   }
+  }
+ ],
+ "master": {
+  "lufs": -27,
+  "peak_db": -1,
+  "highpass": 150
+ },
+ "vary": {
+  "pitch": 0.5,
+  "gain_db": 1
+ },
+ "expect": {
+  "duration": [
+   0.3,
+   0.6
+  ]
+ }
+}

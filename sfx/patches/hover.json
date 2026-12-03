@@ -1,0 +1,31 @@
+{
+ "name": "hover",
+ "description": "滑鼠移到按鈕上：幾乎聽不到的「滴」。",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": 1500,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.004,
+    "release": 0.025,
+    "curve": 2.5
+   }
+  }
+ ],
+ "master": {
+  "lufs": -34,
+  "peak_db": -1,
+  "highpass": 600
+ },
+ "vary": {
+  "pitch": 0.5,
+  "gain_db": 1
+ },
+ "expect": {
+  "duration": [
+   0.015,
+   0.06
+  ]
+ }
+}

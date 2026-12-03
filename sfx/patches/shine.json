@@ -1,0 +1,70 @@
+{
+ "name": "shine",
+ "description": "卡片反光：一陣柔柔的亮晶晶。",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     1000
+    ],
+    [
+     0.5,
+     1700
+    ]
+   ],
+   "fm": {
+    "ratio": 2,
+    "index": 0.6
+   },
+   "env": {
+    "attack": 0.15,
+    "hold": 0.1,
+    "release": 0.3,
+    "curve": 2
+   },
+   "gain_db": -2
+  },
+  {
+   "wave": "noise",
+   "env": {
+    "attack": 0.15,
+    "hold": 0.1,
+    "release": 0.3,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "highpass",
+     "cutoff": 6000
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 10000
+    }
+   ],
+   "gain_db": -18
+  }
+ ],
+ "master": {
+  "lufs": -30,
+  "peak_db": -1,
+  "highpass": 600,
+  "reverb": {
+   "mix": 0.15,
+   "decay": 0.5
+  }
+ },
+ "vary": {
+  "pitch": 0.5,
+  "gain_db": 1
+ },
+ "expect": {
+  "pitch": "rising",
+  "duration": [
+   0.4,
+   0.9
+  ]
+ }
+}

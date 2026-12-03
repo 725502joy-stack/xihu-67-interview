@@ -1,0 +1,54 @@
+{
+ "name": "whoosh",
+ "description": "換場：一陣風「咻」，帶通雜訊由低掃到高再落下。",
+ "layers": [
+  {
+   "wave": "noise",
+   "env": {
+    "attack": 0.13,
+    "hold": 0.02,
+    "release": 0.22,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "bandpass",
+     "cutoff": [
+      [
+       0,
+       300
+      ],
+      [
+       0.15,
+       2200
+      ],
+      [
+       0.37,
+       500
+      ]
+     ],
+     "q": 1.8
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 9000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -23,
+  "peak_db": -1,
+  "highpass": 150
+ },
+ "vary": {
+  "pitch": 1,
+  "gain_db": 1
+ },
+ "expect": {
+  "duration": [
+   0.25,
+   0.55
+  ]
+ }
+}
