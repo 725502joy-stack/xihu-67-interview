@@ -334,11 +334,13 @@ function sceneMembers() {
     do { c = Math.floor(R(0, 4)); } while (c === lastCorner);
     lastCorner = c;
     const [cx, cy] = CORNERS[c];
-    gsap.set(card, { x: cx * 2300, y: cy * 1350, autoAlpha: 0 });
+    /* 不用透明度淡入：父層透明度 < 1 時裡面的毛玻璃會失效，到 1 的瞬間才突然變回玻璃（會跳一下）。卡片本來就從畫面外滑進來，直接顯示就好 */
+    gsap.set(card, { x: cx * 2300, y: cy * 1350, visibility: "hidden" });
 
     const t0 = i * STEP;
     tl.call(() => { setBg(look.bg, IN); sfx("whoosh", 0.4); }, [], t0)
-      .to(card, { x: 0, y: 0, autoAlpha: 1, duration: IN, ease: "drawer" }, t0)
+      .set(card, { visibility: "visible" }, t0)
+      .to(card, { x: 0, y: 0, duration: IN, ease: "drawer" }, t0)
       .fromTo(sides, { x: (k) => SIDE_POS[k][0] + cx * 240, y: (k) => SIDE_POS[k][1] + cy * 150 },
         { x: (k) => SIDE_POS[k][0], y: (k) => SIDE_POS[k][1], duration: IN + 0.3, ease: "drawer" }, t0)
       .add(rise(nameEl, { dist: 36, duration: 0.85, sound: false }), t0 + IN * 0.42)
