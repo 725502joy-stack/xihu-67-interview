@@ -50,7 +50,6 @@
     ["Q11", () => { ST.unlocked = true; sceneQ11(); }],
     ["謝謝大家", () => sceneThanks()],
     ["片尾名單", () => sceneCredits()],
-    ["NG 花絮", () => sceneNG()],
     ["最後一幕", () => sceneFinale()]
   ];
 

@@ -280,7 +280,8 @@ const SOUNDS = {
   boing:   { files: ["boing_01", "boing_02", "boing_03"], vol: 1 },
   whoosh:  { files: ["whoosh"], vol: 1 },
   type:    { files: ["type_01", "type_02", "type_03"], vol: 1 },
-  sparkle: { files: ["sparkle"], vol: 1 },
+  /* 亮晶晶：用柔化過的版本（削掉 4kHz 以上的高頻、比較小聲），而且 2.5 秒內最多響一次，不會一直刺耳 */
+  sparkle: { files: ["sparkle_soft"], vol: 0.85, gap: 2.5 },
   fail:    { files: ["fail"], vol: 1 },
   stamp:   { files: ["stamp"], vol: 1 },
   tick:    { files: ["tick"], vol: 1 },
@@ -370,7 +371,7 @@ const SFX = {
     if (!this.on || !SOUNDS[name]) return;
     this.prime();
     const now = performance.now();
-    if (now - (this.last[name] || 0) < 35) return;   /* 跳過打字時不會一次爆一堆聲音 */
+    if (now - (this.last[name] || 0) < (SOUNDS[name].gap || 0.035) * 1000) return;   /* 跳過打字時不會一次爆一堆聲音；有些音效（gap）隔久一點才能再響 */
     this.last[name] = now;
     const v = Math.min(1, SOUNDS[name].vol * this.master * vol);
     if (this.ctx) {

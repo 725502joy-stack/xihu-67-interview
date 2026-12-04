@@ -135,7 +135,7 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 
 /* ---------- 玻璃（所有卡片、按鈕、框框共用） ---------- */
 .btn, .play-btn, .sticker, .tag, .card, .stat-card, .qcard, .qbadge, .ans-panel,
-.avatar-mini, .bubble, .warn, .fake-b, .ng-cap, .polaroid, .mb-nick, .mb-bio,
+.avatar-mini, .bubble, .warn, .fake-b, .mb-nick, .mb-bio,
 .mb-line span, .hero-sub span, .loader-bar, .pbar, .dvd67, .laugh, .card-rarity,
 .card-avatar, .cr-s, .ko-rec, .q-icon, .a-score, .battery, .tr-glass, #toast {
   background: var(--g-fill);
@@ -346,6 +346,13 @@ body.nocursor, body.nocursor * { cursor: none !important; }
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
 }
+/* 開網頁時預熱的那幾秒：淡淡一行字，0.6 秒後才出現 */
+.warm-note {
+  top: 510px; z-index: 5;
+  font-size: 44px; font-weight: 600; color: rgba(29,29,31,.45);
+  opacity: 0; animation: warmIn .5s ease-out .6s forwards;
+}
+@keyframes warmIn { to { opacity: 1; } }
 .play-hint {
   top: 978px;
   display: flex; justify-content: center; gap: 48px;
@@ -781,48 +788,6 @@ kbd {
   border-radius: 999px;
 }
 .cr-gap { height: 60px; }
-.polaroid {
-  --g-fill: linear-gradient(155deg, rgba(255,255,255,.8), rgba(255,255,255,.55));
-  position: absolute; left: 170px; top: 215px;
-  width: 620px; height: 740px;
-  border-radius: 36px;
-  padding: 34px 34px 0;
-}
-.polaroid .photo {
-  --tint: var(--sky);
-  position: relative;
-  width: 100%; height: 520px;
-  border-radius: 22px;
-  background:
-    radial-gradient(circle at 30% 20%, rgba(255,255,255,.55), transparent 50%),
-    linear-gradient(155deg, color-mix(in srgb, var(--tint) 75%, #fff), var(--tint));
-  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.7), inset 0 -20px 40px rgba(0,0,0,.08);
-  overflow: hidden;
-  display: flex; align-items: center; justify-content: center;
-}
-.polaroid .photo .bokeh {
-  position: absolute; left: 0; top: 0; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255,255,255,.9), rgba(255,255,255,.35) 62%, rgba(255,255,255,0));
-}
-.polaroid .photo .face { font-size: 230px; line-height: 1; position: relative; z-index: 2; filter: drop-shadow(0 16px 24px rgba(18,20,64,.3)); }
-.polaroid .take { text-align: center; font-size: 72px; font-weight: 800; letter-spacing: -.01em; margin-top: 30px; color: var(--ink); }
-.ng-title { left: 170px; top: 50px; font-size: 100px; }
-.ng-cap {
-  --g-fill: linear-gradient(155deg, rgba(255,255,255,.78), rgba(255,255,255,.5));
-  position: absolute; left: 880px; top: 330px;
-  width: 960px; height: 420px;
-  padding: 44px 54px;
-  border-radius: 60px;
-}
-.ng-cap::before {
-  content: ""; position: absolute; left: -30px; top: 160px;
-  width: 58px; height: 58px;
-  background: rgba(255,255,255,.65);
-  border-left: 1.5px solid rgba(255,255,255,.9); border-bottom: 1.5px solid rgba(255,255,255,.9);
-  border-radius: 0 0 0 14px;
-  transform: rotate(45deg);
-}
-.ng-cap .tw-inner { font-size: 66px; }
 .btn .q { display: inline-block; }
 .fin-wait { left: 0; right: 0; top: 260px; text-align: center; font-size: 66px; font-weight: 600; color: rgba(255,255,255,.75); }
 .fin-line { left: 0; right: 0; top: 430px; text-align: center; font-size: 170px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; color: #fff; text-shadow: 0 16px 50px rgba(0,0,0,.4); }
@@ -902,7 +867,7 @@ kbd {
   z-index: 2;
 }
 .q-icon span { font-size: 134px; line-height: 1; filter: drop-shadow(0 10px 14px rgba(18,20,64,.22)); }
-.lowfx .stat-icon, .lowfx .q-icon span, .lowfx .polaroid .photo .face { filter: none; }
+.lowfx .stat-icon, .lowfx .q-icon span { filter: none; }
 
 /* ---------- 每一題回答的專屬風格（js/answers.js） ---------- */
 .a-emoji { line-height: 1; filter: drop-shadow(0 10px 14px rgba(18,20,64,.25)); }
@@ -1105,7 +1070,7 @@ kbd {
 .play-ring { opacity: .45; }
 
 /* ---- 3. 要讀字的玻璃：多一層霧 ---- */
-.ans-panel, .warn, .polaroid, .ng-cap, .fake-b {
+.ans-panel, .warn, .fake-b {
   --g-fill: linear-gradient(rgba(255,255,255,.56), rgba(255,255,255,.56)), var(--lg-tint);
   --g-blur: blur(28px) saturate(170%);
   --lg-post: blur(14px) saturate(170%);
@@ -1116,8 +1081,8 @@ kbd {
   --lg-rim-top: rgba(255,255,255,.5);
 }
 /* 一樣寫成兩層，考卷、方格紙那幾題的背景層數才對得上 */
-.lowfx :is(.ans-panel, .warn, .polaroid, .ng-cap, .fake-b) { --g-fill: linear-gradient(180deg, rgba(255,255,255,.93), rgba(246,247,251,.9)), linear-gradient(transparent, transparent); }
-.fake-b::after, .ng-cap::before { background: rgba(255,255,255,.6); }
+.lowfx :is(.ans-panel, .warn, .fake-b) { --g-fill: linear-gradient(180deg, rgba(255,255,255,.93), rgba(246,247,251,.9)), linear-gradient(transparent, transparent); }
+.fake-b::after { background: rgba(255,255,255,.6); }
 
 /* ---- 4. 小標籤、貼紙（只有毛玻璃） ---- */
 .sticker {

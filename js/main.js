@@ -228,7 +228,7 @@ function scenePlay() {
       .to(btn, { scale: 1.06, ...SPRING.springBouncy })
       .to($(".tri", btn), { morphSVG: PATHS.star, fill: C.yellow, duration: 0.42, ease: "inOut" }, 0.1)
       .to(svg, { scale: 1, rotation: 144, ...SPRING.springPop }, 0.1)
-      .call(() => { burst(c.x, c.y, 44, 1.1); ripple(c.x, c.y, { size: 380, scale: 4 }); shake(26); sfx("sparkle"); sfx("pop"); }, [], 0.5)
+      .call(() => { burst(c.x, c.y, 44, 1.1); ripple(c.x, c.y, { size: 380, scale: 4 }); shake(26); sfx("pop"); }, [], 0.5)
       .to([btn, ring], { scale: 1.12, autoAlpha: 0, duration: 0.4, ease: "out" }, 0.62)
       .add(fadeAway([cap, hint]), 0.5)
       .call(loading, [], 1.0);
@@ -1197,7 +1197,7 @@ function sceneThanks() {
   const chars = $$("div", t).flatMap(d => split(d));
   const tl = A(gsap.timeline({ delay: 0.3 }));
   tl.add(slam(chars, { stagger: 0.07 }))
-    .call(() => { shake(26); sfx("slam"); sfx("sparkle"); confetti(36); })
+    .call(() => { shake(26); sfx("slam"); confetti(36); })
     /* 落地後字慢慢地一波一波晃，像在跟大家揮手 */
     .call(() => { if (!FX.reduced) A(gsap.to(chars, { y: -14, duration: 0.9, ease: "sine.inOut", stagger: { each: 0.08, repeat: -1, yoyo: true } })); }, [], "+=0.4")
     .call(() => confetti(26), [], "+=1.1")
@@ -1225,65 +1225,9 @@ function sceneCredits() {
   sfx("chime");
   const roll = A(gsap.fromTo(cr, { y: 1080 }, {
     y: -h, duration: (1080 + h) / 150, ease: "none",
-    onComplete: () => { ST.skip = null; go(sceneNG, "C"); }
+    onComplete: () => { ST.skip = null; go(sceneFinale, "E"); }
   }));
   ST.skip = () => { roll.timeScale(roll.timeScale() > 1 ? 1 : 5); };
-}
-
-function sceneNG() {
-  ST.scene = "ng";
-  letterbox(false);
-  setBg(C.cream);
-  ambient(10);
-  const title = el("div", "abs title ng-title", "NG 花絮：學長翻車實錄", sceneEl);
-  A(rise(split(title), { stagger: { amount: 0.5 }, dist: 40, sound: "tap", vol: 0.5 }));
-  const photoCols = [C.sky, C.coral, C.yellow, C.sky, C.coral];
-  /* 拍立得「顯影」：一開始過曝、灰灰糊糊的，慢慢出現顏色 */
-  const DEV = blurOK() ? ["brightness(1.7) saturate(0) blur(6px)", "brightness(1) saturate(1) blur(0px)"] : ["brightness(1.6) saturate(0)", "brightness(1) saturate(1)"];
-  let prev = null, prevCap = null;
-
-  const show = (i) => {
-    if (prev) {
-      const p = prev, c = prevCap;
-      sfx("swish");
-      A(gsap.to(p, { x: -1300, rotation: -24, duration: 0.5, ease: "exit", onComplete: () => p.remove() }));
-      A(gsap.to(c, { autoAlpha: 0, y: -16, duration: 0.3, ease: "out", onComplete: () => c.remove() }));
-    }
-    const ng = ENDING.ng[i];
-    const pol = el("div", "polaroid", `<div class="photo"><div class="face">${ng.emoji}</div></div><div class="take">翻車 #${i + 1}</div>`, sceneEl);
-    const photo = $(".photo", pol);
-    photo.style.setProperty("--tint", photoCols[i]);
-    /* 照片背景：失焦的光點（散景） */
-    for (let k = 0; k < 6; k++) {
-      const s = el("i", "bokeh", null, photo);
-      const sz = R(70, 180, 1);
-      Object.assign(s.style, { width: sz + "px", height: sz + "px" });
-      gsap.set(s, { x: R(-40, 470), y: R(-40, 420), opacity: R(0.3, 0.7) });
-    }
-    /* 學長說的話放在對話泡泡裡，泡泡尾巴指向拍立得 */
-    const cap = el("div", "ng-cap", null, sceneEl);
-    gsap.set(cap, { autoAlpha: 0 });
-    const replacing = !!prev;
-    prev = pol; prevCap = cap;
-    const face = $(".face", pol);
-    A(gsap.timeline({ delay: replacing ? 0.2 : 0 })
-      .fromTo(pol, { x: 900, y: -160, rotation: 14 }, { x: 0, y: 0, rotation: [-4, 3, -2, 4, -3][i % 5], duration: 0.9, ease: "drawer", onStart: () => sfx("whoosh", 0.6) })
-      .call(() => { shake(10); sfx("stamp", 0.7); }, [], "-=0.35")
-      .fromTo(photo, { filter: DEV[0] }, { filter: DEV[1], duration: 1.4, ease: "out", clearProps: "filter" }, "-=0.5")
-      .fromTo(face, { scale: 0.6, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, ...SPRING.springBouncy, onStart: () => sfx("pop") }, "<0.25")
-      .fromTo(cap, { autoAlpha: 0, scale: 0.9, x: -20, transformOrigin: "0% 50%" }, { autoAlpha: 1, scale: 1, x: 0, ...SPRING.springPop, onStart: () => sfx("blip") }, "-=0.6")
-      .call(() => {
-        const typer = typewriter(cap, ng.text, { speed: 0.07 });
-        ST.typer = typer;
-        typer.onDone = () => {
-          ST.typer = null;
-          if (i < ENDING.ng.length - 1) wait(1.4, () => show(i + 1));
-          else wait(0.6, () => button("還有喔？", 1640, 985, () => go(sceneFinale, "E"), { cls: "small yellow" }));
-        };
-        typer.play();
-      }));
-  };
-  wait(0.8, () => show(0));
 }
 
 function sceneFinale() {
@@ -1314,7 +1258,7 @@ function sceneFinale() {
         .to(askChars, { y: 600, rotation: () => R(-90, 90), autoAlpha: 0, duration: 0.8, ease: "power2.in", stagger: 0.04, onStart: () => sfx("drop") }, "+=0.5")
         .to([svg, w], { autoAlpha: 0, duration: 0.4, ease: "out" }, "<")
         .add(slam(ansChars, { stagger: 0.1 }), "+=0.3")
-        .call(() => { shake(30); sfx("slam"); sfx("sparkle"); confetti(30); flash(0.5); })
+        .call(() => { shake(30); sfx("slam"); confetti(30); flash(0.5); })
         .fromTo(f67, { autoAlpha: 0, scale: 0.5 }, { autoAlpha: 1, scale: 1, ...SPRING.springBouncy, onStart: () => sfx("pop") }, "+=0.8")
         .call(() => animate67(f67))
         .to(f67, { scaleY: 0.1, duration: 0.1, yoyo: true, repeat: 1, ease: "out", onStart: () => sfx("blip") }, "+=3")
@@ -1397,5 +1341,69 @@ addEventListener("mousemove", () => {
   cursorTimer = setTimeout(() => document.body.classList.add("nocursor"), 3000);
 });
 
+/* =========================================================
+   預熱：瀏覽器第一次畫某種東西（大字的字形、emoji、玻璃折射圖、模糊和陰影的著色器）
+   會在 GPU 上卡一下；第二次就很順。所以開網頁時先用 1% 的透明度把每一幕、每種回答框、
+   每種轉場偷偷畫過一遍（靜音、背景不換色、不震動），畫完才出現 Play 按鈕。
+   網址加 ?nowarm 可以跳過（測試用）
+   ========================================================= */
+async function warmUp() {
+  if (/[?&]nowarm\b/.test(location.search)) return;
+  const t0 = performance.now();
+  const layers = [sceneEl, decoEl, fxEl, transEl];
+  const keep = { shake, setBg, letterbox, flash, toast, startWallpaper };
+  const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const killAll = () => {
+    gsap.globalTimeline.getChildren(true, true, true).forEach(a => a.kill());
+    clearScene();
+    transEl.innerHTML = "";
+    ST.locked = false;
+  };
+  /* 把這一幕的進場動畫跳到某個進度（無限循環的不管）：先停在中間畫一次（模糊、放大縮小到一半的樣子），
+     再跳到結尾畫一次（字和卡片真的出現）——兩種狀態都要先畫過，正式播放才不會卡 */
+  const seek = (p) => {
+    for (let k = 0; k < 5; k++) FX.anims.slice().forEach(a => {
+      try { if (a.repeat() !== -1 && a.totalDuration() < 40 && a.progress() < p) a.progress(p, p < 1); } catch (e) {}
+    });
+  };
+  const finish = async () => { seek(0.3); await frames(); seek(1); await frames(); };
+  const steps = [sceneIntro, sceneProfile, sceneSchool, sceneKickoff, () => { ST.seen = new Set(); sceneMenu(); }];
+  QUESTIONS.forEach(q => steps.push(() => { ST.menuShown = true; sceneQuestion(q.id, C.yellow); }));
+  steps.push(() => { ST.unlocked = true; sceneQ11(); }, sceneThanks, sceneFinale,
+    () => { sceneEl.className = "dark"; unlockScene(); });
+  ["A", "B", "C", "D", "E"].forEach(k => steps.push(() => { TRANS[k](() => {}, { x: 960, y: 540 }); }));
+
+  const was = SFX.on;
+  /* 預熱的這幾秒畫面上只有背景：放一行淡淡的「準備中」，不然會以為壞掉了（CSS 讓它晚一點才淡入，快的電腦看不到） */
+  const note = el("div", "abs center-x warm-note", "準備中……", stage);
+  try {
+    await Promise.race([document.fonts.load('80px "Huninn"', "高中生了沒").then(() => document.fonts.ready), sleepMs(4000)]);
+    SFX.on = false;
+    Object.assign(window, { shake() {}, setBg() {}, letterbox() {}, flash() {}, toast() {}, startWallpaper() {} });
+    layers.forEach(l => { l.style.opacity = "0.01"; });
+    for (const fn of steps) {
+      if (performance.now() - t0 > 8000) break;   /* 很慢的電腦：最多等 8 秒，剩下的就算了 */
+      killAll();
+      try {
+        fn(); await finish();
+        /* 問題頁：再按一下「學長快講」，把回答框和這一題的背景也畫一次 */
+        if (ST.primary) { ST.primary(); await finish(); if (ST.typer) ST.typer.skip(); await finish(); }
+      } catch (e) {}
+    }
+  } finally {
+    note.remove();
+    killAll();
+    Object.assign(window, keep);
+    layers.forEach(l => { l.style.opacity = ""; });
+    gsap.set([sceneEl, decoEl, world], { clearProps: "transform,opacity,visibility,filter" });
+    $$(".pt, .cf", fxEl).forEach(e => gsap.set(e, { autoAlpha: 0 }));
+    gsap.set("#flash", { opacity: 0 });
+    Object.assign(ST, { seen: new Set(), justSeen: null, newSeen: false, intermission: false, unlocked: false,
+      menuShown: false, menuReached: false, transI: 0, primary: null, skip: null, locked: false, typer: null, scene: "" });
+    SFX.on = was;
+  }
+}
+function sleepMs(ms) { return new Promise(r => setTimeout(r, ms)); }
+
 /* 開演 */
-scenePlay();
+warmUp().then(scenePlay, scenePlay);
