@@ -1078,9 +1078,20 @@ function finaleLinger(chars) {
 /* =========================================================
    控制：鍵盤、全螢幕、游標
    ========================================================= */
-let rTimer = null;
+let rTimer = null, reloading = false;
+/* 播放中不小心重新整理（F5、簡報筆的放映鍵、手機下拉）會先跳出確認視窗，不會直接回到開頭 */
+addEventListener("beforeunload", (e) => {
+  if (reloading || ST.scene === "play") return;
+  e.preventDefault();
+  e.returnValue = "";
+});
 addEventListener("keydown", (e) => {
   const k = e.key;
+  if (k === "F5") {
+    e.preventDefault();
+    toast("要從頭重播請按住 R 兩秒");
+    return;
+  }
   if (k === "f" || k === "F") {
     if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
     else document.exitFullscreen();
@@ -1089,7 +1100,7 @@ addEventListener("keydown", (e) => {
   if (k === "m" || k === "M") { SFX.on = !SFX.on; if (!SFX.on) SFX.muteAll(); toast(SFX.on ? "音效：開" : "音效：關（靜音）"); return; }
   if (k === "l" || k === "L") { setLow(!FX.low); toast(FX.low ? "低效能模式：開" : "低效能模式：關"); return; }
   if (k === "r" || k === "R") {
-    if (!rTimer) { rTimer = setTimeout(() => location.reload(), 2000); toast("繼續按住 R 會從頭重播"); }
+    if (!rTimer) { rTimer = setTimeout(() => { reloading = true; location.reload(); }, 2000); toast("繼續按住 R 會從頭重播"); }
     return;
   }
   if ([" ", "ArrowRight", "Enter", "PageDown"].includes(k)) {

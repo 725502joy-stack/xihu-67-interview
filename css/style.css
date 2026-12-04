@@ -29,6 +29,8 @@ html, body {
   color: var(--navy);
   -webkit-font-smoothing: antialiased;
   user-select: none;
+  overscroll-behavior: none;   /* 手機往下滑不會觸發「下拉重新整理」 */
+  touch-action: none;
 }
 body.nocursor, body.nocursor * { cursor: none !important; }
 
