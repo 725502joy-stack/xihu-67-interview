@@ -102,7 +102,8 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 #bg .b3 { left: -200px; bottom: -640px; background: radial-gradient(closest-side, var(--c3), transparent); }
 #bg .b4 { right: -300px; bottom: -560px; background: radial-gradient(closest-side, var(--c4), transparent); }
 /* 電腦版：桌布改由 shaderbg.js 用 WebGPU 畫在最底下的 canvas */
-#bgShader { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; display: block; }
+/* Shaders 一開始會把畫布大小寫死成當時的視窗大小，按 F 全螢幕後下面會露出深色底，所以用 !important 讓它永遠填滿畫面 */
+#bgShader { position: fixed; left: 0; top: 0; width: 100vw !important; height: 100vh !important; display: block; }
 .shaderbg, .shaderbg #stage, .shaderbg #bg { background: transparent; }
 .shaderbg #bg .blob { display: none; }
 /* 手機（低特效）：四顆會動的大光球很吃記憶體（iPhone 會直接當掉），
