@@ -426,7 +426,7 @@ function sceneSchool() {
 }
 
 /* =========================================================
-   SCENE 03-C 大轉場：開始採訪囉 67！🤣（自動接到十題選單，空白鍵可以直接跳過）
+   SCENE 03-C 大轉場：開始採訪囉 67！（自動接到十題選單，空白鍵可以直接跳過）
    ========================================================= */
 function sceneKickoff() {
   ST.scene = "kickoff";
@@ -444,23 +444,22 @@ function sceneKickoff() {
   const rec = el("div", "abs ko-rec", "<i></i>REC", sceneEl);
   const line1 = el("div", "abs center-x ko-line1", esc("開始採訪囉"), sceneEl);
   const big = el("div", "abs center-x ko-big", `${mark67("67")}<span class="ko-bang">！</span>`, sceneEl);
-  const emo = el("div", "abs ko-emo", "🤣", sceneEl);
   const chars = split(line1);
   const [six, seven] = $$(".s67 i", big);
   const bang = $(".ko-bang", big);
-  gsap.set([rec, ...chars, six, seven, bang, emo], { autoAlpha: 0 });
+  gsap.set([rec, ...chars, six, seven, bang], { autoAlpha: 0 });
 
   let done = false;
   const finish = () => { if (done) return; done = true; ST.skip = null; tl.kill(); go(sceneMenu, "C"); };
   ST.skip = finish;
 
-  /* 畫面左右兩邊一直冒出笑臉跟 67 */
+  /* 畫面左右兩邊一直冒出 67 */
   const laugh = () => {
     const k = FX.low ? 5 : 10;
     for (let i = 0; i < k; i++) {
       wait(i * 0.16, () => {
         const x = i % 2 ? R(110, 400) : R(1520, 1810);
-        const s = sticker(R(["🤣", "😂", "67", "🤣", "67!"]), x, R(140, 940), { emoji: true, hold: 0.9 });
+        const s = sticker(R(["67", "67!", "67", "6 7"]), x, R(140, 940), { hold: 0.9, rot: R(-14, 14) });
         A(gsap.from(s, { y: "+=120", duration: 0.5, ease: "back.out(2)" }));
       });
     }
@@ -488,13 +487,10 @@ function sceneKickoff() {
     .call(() => { sfx("boom"); shake(40); flash(0.5); const c = centerOf(big); burst(c.x, c.y, 36, 1.2); confetti(36); })
     .fromTo(bang, { autoAlpha: 0, scale: 5, rotation: 90 }, { autoAlpha: 1, scale: 1, rotation: 12, duration: 0.3, ease: "power4.in", onComplete: () => sfx("thud") })
     .call(() => animate67(big))
-    /* 🤣 轉著飛進來 */
-    .fromTo(emo, { autoAlpha: 0, x: 900, y: -500, rotation: 900, scale: 0.3 },
-      { autoAlpha: 1, x: 0, y: 0, rotation: 0, scale: 1, duration: 0.7, ease: "back.out(1.4)", onStart: () => sfx("boing") }, "+=0.05")
-    .call(() => { wiggle(emo, 14, 0.9); laugh(); sfx("fanfare"); })
+    .call(() => { wiggle(bang, 14, 0.9); laugh(); sfx("fanfare"); }, [], "+=0.1")
     .add(squashJump(chars, 2, 0.9), "+=0.1")
     /* 全部衝向鏡頭 → 選題 */
-    .to([line1, big, emo, rec], { scale: 4, autoAlpha: 0, duration: 0.45, ease: "power3.in", stagger: 0.04, onStart: () => sfx("whoosh") }, "+=0.2")
+    .to([line1, big, rec], { scale: 4, autoAlpha: 0, duration: 0.45, ease: "power3.in", stagger: 0.04, onStart: () => sfx("whoosh") }, "+=0.2")
     .to(rays, { scale: 2.5, autoAlpha: 0, duration: 0.5, ease: "power3.in" }, "<")
     .call(finish);
 }

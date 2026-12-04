@@ -648,4 +648,3 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 .ko-line1 { top: 110px; font-size: 190px; line-height: 1.1; color: var(--cream); text-shadow: 10px 10px 0 var(--navy), 18px 18px 0 var(--coral); }
 .ko-big { top: 360px; font-size: 470px; line-height: 1; color: var(--yellow); text-shadow: 16px 16px 0 var(--navy), 28px 28px 0 var(--coral); }
 .ko-bang { display: inline-block; font-size: 320px; color: var(--cream); }
-.ko-emo { left: 1360px; top: 520px; font-size: 250px; line-height: 1; filter: drop-shadow(12px 12px 0 rgba(46,58,79,.6)); }
