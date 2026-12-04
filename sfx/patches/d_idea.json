@@ -1,0 +1,62 @@
+{
+ "name": "d_idea",
+ "description": "Q5 背景：問號變燈泡「叮！」。",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     1319
+    ],
+    [
+     0.06,
+     1319
+    ],
+    [
+     0.06,
+     1976
+    ]
+   ],
+   "fm": {
+    "ratio": 2,
+    "index": [
+     [
+      0,
+      1.5
+     ],
+     [
+      0.3,
+      0.1
+     ]
+    ]
+   },
+   "env": {
+    "attack": 0.001,
+    "hold": 0.06,
+    "release": 0.3,
+    "curve": 3
+   }
+  }
+ ],
+ "master": {
+  "lufs": -27,
+  "peak_db": -1,
+  "highpass": 400,
+  "reverb": {
+   "mix": 0.12,
+   "decay": 0.4
+  }
+ },
+ "vary": {
+  "pitch": 0.5,
+  "gain_db": 1
+ },
+ "expect": {
+  "pitch": "rising",
+  "duration": [
+   0.2,
+   0.7
+  ]
+ }
+}

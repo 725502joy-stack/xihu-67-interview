@@ -1,0 +1,48 @@
+{
+ "name": "ty_wood",
+ "description": "Q4 上課：木琴小小敲一下。",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": 784,
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     2.76,
+     -8,
+     0.5
+    ],
+    [
+     5.4,
+     -16,
+     0.3
+    ]
+   ],
+   "env": {
+    "attack": 0.0005,
+    "hold": 0.002,
+    "release": 0.07,
+    "curve": 3
+   }
+  }
+ ],
+ "master": {
+  "lufs": -30,
+  "peak_db": -1,
+  "highpass": 300
+ },
+ "vary": {
+  "pitch": 4,
+  "gain_db": 1
+ },
+ "expect": {
+  "duration": [
+   0.03,
+   0.15
+  ]
+ }
+}

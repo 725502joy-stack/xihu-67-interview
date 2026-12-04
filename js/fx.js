@@ -202,13 +202,29 @@ const SOUNDS = {
   mem_ipad: { files: ["mem_ipad"], vol: 1 },
   mem_87:   { files: ["mem_87"], vol: 1 },
   mem_bike: { files: ["mem_bike"], vol: 1 },
-  mem_roar: { files: ["mem_roar"], vol: 1 }
+  mem_roar: { files: ["mem_roar"], vol: 1 },
+  /* 每一題回答的專屬打字音效、背景元素音效（第三批） */
+  spoke: { files: ["ty_spoke_01", "ty_spoke_02", "ty_spoke_03"], vol: 1 },
+  pencil: { files: ["ty_pencil_01", "ty_pencil_02", "ty_pencil_03"], vol: 1 },
+  bloop: { files: ["ty_bloop_01", "ty_bloop_02", "ty_bloop_03"], vol: 1 },
+  wood: { files: ["ty_wood_01", "ty_wood_02", "ty_wood_03"], vol: 1 },
+  pip: { files: ["ty_pip_01", "ty_pip_02", "ty_pip_03"], vol: 1 },
+  tock: { files: ["ty_tock"], vol: 1 },
+  pluck: { files: ["ty_pluck_1", "ty_pluck_2", "ty_pluck_3", "ty_pluck_4", "ty_pluck_5"], vol: 1 },
+  kalimba: { files: ["ty_kalimba_01", "ty_kalimba_02", "ty_kalimba_03"], vol: 1 },
+  hat: { files: ["ty_hat"], vol: 1 },
+  chimeS: { files: ["ty_chime_1", "ty_chime_2", "ty_chime_3", "ty_chime_4"], vol: 1 },
+  scribble: { files: ["d_scribble"], vol: 1 },
+  bubble: { files: ["d_bubble_01", "d_bubble_02", "d_bubble_03"], vol: 1 },
+  idea: { files: ["d_idea"], vol: 1 },
+  spot: { files: ["d_spot"], vol: 1 },
+  rain: { files: ["d_rain_01", "d_rain_02", "d_rain_03"], vol: 1 }
 };
 const SFX = {
   on: true, master: 0.8, ready: false, pool: {}, last: {},
   ctx: null, out: null, buf: {}, live: new Set(),
   /* 常常連續響的小音效（打字、點擊……）每個檔案準備 2 份才不會互相切斷，其他 1 份就夠 */
-  busy: ["click", "pop", "tap", "type", "blip", "hover", "swish", "thud", "boing", "slam", "whoosh", "zip", "tick", "tickHi", "stamp", "flip"],
+  busy: ["click", "pop", "tap", "type", "blip", "hover", "swish", "thud", "boing", "slam", "whoosh", "zip", "tick", "tickHi", "stamp", "flip", "spoke", "pencil", "bloop", "wood", "pip", "tock", "pluck", "kalimba", "hat", "chimeS", "rain", "bubble"],
   /* 放在網路上時用 Web Audio（手機上順很多）；直接雙擊 html 開的時候 fetch 不能用，改用 <audio> */
   init() {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -642,9 +658,12 @@ function typewriter(view, text, opts = {}) {
   }
   function addChar(ch, parent) {
     const c = el("span", ch === " " ? "ch sp" : "ch", ch === " " ? "&nbsp;" : esc(ch), parent);
-    tl.fromTo(c, { autoAlpha: 0, y: 22, scale: 0.6 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.28, ease: "back.out(2)" }, t);
+    /* 每一題可以指定自己的跳字方式（opts.charIn = [from, to]）和打字音效（opts.typeSnd） */
+    const cin = opts.charIn;
+    if (cin) tl.fromTo(c, { autoAlpha: 0, ...cin[0] }, { autoAlpha: 1, ...cin[1] }, t);
+    else tl.fromTo(c, { autoAlpha: 0, y: 22, scale: 0.6 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.28, ease: "back.out(2)" }, t);
     tl.call(scrollTo, [c], t);
-    if (!/[\s，、。！？「」（）：；…·,.!?]/.test(ch)) tl.call(sfx, ["type", 0.9], t);
+    if (!/[\s，、。！？「」（）：；…·,.!?]/.test(ch)) tl.call(sfx, [opts.typeSnd || "type", 0.9], t);
     bob(t);
     t += speed;
     if (PAUSE[ch]) t += PAUSE[ch];

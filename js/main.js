@@ -643,6 +643,8 @@ function showAnswer(q, qt, dark, opts = {}) {
     [{ rotationX: -90, transformOrigin: "50% 0%" }, { rotationX: 0, ease: "back.out(1.6)" }, "flip"]
   ];
   const pin = PANEL_IN[(q.id || 0) % PANEL_IN.length];
+  /* 這一題自己的風格：回答框外觀、背景元素、跳字方式、打字音效（js/answers.js） */
+  const st = answerStyle(q, panel, avatar);
   /* 小圖示要先停掉漂浮動畫再退場（不能在時間軸裡面停，會連退場動畫一起被停掉） */
   const icon = $(".q-icon", sceneEl);
   if (icon) gsap.killTweensOf(icon);
@@ -654,7 +656,7 @@ function showAnswer(q, qt, dark, opts = {}) {
     .add(popIn(avatar), "-=0.2")
     .call(() => {
       /* 打字速度：沒指定就用 typewriter 的預設（快） */
-      const typer = typewriter(view, q.a, { speed: opts.speed, avatar });
+      const typer = typewriter(view, q.a, { speed: opts.speed, avatar, charIn: st && st.ch, typeSnd: st && st.snd });
       ST.typer = typer;
       typer.onDone = () => {
         ST.typer = null;

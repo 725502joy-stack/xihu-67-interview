@@ -1,0 +1,44 @@
+{
+ "name": "ty_bloop",
+ "description": "Q3 廚房：鍋子冒泡「啵」，比 pop 低、圓。",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     520
+    ],
+    [
+     0.012,
+     820
+    ],
+    [
+     0.05,
+     300
+    ]
+   ],
+   "env": {
+    "attack": 0.001,
+    "hold": 0.008,
+    "release": 0.05,
+    "curve": 3
+   }
+  }
+ ],
+ "master": {
+  "lufs": -30,
+  "peak_db": -1,
+  "highpass": 300
+ },
+ "vary": {
+  "pitch": 3,
+  "gain_db": 1.5
+ },
+ "expect": {
+  "duration": [
+   0.03,
+   0.12
+  ]
+ }
+}

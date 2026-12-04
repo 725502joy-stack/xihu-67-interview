@@ -199,4 +199,63 @@ member("mem_roar", "劉羿樂（Doji，愛亂吼）：卡通怪獸「吼～」�
   {"wave": "noise", "env": env(0.02, 0.3, 0.2, 2), "filters": [{"type": "bandpass", "cutoff": 700, "q": 1.2}], "gain_db": -10}],
  {"pitch": "falling", "duration": [0.45, 0.9]})
 
+# ---------- 每一題回答的專屬打字音效（第三批）：每題一種音色，比原本的 type 再有個性一點 ----------
+TYM = {"lufs": -30, "peak_db": -1, "highpass": 300}
+def ty(name, desc, layers, dur=(0.015, 0.3), vary=None, master=None):
+    save(name, desc, layers, master or TYM, {"duration": list(dur)}, vary or {"pitch": 1.5, "gain_db": 1.5})
+
+ty("ty_spoke", "Q1 騎車：腳踏車鋼絲「滴」一下，金屬感很短。",
+ [{"wave": "sine", "freq": 1700, "fm": {"ratio": 1.4, "index": [[0, 1.2], [0.04, 0.1]]}, "env": env(0.0005, 0.002, 0.05, 3), "filters": [{"type": "lowpass", "cutoff": 6000}]}],
+ (0.02, 0.12))
+ty("ty_pencil", "Q2 改考卷：紅筆在紙上「刷」一下。",
+ [{"wave": "noise", "env": env(0.003, 0.012, 0.03, 2), "filters": [{"type": "bandpass", "cutoff": [[0, 1500], [0.04, 2100]], "q": 2}, {"type": "lowpass", "cutoff": 4000}]}],
+ (0.02, 0.1), {"pitch": 3, "gain_db": 2})
+ty("ty_bloop", "Q3 廚房：鍋子冒泡「啵」，比 pop 低、圓。",
+ [{"wave": "sine", "freq": [[0, 520], [0.012, 820], [0.05, 300]], "env": env(0.001, 0.008, 0.05, 3)}],
+ (0.03, 0.12), {"pitch": 3, "gain_db": 1.5})
+ty("ty_wood", "Q4 上課：木琴小小敲一下。",
+ [{"wave": "sine", "freq": 784, "partials": WOOD, "env": env(0.0005, 0.002, 0.07, 3)}],
+ (0.03, 0.15), {"pitch": 4, "gain_db": 1})
+ty("ty_pip", "Q5 聽不懂：問號往上翹的「啾？」。",
+ [{"wave": "triangle", "freq": [[0, 700], [0.04, 1150]], "env": env(0.001, 0.015, 0.03, 2.5), "filters": [{"type": "lowpass", "cutoff": 5000}]}],
+ (0.03, 0.1), {"pitch": 2, "gain_db": 1})
+ty("ty_tock", "Q6 壓力：時鐘「答」，低低的木頭聲。",
+ [{"wave": "sine", "freq": 420, "partials": [[1, 0, 1], [3.2, -10, 0.4]], "env": env(0.0005, 0.002, 0.045, 3)},
+  {"wave": "noise", "env": env(0.0005, 0.001, 0.005, 3), "filters": [{"type": "bandpass", "cutoff": 2000, "q": 2}], "gain_db": -10}],
+ (0.02, 0.1), {"pitch": 1, "gain_db": 1})
+for i, f in enumerate([392, 440, 494, 587, 659]):
+    ty("ty_pluck_%d" % (i + 1), "Q7 彈吉他：撥一根弦（G 大調五聲音階）。",
+     [{"wave": "saw", "freq": f, "env": env(0.001, 0.005, 0.18, 3), "filters": [{"type": "lowpass", "cutoff": [[0, 3200], [0.15, 700]]}], "partials": [[1, 0, 1], [2, -12, 0.5]]}],
+     (0.08, 0.35), {"pitch": 0, "gain_db": 1.5})
+ty("ty_kalimba", "Q8 未來：拇指琴「叮」，柔柔的。",
+ [{"wave": "sine", "freq": 1047, "partials": [[1, 0, 1], [5.9, -18, 0.25]], "env": env(0.001, 0.005, 0.12, 3)}],
+ (0.05, 0.25), {"pitch": 5, "gain_db": 1})
+ty("ty_hat", "Q9 熱音社：鼓手敲 hi-hat「次」。",
+ [{"wave": "noise", "env": env(0.0005, 0.003, 0.03, 3), "filters": [{"type": "highpass", "cutoff": 7000}, {"type": "bandpass", "cutoff": 9000, "q": 0.9}, {"type": "lowpass", "cutoff": 11000}]},
+  {"wave": "square", "duty": 0.5, "freq": 3300, "env": env(0.0005, 0.001, 0.02, 3), "filters": [{"type": "highpass", "cutoff": 6000}], "gain_db": -14}],
+ (0.02, 0.1), {"pitch": 1, "gain_db": 2}, {"lufs": -31, "peak_db": -1, "highpass": 2000})
+for i, f in enumerate([1047, 1175, 1319, 1568]):
+    ty("ty_chime_%d" % (i + 1), "Q10 給學弟妹：很輕的小鈴聲（C 大調五聲音階）。",
+     [{"wave": "sine", "freq": f, "fm": {"ratio": 3, "index": [[0, 0.9], [0.2, 0.1]]}, "env": env(0.002, 0.005, 0.22, 3)}],
+     (0.1, 0.5), {"pitch": 0, "gain_db": 1.5}, {"lufs": -31, "peak_db": -1, "highpass": 400, "reverb": {"mix": 0.15, "decay": 0.5}})
+
+# ---------- 回答時背景元素的音效 ----------
+save("d_scribble", "Q2 背景：紅筆打勾／打叉「唰唰」。",
+ [{"wave": "noise", "at": [0, 0.09], "env": env(0.005, 0.03, 0.03, 2), "filters": [{"type": "bandpass", "cutoff": [[0, 1100], [0.06, 1900]], "q": 2}, {"type": "lowpass", "cutoff": 3500}]}],
+ {"lufs": -28, "peak_db": -1, "highpass": 600}, {"duration": [0.1, 0.4]})
+save("d_bubble", "Q3 背景：大泡泡破掉「噗」。",
+ [{"wave": "sine", "freq": [[0, 300], [0.03, 620], [0.08, 240]], "env": env(0.002, 0.02, 0.07, 2.5)},
+  {"wave": "noise", "env": env(0.001, 0.002, 0.01, 3), "filters": [{"type": "bandpass", "cutoff": 1200, "q": 1}], "gain_db": -12}],
+ {"lufs": -28, "peak_db": -1, "highpass": 120}, {"duration": [0.06, 0.25]}, {"pitch": 3, "gain_db": 1.5})
+save("d_idea", "Q5 背景：問號變燈泡「叮！」。",
+ [{"wave": "sine", "freq": [[0, 1319], [0.06, 1319], [0.06, 1976]], "fm": {"ratio": 2, "index": [[0, 1.5], [0.3, 0.1]]}, "env": env(0.001, 0.06, 0.3, 3)}],
+ {"lufs": -27, "peak_db": -1, "highpass": 400, "reverb": {"mix": 0.12, "decay": 0.4}}, {"pitch": "rising", "duration": [0.2, 0.7]})
+save("d_spot", "Q9 背景：舞台燈打開「咚—」，低沉的嗡一聲。",
+ [{"wave": "sine", "freq": [[0, 90], [0.3, 70]], "env": env(0.005, 0.08, 0.35, 2), "drive": 0.8},
+  {"wave": "noise", "env": env(0.002, 0.01, 0.05, 3), "filters": [{"type": "bandpass", "cutoff": 900, "q": 1.2}], "gain_db": -12}],
+ {"lufs": -27, "peak_db": -1, "highpass": 40}, {"duration": [0.2, 0.7]})
+save("d_rain", "Q7 背景：一滴雨「滴」。",
+ [{"wave": "sine", "freq": [[0, 1800], [0.03, 900]], "env": env(0.0005, 0.004, 0.04, 3)}],
+ {"lufs": -30, "peak_db": -1, "highpass": 400}, {"duration": [0.02, 0.12]}, {"pitch": 4, "gain_db": 2})
+
 print("patches:", sorted(os.listdir(P)))

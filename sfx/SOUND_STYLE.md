@@ -56,6 +56,8 @@
 | shine | 受訪者卡片反光 |
 | rumble | 解鎖前卡片一起狂抖 |
 | mem_dog / mem_ipad / mem_87 / mem_bike / mem_roar | 五個成員各自的登場音效（在 `js/data.js` 的 MEMBERS 設定） |
+| spoke / pencil / bloop / wood / pip / tock / pluck / kalimba / hat / chimeS | 第 1～10 題學長回答時的打字聲，每題一種（鋼絲、紅筆、冒泡、木琴、問號、時鐘、吉他、拇指琴、hi-hat、小鈴），在 `js/answers.js` 設定 |
+| scribble / bubble / idea / spot / rain | 回答時的背景元素：Q2 紅筆打勾、Q3 泡泡破、Q5 問號變燈泡、Q9 舞台燈、Q7 雨滴 |
 
 ## 怎麼改
 1. 改 `sfx/make_patches.py` 裡那個音效的參數，跑 `python sfx/make_patches.py` 產生 `sfx/patches/*.json`
@@ -69,3 +71,4 @@
 - 2026-12-04 成員：使用者不要每個人同一個音效，改成每人專屬（木琴 6-7、電子嗶嗶、鈴鐺、腳踏車鈴、怪獸吼）
 - 2026-12-04 chime：拿掉左上角 SCENE 章節標籤，chime 只剩片尾名單和最後一幕
 - 2026-12-04 收尾：補上播放鍵、學校小圖示、進度條、充電、NG 對話框、最後一幕的音效，都沿用現有音效、不新增檔案；計數器的 blip 只讓第一個數字響，避免太吵
+- 2026-12-04 第三批：使用者要每題回答風格都不一樣、不要重複，加 10 種打字聲（-30 ~ -31 LUFS，吉他和小鈴用五聲音階隨機挑音）和 5 個背景元素音效；pencil／spoke／scribble 原本 2–5 kHz 太多，降頻＋low-pass

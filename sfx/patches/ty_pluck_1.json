@@ -1,0 +1,58 @@
+{
+ "name": "ty_pluck_1",
+ "description": "Q7 彈吉他：撥一根弦（G 大調五聲音階）。",
+ "layers": [
+  {
+   "wave": "saw",
+   "freq": 392,
+   "env": {
+    "attack": 0.001,
+    "hold": 0.005,
+    "release": 0.18,
+    "curve": 3
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": [
+      [
+       0,
+       3200
+      ],
+      [
+       0.15,
+       700
+      ]
+     ]
+    }
+   ],
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     2,
+     -12,
+     0.5
+    ]
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -30,
+  "peak_db": -1,
+  "highpass": 300
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 1.5
+ },
+ "expect": {
+  "duration": [
+   0.08,
+   0.35
+  ]
+ }
+}

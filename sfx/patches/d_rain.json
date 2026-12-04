@@ -1,0 +1,40 @@
+{
+ "name": "d_rain",
+ "description": "Q7 背景：一滴雨「滴」。",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     1800
+    ],
+    [
+     0.03,
+     900
+    ]
+   ],
+   "env": {
+    "attack": 0.0005,
+    "hold": 0.004,
+    "release": 0.04,
+    "curve": 3
+   }
+  }
+ ],
+ "master": {
+  "lufs": -30,
+  "peak_db": -1,
+  "highpass": 400
+ },
+ "vary": {
+  "pitch": 4,
+  "gain_db": 2
+ },
+ "expect": {
+  "duration": [
+   0.02,
+   0.12
+  ]
+ }
+}

@@ -577,3 +577,44 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 
 /* 低效能模式（手機會自動打開）：拿掉最吃 GPU 的濾鏡陰影 */
 .lowfx .stat-icon, .lowfx .q-icon { filter: none; }
+
+/* ---------- 每一題回答的專屬風格（js/answers.js） ---------- */
+.a-emoji { line-height: 1; }
+.a-prop { left: 196px; top: 752px; font-size: 96px; z-index: 9; }
+/* Q1 馬路 */
+.a-road { left: 0; top: 1046px; width: 2400px; height: 14px; background: repeating-linear-gradient(90deg, var(--c) 0 100px, transparent 100px 200px); }
+.a-speed { width: 240px; height: 10px; border-radius: 5px; }
+.st-road { border-radius: 46px 46px 46px 140px; }
+/* Q2 考卷 */
+.a-score { font-size: 90px; color: var(--red); border: 7px solid var(--red); border-radius: 22px; padding: 2px 20px; line-height: 1.1; background: rgba(255,255,255,.85); }
+.st-paper { border-radius: 14px; background-image: repeating-linear-gradient(transparent 0 109px, rgba(124,200,242,.55) 109px 113.6px); background-origin: content-box; background-clip: content-box; }
+.st-paper::before { content: ""; position: absolute; left: 46px; top: 0; bottom: 0; width: 5px; background: rgba(232,70,58,.55); }
+/* Q3 廚房 */
+.a-bubble { border-radius: 50%; border: 5px solid var(--navy); background: rgba(255,255,255,.55); }
+.st-kitchen::before { content: ""; position: absolute; left: 60px; right: 60px; top: -34px; height: 30px; border: 6px solid var(--navy); border-radius: 14px; background: repeating-linear-gradient(90deg, var(--coral) 0 40px, var(--white) 40px 80px); }
+/* Q4 方格紙 */
+.a-math { font-weight: 700; line-height: 1; -webkit-text-stroke: 4px var(--navy); paint-order: stroke fill; }
+.st-grid { border-radius: 30px; background-image: linear-gradient(rgba(124,200,242,.28) 3px, transparent 3px), linear-gradient(90deg, rgba(124,200,242,.28) 3px, transparent 3px); background-size: 60px 60px; }
+/* Q5 對話框 */
+.a-q { font-weight: 700; line-height: 1; -webkit-text-stroke: 5px var(--navy); paint-order: stroke fill; }
+.st-chat { border-radius: 80px 80px 80px 10px; }
+.st-chat::after { content: ""; position: absolute; left: -7px; bottom: -70px; width: 0; height: 0; border-left: 60px solid var(--navy); border-bottom: 64px solid transparent; }
+.dark-panel.st-chat::after { border-left-color: var(--cream); }
+/* Q6 緊張 */
+.st-tense { border-radius: 20px; border-style: dashed; }
+/* Q7 雨→音符 */
+.a-rain { width: 6px; height: 70px; border-radius: 3px; background: rgba(124,200,242,.8); transform-origin: 50% 50%; rotate: 17deg; }
+.a-note { font-size: 90px; line-height: 1; -webkit-text-stroke: 4px var(--navy); paint-order: stroke fill; }
+.st-blob { border-radius: 120px 40px 140px 50px / 60px 120px 50px 110px; }
+/* Q8 車票 */
+.a-arrow { font-size: 130px; line-height: 1; -webkit-text-stroke: 5px var(--navy); paint-order: stroke fill; }
+.st-ticket { border-radius: 24px; outline: 5px dashed var(--navy); outline-offset: -24px; }
+.dark-panel.st-ticket { outline-color: var(--cream); }
+/* Q9 舞台 */
+.a-beam { top: -60px; width: 520px; height: 1300px; transform-origin: 50% 0; clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); background: linear-gradient(var(--yellow), rgba(255,217,90,0)); }
+.a-eq { width: 50px; height: 160px; border: 5px solid var(--navy); border-radius: 12px 12px 0 0; transform-origin: 50% 100%; }
+.st-stage { border-width: 9px; box-shadow: 16px 16px 0 var(--navy), 0 0 0 18px var(--yellow); }
+.dark-panel.st-stage { box-shadow: 16px 16px 0 var(--coral), 0 0 0 18px var(--yellow); }
+/* Q10 信紙 */
+.a-glow { width: 470px; height: 470px; border-radius: 50%; background: radial-gradient(rgba(255,255,255,.75), rgba(255,255,255,0) 68%); }
+.st-letter { border-style: double; border-width: 16px; border-radius: 30px; }

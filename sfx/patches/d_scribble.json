@@ -1,0 +1,54 @@
+{
+ "name": "d_scribble",
+ "description": "Q2 背景：紅筆打勾／打叉「唰唰」。",
+ "layers": [
+  {
+   "wave": "noise",
+   "at": [
+    0,
+    0.09
+   ],
+   "env": {
+    "attack": 0.005,
+    "hold": 0.03,
+    "release": 0.03,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "bandpass",
+     "cutoff": [
+      [
+       0,
+       1100
+      ],
+      [
+       0.06,
+       1900
+      ]
+     ],
+     "q": 2
+    },
+    {
+     "type": "lowpass",
+     "cutoff": 3500
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -28,
+  "peak_db": -1,
+  "highpass": 600
+ },
+ "vary": {
+  "pitch": 0.5,
+  "gain_db": 1
+ },
+ "expect": {
+  "duration": [
+   0.1,
+   0.4
+  ]
+ }
+}

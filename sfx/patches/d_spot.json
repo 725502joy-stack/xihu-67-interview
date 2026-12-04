@@ -1,0 +1,58 @@
+{
+ "name": "d_spot",
+ "description": "Q9 背景：舞台燈打開「咚—」，低沉的嗡一聲。",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": [
+    [
+     0,
+     90
+    ],
+    [
+     0.3,
+     70
+    ]
+   ],
+   "env": {
+    "attack": 0.005,
+    "hold": 0.08,
+    "release": 0.35,
+    "curve": 2
+   },
+   "drive": 0.8
+  },
+  {
+   "wave": "noise",
+   "env": {
+    "attack": 0.002,
+    "hold": 0.01,
+    "release": 0.05,
+    "curve": 3
+   },
+   "filters": [
+    {
+     "type": "bandpass",
+     "cutoff": 900,
+     "q": 1.2
+    }
+   ],
+   "gain_db": -12
+  }
+ ],
+ "master": {
+  "lufs": -27,
+  "peak_db": -1,
+  "highpass": 40
+ },
+ "vary": {
+  "pitch": 0.5,
+  "gain_db": 1
+ },
+ "expect": {
+  "duration": [
+   0.2,
+   0.7
+  ]
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "name": "ty_kalimba",
+ "description": "Q8 未來：拇指琴「叮」，柔柔的。",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": 1047,
+   "partials": [
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     5.9,
+     -18,
+     0.25
+    ]
+   ],
+   "env": {
+    "attack": 0.001,
+    "hold": 0.005,
+    "release": 0.12,
+    "curve": 3
+   }
+  }
+ ],
+ "master": {
+  "lufs": -30,
+  "peak_db": -1,
+  "highpass": 300
+ },
+ "vary": {
+  "pitch": 5,
+  "gain_db": 1
+ },
+ "expect": {
+  "duration": [
+   0.05,
+   0.25
+  ]
+ }
+}

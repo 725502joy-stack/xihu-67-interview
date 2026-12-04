@@ -1,0 +1,48 @@
+{
+ "name": "ty_chime_2",
+ "description": "Q10 給學弟妹：很輕的小鈴聲（C 大調五聲音階）。",
+ "layers": [
+  {
+   "wave": "sine",
+   "freq": 1175,
+   "fm": {
+    "ratio": 3,
+    "index": [
+     [
+      0,
+      0.9
+     ],
+     [
+      0.2,
+      0.1
+     ]
+    ]
+   },
+   "env": {
+    "attack": 0.002,
+    "hold": 0.005,
+    "release": 0.22,
+    "curve": 3
+   }
+  }
+ ],
+ "master": {
+  "lufs": -31,
+  "peak_db": -1,
+  "highpass": 400,
+  "reverb": {
+   "mix": 0.15,
+   "decay": 0.5
+  }
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 1.5
+ },
+ "expect": {
+  "duration": [
+   0.1,
+   0.5
+  ]
+ }
+}
