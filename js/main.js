@@ -466,50 +466,37 @@ function sceneKickoff() {
   const finish = () => { if (done) return; done = true; ST.skip = null; tl.kill(); go(sceneMenu, "C"); };
   ST.skip = finish;
 
-  const [kai, shi, cai, fang, luo] = chars;
-  const front = [kai, shi, cai, fang];
   const tl = A(gsap.timeline({ delay: 0.15 }));
 
-  /* 1. 倒數：3 掉下來彈一下 → 翻牌變 2 → 2 被壓扁、1 彈出來 → 1 像火箭一樣飛走 */
+  /* 1. 倒數：3 掉下來 → 翻牌變 2 → 壓扁變 1 → 1 像火箭飛走（整段壓在 1.5 秒內） */
   tl.call(() => { count.textContent = "3"; })
-    .fromTo(count, { autoAlpha: 1, y: -700 }, { y: 0, duration: 0.55, ease: "hop", onStart: () => sfx("tick") })
-    .to(count, { rotationY: 90, duration: 0.14, ease: "power2.in", onComplete: () => { count.textContent = "2"; sfx("tick"); } }, "+=0.05")
-    .fromTo(count, { rotationY: -90 }, { rotationY: 0, duration: 0.22, ease: "back.out(2)", immediateRender: false })
-    .to(count, { scaleY: 0.3, scaleX: 1.5, transformOrigin: "50% 100%", duration: 0.14, ease: "power2.in", onComplete: () => { count.textContent = "1"; sfx("tickHi"); } }, "+=0.12")
-    .to(count, { scaleY: 1, scaleX: 1, duration: 0.4, ease: "elastic.out(1,0.35)" })
-    .to(count, { scaleY: 1.6, scaleX: 0.7, y: -1400, duration: 0.4, ease: "power3.in", onStart: () => sfx("zip") }, "+=0.05")
+    .fromTo(count, { autoAlpha: 1, y: -700 }, { y: 0, duration: 0.4, ease: "power3.out", onStart: () => sfx("tick") })
+    .to(count, { rotationY: 90, duration: 0.1, ease: "power2.in", onComplete: () => { count.textContent = "2"; sfx("tick"); } }, "+=0.05")
+    .fromTo(count, { rotationY: -90 }, { rotationY: 0, duration: 0.16, ease: "back.out(2)", immediateRender: false })
+    .to(count, { scaleY: 0.3, scaleX: 1.5, transformOrigin: "50% 100%", duration: 0.1, ease: "power2.in", onComplete: () => { count.textContent = "1"; sfx("tickHi"); } }, "+=0.08")
+    .to(count, { scaleY: 1, scaleX: 1, duration: 0.25, ease: "back.out(3)" })
+    .to(count, { scaleY: 1.6, scaleX: 0.7, y: -1400, duration: 0.3, ease: "power3.in", onStart: () => sfx("zip") })
 
-  /* 2. 放射線從中間轉開（不震、不閃） */
+  /* 2. 放射線從中間轉開 */
     .call(() => { sfx("boom", 0.6); burst(960, 540, 24, 1); })
-    .to(rays, { autoAlpha: 0.45, scale: 1, rotation: -90, duration: 0.7, ease: "expo.out" })
+    .to(rays, { autoAlpha: 0.45, scale: 1, rotation: -90, duration: 0.6, ease: "expo.out" })
     .call(() => { A(gsap.to(rays, { rotation: "+=360", duration: 18, ease: "none", repeat: -1 })); })
-    .fromTo(rec, { autoAlpha: 0, x: -200 }, { autoAlpha: 1, x: 0, duration: 0.4, ease: "back.out(2)", onStart: () => sfx("swish", 0.6) }, "<")
+    .fromTo(rec, { autoAlpha: 0, x: -200 }, { autoAlpha: 1, x: 0, duration: 0.35, ease: "back.out(2)", onStart: () => sfx("swish", 0.6) }, "<")
     .call(() => { A(gsap.to($("i", rec), { autoAlpha: 0.15, duration: 0.5, repeat: -1, yoyo: true, ease: "steps(1)" })); }, [], "<")
 
-  /* 3. 開始採訪：從下面一個接一個跳上來 */
-    .fromTo(front, { autoAlpha: 0, y: 260, scaleY: 0.4, transformOrigin: "50% 100%" },
-      { autoAlpha: 1, y: 0, scaleY: 1, duration: 0.5, ease: "back.out(2.6)", stagger: { each: 0.1, onStart: () => sfx("pip", 0.8) } }, "<0.2")
+  /* 3. 開始採訪囉：五個字一個接一個從下面跳上來 */
+    .fromTo(chars, { autoAlpha: 0, y: 260, scaleY: 0.4, transformOrigin: "50% 100%" },
+      { autoAlpha: 1, y: 0, scaleY: 1, duration: 0.4, ease: "back.out(2.6)", stagger: { each: 0.07, onStart: () => sfx("pip", 0.8) } }, "<0.1")
 
-  /* 4. 「囉」遲到：大家轉頭看右邊 → 囉從右邊跑進來煞車不及撞到「訪」→ 歪掉 → 被扶正 */
-    .to(front, { rotation: 8, x: 12, duration: 0.25, ease: "power2.out", stagger: 0.04 }, "+=0.25")
-    .fromTo(luo, { autoAlpha: 1, x: 1100, rotation: 0 },
-      { x: -18, duration: 0.55, ease: "power2.out", onStart: () => sfx("whoosh", 0.6) })
-    .to(luo, { rotation: -12, duration: 0.08, yoyo: true, repeat: 3, ease: "sine.inOut" }, "<0.1")
-    .call(() => sfx("boing"))
-    .to(fang, { rotation: -16, x: -24, duration: 0.12, ease: "power2.out" })
-    .to(luo, { x: 30, rotation: 24, duration: 0.3, ease: "back.out(3)" }, "<")
-    .to(front, { rotation: 0, x: 0, duration: 0.5, ease: "elastic.out(1,0.4)", stagger: 0.03 }, "+=0.15")
-    .to(luo, { x: 0, rotation: 0, duration: 0.6, ease: "elastic.out(1,0.35)", onStart: () => sfx("pop", 0.7) }, "+=0.15")
-
-  /* 5. 「！」從天上掉下來砸在最後面，前面的字被震得跳一下 */
-    .fromTo(bang, { autoAlpha: 1, y: -900, rotation: 0 }, { y: 0, rotation: 10, duration: 0.6, ease: "hop", onStart: () => sfx("drop", 0.8) }, "+=0.2")
-    .call(() => { sfx("slam", 0.7); const c = { x: centerOf(bang).x, y: centerOf(line1).y }; burst(c.x, c.y, 30, 1.1); confetti(30, true); }, [], "<0.3")
-    .to(chars, { y: -50, duration: 0.16, ease: "power2.out", yoyo: true, repeat: 1, stagger: { each: 0.05, from: "end" } }, "<")
+  /* 4. 「！」從天上掉下來砸在最後面，前面的字被震得跳一下 */
+    .fromTo(bang, { autoAlpha: 1, y: -900, rotation: 0 }, { y: 0, rotation: 10, duration: 0.45, ease: "hop", onStart: () => sfx("drop", 0.8) }, "-=0.1")
+    .call(() => { sfx("slam", 0.7); const c = { x: centerOf(bang).x, y: centerOf(line1).y }; burst(c.x, c.y, 30, 1.1); confetti(30, true); }, [], "<0.22")
+    .to(chars, { y: -50, duration: 0.14, ease: "power2.out", yoyo: true, repeat: 1, stagger: { each: 0.04, from: "end" } }, "<")
     .call(() => sfx("fanfare", 0.8))
 
-  /* 6. 全部被吸進中間的漩渦 → 選題 */
-    .to([line1, rec], { scale: 0, rotation: 200, autoAlpha: 0, duration: 0.5, ease: "back.in(1.6)", stagger: 0.05, onStart: () => sfx("zip") }, "+=1.1")
-    .to(rays, { scale: 0, rotation: "+=540", duration: 0.6, ease: "power3.in" }, "<0.1")
+  /* 5. 全部被吸進中間的漩渦 → 選題 */
+    .to([line1, rec], { scale: 0, rotation: 200, autoAlpha: 0, duration: 0.4, ease: "back.in(1.6)", stagger: 0.05, onStart: () => sfx("zip") }, "+=0.9")
+    .to(rays, { scale: 0, rotation: "+=540", duration: 0.5, ease: "power3.in" }, "<0.1")
     .call(finish);
 }
 
