@@ -1080,6 +1080,18 @@ function finaleLinger(chars) {
 /* =========================================================
    控制：鍵盤、全螢幕、游標
    ========================================================= */
+/* 「下一步」：空白鍵、簡報筆、手機控制面板的「下一步」都是這個 */
+function nextStep() {
+  if (ST.typer && !ST.typer.done) { ST.typer.skip(); return; }
+  if (ST.skip) { ST.skip(); return; }
+  if (ST.primary && !ST.locked) { ST.primary(); return; }
+  /* 選單畫面沒有按鈕：用簡報筆翻頁就直接開「下一題還沒看過的」 */
+  if (ST.scene === "menu" && !ST.locked) {
+    const next = QUESTIONS.find(q => !ST.seen.has(q.id));
+    if (next) openQuestion(next.id);
+  }
+}
+
 let rTimer = null, reloading = false;
 /* 播放中不小心重新整理（F5、簡報筆的放映鍵、手機下拉）會先跳出確認視窗，不會直接回到開頭 */
 addEventListener("beforeunload", (e) => {
@@ -1108,14 +1120,7 @@ addEventListener("keydown", (e) => {
   if ([" ", "ArrowRight", "Enter", "PageDown"].includes(k)) {
     e.preventDefault();
     if (e.repeat) return;
-    if (ST.typer && !ST.typer.done) { ST.typer.skip(); return; }
-    if (ST.skip) { ST.skip(); return; }
-    if (ST.primary && !ST.locked) { ST.primary(); return; }
-    /* 選單畫面沒有按鈕：用簡報筆翻頁就直接開「下一題還沒看過的」 */
-    if (ST.scene === "menu" && !ST.locked) {
-      const next = QUESTIONS.find(q => !ST.seen.has(q.id));
-      if (next) openQuestion(next.id);
-    }
+    nextStep();
     return;
   }
   if (ST.scene === "menu" && /^[0-9]$/.test(k)) { openQuestion(k === "0" ? 10 : +k); return; }

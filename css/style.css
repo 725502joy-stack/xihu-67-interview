@@ -618,3 +618,23 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 /* Q10 信紙 */
 .a-glow { width: 470px; height: 470px; border-radius: 50%; background: radial-gradient(rgba(255,255,255,.75), rgba(255,255,255,0) 68%); }
 .st-letter { border-style: double; border-width: 16px; border-radius: 30px; }
+
+/* ---------- 快速檢查用的控制面板（js/devpanel.js；手機自動出現，電腦按 D） ---------- */
+.dev { position: fixed; top: 0; right: 0; z-index: 9999; font-family: var(--font); color: var(--navy); }
+.dev.hide { display: none; }
+.dev button { font: inherit; color: var(--navy); background: var(--white); border: 3px solid var(--navy); border-radius: 12px; min-height: 42px; padding: 4px 10px; font-size: 16px; cursor: pointer; touch-action: manipulation; }
+.dev button:active { transform: translate(2px, 2px); }
+.dev-fab { position: fixed; top: 8px; right: 8px; display: flex; gap: 8px; }
+.dev-fab button { width: 46px; height: 46px; padding: 0; border-radius: 50%; font-size: 20px; opacity: .75; box-shadow: 3px 3px 0 var(--navy); }
+.dev-panel { position: fixed; top: 62px; right: 8px; width: min(94vw, 430px); max-height: calc(100vh - 72px); overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch;
+  background: var(--cream); border: 3px solid var(--navy); border-radius: 18px; box-shadow: 5px 5px 0 var(--navy); padding: 12px; }
+.dev-panel[hidden] { display: none; }
+.dev-h { font-size: 14px; margin: 12px 0 6px; opacity: .7; }
+.dev-row { display: flex; gap: 8px; }
+.dev-row button { flex: 1; }
+.dev-big { background: var(--yellow) !important; font-size: 20px !important; }
+.dev-close { flex: 0 0 52px !important; }
+.dev-speed button.on { background: var(--coral); }
+.dev-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.dev-s { grid-template-columns: repeat(3, 1fr); }
+.dev-q button { background: var(--sky); }
