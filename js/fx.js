@@ -94,9 +94,11 @@ function animate67(root = sceneEl) {
     if (s._seesaw) return;
     s._seesaw = true;
     const [six, seven] = s.children;
-    A(gsap.fromTo([six, seven],
-      { y: i => (i ? 0.16 : -0.16) + "em" },
-      { y: i => (i ? -0.16 : 0.16) + "em", duration: 0.38, ease: "sine.inOut", repeat: -1, yoyo: true }));
+    const sw = gsap.timeline({ repeat: -1, repeatDelay: R(1.4, 2.6), delay: R(0, 0.8) });
+    sw.to([six, seven], { y: i => (i ? 0.16 : -0.16) + "em", duration: 0.19, ease: "sine.out" })
+      .to([six, seven], { y: i => (i ? -0.16 : 0.16) + "em", duration: 0.38, ease: "sine.inOut", yoyo: true, repeat: 3 })
+      .to([six, seven], { y: 0, duration: 0.25, ease: "back.out(3)" });
+    A(sw);
   });
 }
 
@@ -157,10 +159,18 @@ function pressFx(btn) {
     .to(btn, { scaleY: 0.82, scaleX: 1.1, duration: 0.08, ease: "power2.out" })
     .to(btn, { scaleY: 1, scaleX: 1, duration: 0.5, ease: "elastic.out(1,0.4)" });
 }
+/* 震動：原本的數字照填就好，這裡統一縮小（最多 14px），而且 0.5 秒內只震一次，不會一直晃
+   比較大的撞擊（strength ≥ 30）改成鏡頭往前輕推一下，比狂抖舒服 */
+let lastShake = 0;
 function shake(strength = 20) {
-  if (FX.low) strength *= 0.6;
-  gsap.fromTo(world, { x: 0 }, { x: strength, duration: 0.45, ease: "shakeX", overwrite: "auto" });
-  gsap.fromTo(world, { y: 0 }, { y: strength * 0.7, duration: 0.45, ease: "shakeY", overwrite: "auto" });
+  const now = performance.now();
+  if (now - lastShake < 500) return;
+  lastShake = now;
+  let s = Math.min(strength * 0.35, 14);
+  if (FX.low) s *= 0.6;
+  gsap.fromTo(world, { x: 0 }, { x: s, duration: 0.35, ease: "shakeX", overwrite: "auto" });
+  gsap.fromTo(world, { y: 0 }, { y: s * 0.6, duration: 0.35, ease: "shakeY", overwrite: "auto" });
+  if (strength >= 30 && !FX.low) gsap.fromTo(world, { scale: 1.025 }, { scale: 1, duration: 0.5, ease: "power3.out", overwrite: "auto" });
 }
 /* ---------- 音效（第一次點播放鍵時才載入，M 鍵靜音）----------
    檔案在 assets/sfx/，是用 sfx/patches/*.json 合成出來的（見 sfx/SOUND_STYLE.md）
@@ -303,7 +313,7 @@ const SFX = {
 SFX.init();
 function sfx(name, vol) { SFX.play(name, vol); }
 function flash(op = 1) {
-  gsap.fromTo("#flash", { opacity: op }, { opacity: 0, duration: 0.55, ease: "power2.out" });
+  gsap.fromTo("#flash", { opacity: Math.min(op, 0.4) }, { opacity: 0, duration: 0.45, ease: "power2.out" });
 }
 function toast(msg) {
   const t = $("#toast");
@@ -535,7 +545,7 @@ const SEG_FX = {
   },
   tremble(seg, chars) {
     sfx("wobble");
-    A(gsap.to(chars, { x: 4, rotation: 3, duration: 1.4, ease: "tremble", repeat: -1 }));
+    A(gsap.to(chars, { x: 4, rotation: 3, duration: 1.4, ease: "tremble", repeat: 1 }));
   },
   notes(seg) {
     sfx("notes");
@@ -653,8 +663,9 @@ function typewriter(view, text, opts = {}) {
       gsap.to(inner, { y: -offset, duration: 0.45, ease: "power2.out", overwrite: "auto" });
     }
   }
+  let bobN = 0;
   function bob(at) {
-    if (avatar) tl.to(avatar, { y: -12, duration: 0.07, yoyo: true, repeat: 1, ease: "power1.out" }, at);
+    if (avatar && bobN++ % 3 === 0) tl.to(avatar, { y: -12, duration: 0.07, yoyo: true, repeat: 1, ease: "power1.out" }, at);
   }
   function addChar(ch, parent) {
     const c = el("span", ch === " " ? "ch sp" : "ch", ch === " " ? "&nbsp;" : esc(ch), parent);

@@ -71,6 +71,20 @@ function go(fn, type, from) {
 }
 
 /* ---------- 按鈕 ---------- */
+/* 按鈕閒著的時候：每隔 2.5～4.5 秒隨機做一個小動作（跳一下、歪頭、果凍、點頭），不會兩次一樣 */
+const NUDGES = [
+  (b) => gsap.timeline().to(b, { y: "-=22", duration: 0.18, ease: "power2.out" }).to(b, { y: "+=22", duration: 0.5, ease: "bounce.out" }),
+  (b) => gsap.fromTo(b, { rotation: 0 }, { rotation: 5, duration: 0.7, ease: "wig" }),
+  (b) => gsap.fromTo(b, { skewX: 0 }, { skewX: 10, duration: 0.6, ease: "wig" }),
+  (b) => gsap.timeline().to(b, { rotation: -4, duration: 0.12 }).to(b, { rotation: 4, duration: 0.12 }).to(b, { rotation: 0, duration: 0.4, ease: "elastic.out(1,0.4)" })
+];
+function nudge(b, last = -1) {
+  if (!b.isConnected || b._used) return;
+  let k = Math.floor(Math.random() * NUDGES.length);
+  if (k === last) k = (k + 1) % NUDGES.length;
+  if (!b.matches(":hover")) A(NUDGES[k](b));
+  wait(R(2.5, 4.5), () => nudge(b, k));
+}
 /* 按鈕顏色要跟背景不一樣：珊瑚／天藍／深藍底用黃色按鈕，其他用珊瑚色 */
 function btnOn(bg = FX.bg) { return [C.coral, C.sky, C.navy].includes(bg) ? "yellow" : ""; }
 
@@ -93,7 +107,7 @@ function button(html, x, y, onClick, opts = {}) {
   b.addEventListener("mouseenter", () => { sfx("hover"); gsap.to(b, { scale: 1.07, duration: 0.2 }); });
   b.addEventListener("mouseleave", () => gsap.to(b, { scale: 1, duration: 0.2 }));
   A(popIn(b, { delay: opts.delay || 0 }));
-  wait((opts.delay || 0) + 0.7, () => wiggle(b, 3, 1.8));
+  wait((opts.delay || 0) + 1.2, () => nudge(b));
   if (opts.primary !== false) ST.primary = fire;
   return b;
 }
@@ -224,6 +238,23 @@ const MB_LOOKS = [
   { bg: C.white, name: C.navy, shadow: C.coral, sides: [C.sky, C.yellow], nick: C.yellow, tag: C.coral }
 ];
 
+/* 成員名字的五種進場：砸下來／從天上掉下來彈跳／轉著長出來／從旁邊滑進來／從地上長高 */
+const MB_IN = [
+  { dur: 0.55, st: 0.12, go: (ch) => slam(ch, { stagger: 0.12, duration: 0.55 }) },
+  { dur: 0.7, st: 0.09, go: (ch) => gsap.fromTo(ch, { autoAlpha: 0, y: -700 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: "bounce.out", stagger: { each: 0.09, onComplete: () => sfx("tap") } }) },
+  { dur: 0.6, st: 0.1, go: (ch) => gsap.fromTo(ch, { autoAlpha: 0, scale: 0, rotation: -360 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.6, ease: "back.out(2)", stagger: { each: 0.1, onStart: () => sfx("pop", 0.6) } }) },
+  { dur: 0.5, st: 0.08, go: (ch, i) => gsap.fromTo(ch, { autoAlpha: 0, x: i % 2 ? -500 : 500, skewX: i % 2 ? 40 : -40 }, { autoAlpha: 1, x: 0, skewX: 0, duration: 0.5, ease: "back.out(2.2)", stagger: { each: 0.08, onStart: () => sfx("swish", 0.5) } }) },
+  { dur: 0.65, st: 0.1, go: (ch) => gsap.fromTo(ch, { autoAlpha: 0, scaleY: 0, transformOrigin: "50% 100%" }, { autoAlpha: 1, scaleY: 1, duration: 0.65, ease: "elastic.out(1,0.4)", stagger: { each: 0.1, onStart: () => sfx("tap") } }) }
+];
+/* 名字落地後的五種小動作：跳一下／波浪／搖頭晃腦／果凍／轉一圈 */
+const MB_AFTER = [
+  (ch) => squashJump(ch, 1, 1.4),
+  (ch) => gsap.to(ch, { y: -50, duration: 0.25, ease: "power2.out", yoyo: true, repeat: 1, stagger: 0.07 }),
+  (ch) => gsap.fromTo(ch, { rotation: 0 }, { rotation: 12, duration: 1.2, ease: "wig", stagger: 0.05 }),
+  (ch) => gsap.timeline().to(ch, { scaleX: 1.3, scaleY: 0.75, duration: 0.12, stagger: 0.04 }).to(ch, { scaleX: 1, scaleY: 1, duration: 0.7, ease: "elastic.out(1,0.3)", stagger: 0.04 }),
+  (ch) => gsap.to(ch, { rotationY: 360, duration: 0.7, ease: "power2.inOut", stagger: 0.08 })
+];
+
 function sceneMembers() {
   ST.scene = "members";
   ST.locked = true;
@@ -251,17 +282,19 @@ function sceneMembers() {
     gsap.set(meta, { autoAlpha: 0 });
     const t0 = i * STEP;
 
-    const landed = t0 + 0.25 + 0.55 + chars.length * 0.12;
+    /* 每個人的名字進場方式、落地後的小動作都不一樣 */
+    const E = MB_IN[i % MB_IN.length];
+    const landed = t0 + 0.25 + E.dur + (chars.length - 1) * E.st;
     tl.to(block, { x: 0, duration: 0.45, ease: "power3.out" }, t0)
       .call(() => sfx("whoosh", 0.6), [], t0)
       .set(wrap, { autoAlpha: 1 }, t0 + 0.25)
-      .add(slam(chars, { stagger: 0.12, duration: 0.55 }), t0 + 0.25)
+      .add(E.go(chars, i), t0 + 0.25)
       .call(() => { shake(16); sfx(m.sound || "slam"); }, [], landed)
       .add(popIn(meta, { stagger: 0.2, rotation: (k) => (k ? -4 : 3) }), landed + 0.15)
       .call(() => sfx("boing", 0.6), [], landed + 0.25)
-      .add(squashJump(chars, 2, 1.5), landed + 0.25)
+      .add(MB_AFTER[i % MB_AFTER.length](chars), landed + 0.25)
       .to(sides, { autoAlpha: 1, scale: 1, duration: 0.4, ease: "back.out(3)", stagger: 0.1 }, t0 + 0.6)
-      .to(sides, { y: "-=60", rotation: "+=30", duration: 0.5, ease: "power2.out", yoyo: true, repeat: 3 }, landed + 0.25)
+      .to(sides, { y: "-=60", rotation: "+=30", duration: 0.5, ease: "power2.out", yoyo: true, repeat: 1 }, landed + 0.25)
       .call(() => sfx("swish", 0.7), [], t0 + STEP - 0.4)
       .to(wrap, { x: i % 2 ? 2300 : -2300, rotation: i % 2 ? 14 : -14, duration: 0.4, ease: "power3.in" }, t0 + STEP - 0.4)
       .to(sides, { scale: 0, duration: 0.25 }, t0 + STEP - 0.4);
@@ -609,12 +642,22 @@ function openQuestion(id) {
   const circle = el("div", "trans-shape", null, transEl);
   Object.assign(circle.style, { width: "200px", height: "200px", borderRadius: "50%", background: color, border: `8px solid ${C.navy}` });
   gsap.set(circle, { x: c.x - 100, y: c.y - 100, scale: 0 });
-  gsap.timeline()
-    .to(card, { scale: 0.88, duration: 0.15, ease: "power2.out" })
-    .set(grid, { transformOrigin: `${c.x - g.x}px ${c.y - g.y}px` })
-    .to(grid, { scale: 4.5, duration: 0.65, ease: "power3.in" })
-    .to(".mn-title, .progress", { autoAlpha: 0, duration: 0.3 }, "<")
-    .to(circle, { scale: coverScale(c.x, c.y, 200), duration: 0.55, ease: "power3.in" }, "<0.12")
+  /* 開題的方式輪流換，不會十題都一樣：鏡頭衝進去／其他卡掉下去／其他卡翻走 */
+  const others = cards.filter(x => x !== card);
+  const v = ST.openI = ((ST.openI ?? -1) + 1) % 3;
+  const tl = gsap.timeline().to(card, { scale: 0.88, duration: 0.15, ease: "power2.out" });
+  if (v === 0) {
+    tl.set(grid, { transformOrigin: `${c.x - g.x}px ${c.y - g.y}px` })
+      .to(grid, { scale: 4.5, duration: 0.65, ease: "power3.in" });
+  } else if (v === 1) {
+    tl.to(others, { y: 1300, rotation: () => R(-70, 70), duration: 0.6, ease: "power2.in", stagger: { each: 0.03, from: "random" } })
+      .to(card, { scale: 1.2, rotation: 360, duration: 0.6, ease: "back.inOut(1.6)" }, "<");
+  } else {
+    tl.to(others, { rotationY: 90, autoAlpha: 0, duration: 0.3, ease: "power2.in", stagger: { each: 0.035, from: "edges" } })
+      .to(card, { y: "-=40", duration: 0.2, ease: "power2.out", yoyo: true, repeat: 1 }, "<0.15");
+  }
+  tl.to(".mn-title, .progress", { autoAlpha: 0, duration: 0.3 }, "<")
+    .to(circle, { scale: coverScale(c.x, c.y, 200), duration: 0.55, ease: "power3.in" }, v === 0 ? "<0.12" : "-=0.2")
     .call(() => { clearScene(); sceneQuestion(id, color); })
     .to(circle, { autoAlpha: 0, duration: 0.35, onComplete: () => { circle.remove(); ST.locked = false; } });
 }
