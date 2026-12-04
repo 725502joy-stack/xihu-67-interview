@@ -73,7 +73,7 @@ const LENSES = [
       shape: { type: "circleSDF", radius: 0.35 },
       center: { x: l.x, y: l.y }, scale: l.s,
       refraction: 0.85, edgeSoftness: 0.06, blur: 0,
-      aberration: 0.35, highlight: 0.22, highlightColor: "#ffffff",
+      aberration: 0.1, highlight: 0.16, highlightColor: "#ffffff",
       innerZoom: 1.12, lightAngle: 300, fresnel: 0.35, fresnelColor: "#ffffff"
     }
   });

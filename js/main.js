@@ -104,6 +104,8 @@ function button(html, x, y, onClick, opts = {}) {
     onClick(b);
   };
   b.addEventListener("click", fire);
+  /* 一按下去就縮一點（Apple：回饋要在按下的瞬間，不是放開才有） */
+  b.addEventListener("pointerdown", () => { if (!ST.locked && !b._used) gsap.to(b, { scale: 0.95, duration: 0.1, ease: "power2.out", overwrite: "auto" }); });
   b.addEventListener("mouseenter", () => { sfx("hover"); gsap.to(b, { scale: 1.07, duration: 0.2 }); });
   b.addEventListener("mouseleave", () => gsap.to(b, { scale: 1, duration: 0.2 }));
   A(popIn(b, { delay: opts.delay || 0 }));

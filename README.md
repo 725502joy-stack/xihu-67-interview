@@ -24,7 +24,7 @@
 
 滑鼠 3 秒不動會自動隱藏游標。
 
-電腦版的背景是用 WebGPU 即時畫的（流動漸層＋會折射的玻璃透鏡），Chrome／Edge 才看得到；其他瀏覽器、手機、低效能模式會自動換成比較省的 CSS 背景。
+電腦版的背景是用 WebGPU 即時畫的（流動漸層＋會折射的玻璃透鏡），按鈕和卡片的玻璃邊緣也會把後面的畫面折射彎曲，這些都只有 Chrome／Edge 看得到；其他瀏覽器、手機、低效能模式會自動換成比較省的 CSS 毛玻璃。
 
 ## 改文字
 
@@ -57,6 +57,7 @@ js/data.js            所有文字內容
 js/fx.js              特效、轉場、打字機
 js/main.js            每一幕的流程
 js/shaderbg.js        電腦版的 WebGPU 背景
+js/liquidglass.js     玻璃邊緣的折射（Chrome／Edge）
 js/vendor/            GSAP、Shaders 函式庫
 fonts/                粉圓字型（只留有用到的字）
 assets/sfx/           音效（WAV）
@@ -74,4 +75,5 @@ tools/subset_font.py  重新產生字型的小工具
 
 - 動畫：[GSAP](https://gsap.com/)（含 SplitText、MorphSVG、DrawSVG 等外掛，皆免費）
 - 背景：[Shaders](https://shaders.com/)（MIT License）
+- 玻璃折射：改寫自 [liquid-glass-js](https://github.com/dashersw/liquid-glass-js)（MIT License，© 2025 Armagan Amcalar）
 - 字型：[jf open 粉圓](https://github.com/justfont/open-huninn-font)（SIL Open Font License 1.1）

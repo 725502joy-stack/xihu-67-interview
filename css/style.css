@@ -22,28 +22,38 @@
   /* 粉圓體只有一種粗細，所以不讓瀏覽器硬加粗（見 body 的 font-synthesis） */
   --font: "Huninn", "PingFang TC", "Microsoft JhengHei", "Segoe UI Emoji", "Apple Color Emoji", sans-serif;
 
-  /* 玻璃材質：亮面漸層 + 背後模糊 + 白色邊光 + 柔和的影子 */
-  --g-fill: linear-gradient(155deg, rgba(255,255,255,.50) 0%, rgba(255,255,255,.20) 52%, rgba(255,255,255,.30) 100%);
-  --g-blur: blur(24px) saturate(185%);
-  --g-rim: rgba(255, 255, 255, .70);
-  --g-shadow:
-    inset 0 2px 1px rgba(255,255,255,.80),
-    inset 0 -2px 3px rgba(255,255,255,.28),
-    inset 3px 0 10px rgba(255,255,255,.14),
-    0 30px 60px -14px rgba(18, 20, 64, .30),
-    0 8px 22px rgba(18, 20, 64, .10);
+  /* ---- Liquid Glass 材質 ----
+     玻璃本身幾乎沒有顏色（白→灰、很淡），顏色是從後面的桌布透過來的。
+     邊緣：上面一道亮光＋一圈很細的亮線＋下面一點點反光；外面一圈很淡的深色細線。
+     折射（js/liquidglass.js）只有 Chrome／Edge 有，其他瀏覽器就是一般毛玻璃。 */
+  --lg-tint: linear-gradient(180deg, rgba(255,255,255,.14), rgba(190,190,202,.08));
+  --lg-rim-top: rgba(255,255,255,.82);
+  --lg-rim-hair: rgba(255,255,255,.16);
+  --lg-rim-bottom: rgba(255,255,255,.12);
+  --lg-drop: 0 28px 60px -30px rgba(20,22,48,.42), 0 4px 14px rgba(20,22,48,.06);
+  --g-fill: var(--lg-tint);
+  --g-rim: rgba(30,33,45,.10);
+  --g-blur: blur(12px) saturate(165%);          /* 沒有折射時的毛玻璃 */
+  --lg-post: blur(3px) saturate(165%);          /* 有折射時，折射後再加的一點霧 */
+  --g-shadow: var(--lg-drop),
+    inset 0 1.5px 0 var(--lg-rim-top),
+    inset 0 0 0 1px var(--lg-rim-hair),
+    inset 0 -1px 0 var(--lg-rim-bottom);
 }
 /* 低效能模式（手機）：不做背後模糊，改成比較不透明的玻璃，看起來差不多但省很多效能 */
 .lowfx {
   --g-blur: none;
-  --g-fill: linear-gradient(155deg, rgba(255,255,255,.88) 0%, rgba(255,255,255,.72) 100%);
+  --g-fill: linear-gradient(180deg, rgba(255,255,255,.88), rgba(244,245,250,.82));
 }
-/* 深色的幕（夜晚桌布）：玻璃變成透明一點、字變白 */
+/* 深色的幕：玻璃一樣沒顏色，只是邊光淡一點、影子深一點 */
 #scene.dark, .golden, .tr-dark {
-  --g-fill: linear-gradient(155deg, rgba(255,255,255,.24) 0%, rgba(255,255,255,.07) 55%, rgba(255,255,255,.13) 100%);
-  --g-rim: rgba(255, 255, 255, .38);
+  --lg-rim-top: rgba(255,255,255,.5);
+  --lg-rim-hair: rgba(255,255,255,.1);
+  --lg-rim-bottom: rgba(255,255,255,.06);
+  --lg-drop: 0 30px 70px -30px rgba(0,0,0,.6);
+  --g-rim: rgba(255,255,255,.1);
 }
-.lowfx #scene.dark { --g-fill: linear-gradient(155deg, rgba(70,72,110,.92), rgba(40,42,74,.92)); }
+.lowfx #scene.dark { --g-fill: linear-gradient(180deg, rgba(70,72,110,.92), rgba(40,42,74,.92)); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
@@ -126,7 +136,7 @@ body.nocursor, body.nocursor * { cursor: none !important; }
   background: var(--g-fill);
   -webkit-backdrop-filter: var(--g-blur);
   backdrop-filter: var(--g-blur);
-  border: 1.5px solid var(--g-rim);
+  border: 1px solid var(--g-rim);
   box-shadow: var(--g-shadow);
 }
 /* 有顏色的玻璃：--tint 由 JS 或 class 決定 */
@@ -190,26 +200,6 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 .btn.sky { --tint: var(--sky); color: var(--ink); text-shadow: 0 1px 0 rgba(255,255,255,.4); }
 .btn.small { font-size: 46px; padding: 24px 50px; }
 .btn:focus-visible { outline: 6px solid rgba(255,255,255,.9); outline-offset: 8px; }
-/* 上半部的反光 */
-.btn::after, .qcard::after, .card::after, .play-btn::after, .stat-card::after, .qbadge::after {
-  content: ""; position: absolute;
-  left: 8%; right: 8%; top: 4px; height: 46%;
-  border-radius: 999px 999px 60% 60% / 999px 999px 40% 40%;
-  background: linear-gradient(rgba(255,255,255,.55), rgba(255,255,255,0));
-  pointer-events: none;
-  z-index: -1;
-}
-.qcard::after, .card::after, .stat-card::after, .qbadge::after { border-radius: inherit; height: 40%; left: 3%; right: 3%; opacity: .7; }
-/* 折射（Chrome／Edge）：按鈕後面的東西會像隔著水滴一樣扭曲 */
-.refract .btn::before, .refract .play-btn::before {
-  content: ""; position: absolute; inset: 0;
-  border-radius: inherit;
-  -webkit-backdrop-filter: url(#lgRefract) blur(2px);
-  backdrop-filter: url(#lgRefract) blur(2px);
-  z-index: -2;
-  pointer-events: none;
-}
-
 /* ---------- 背景漂浮的玻璃形狀（fx.js 的 makeShape） ---------- */
 .sh { position: absolute; left: 0; top: 0; }
 .sh svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -790,7 +780,7 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 .st-road { border-radius: 56px 56px 56px 150px; }
 /* Q2 考卷 */
 .a-score { font-size: 86px; font-weight: 800; color: var(--red); border-radius: 26px; padding: 4px 24px; line-height: 1.1; }
-.st-paper { border-radius: 28px; background-image: var(--g-fill), repeating-linear-gradient(transparent 0 109px, rgba(10,132,255,.22) 109px 111.5px); background-origin: border-box, content-box; background-clip: border-box, content-box; }
+.st-paper { border-radius: 28px; background-image: var(--g-fill), repeating-linear-gradient(transparent 0 109px, rgba(10,132,255,.22) 109px 111.5px); background-origin: border-box, border-box, content-box; background-clip: border-box, border-box, content-box; }
 .st-paper::before { content: ""; position: absolute; left: 46px; top: 0; bottom: 0; width: 3px; background: rgba(255,59,48,.4); }
 /* Q3 廚房 */
 .a-bubble {
@@ -810,7 +800,7 @@ body.nocursor, body.nocursor * { cursor: none !important; }
   -webkit-text-stroke: 3px rgba(255,255,255,.9); paint-order: stroke fill;
   text-shadow: 0 10px 22px rgba(18,20,64,.25);
 }
-.st-grid { border-radius: 40px; background-image: var(--g-fill), linear-gradient(rgba(10,132,255,.12) 2px, transparent 2px), linear-gradient(90deg, rgba(10,132,255,.12) 2px, transparent 2px); background-size: auto, 60px 60px, 60px 60px; }
+.st-grid { border-radius: 40px; background-image: var(--g-fill), linear-gradient(rgba(10,132,255,.12) 2px, transparent 2px), linear-gradient(90deg, rgba(10,132,255,.12) 2px, transparent 2px); background-size: auto, auto, 60px 60px, 60px 60px; }
 /* Q5 對話框 */
 .st-chat { border-radius: 90px 90px 90px 14px; }
 .st-chat::after {
@@ -892,91 +882,177 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 .ko-bang { display: inline-block; }
 
 /* =========================================================
-   現代清透玻璃（蓋過上面比較像「亮面泡泡」的舊樣式）
-   - 拿掉上半部那條亮面反光、拿掉珠子一樣的大白點
-   - 邊緣只留一道細高光：左上亮、右下淡，像光從左上打過來
-   - 填色更透、白霧更少；有顏色的玻璃只染一點色
+   Liquid Glass 的分級（照 Apple 的做法）
+   1. 一般玻璃：幾乎無色＋邊光＋折射
+   2. 有顏色的玻璃（按鈕、題目卡）：只換「染色」那層，邊光、折射照舊
+   3. 要讀字的玻璃（回答框、警告視窗、對話框）：多一層霧，背景再花字都看得清楚
+   4. 小標籤、貼紙：只做毛玻璃，不做折射（又小又多，做了也看不出來）
+   5. 玻璃裡面的東西不再自己畫一層玻璃（玻璃疊玻璃會變髒、變暗）
    ========================================================= */
-:root {
-  --g-fill: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.12));
-  --g-blur: blur(20px) saturate(170%) brightness(1.04);
-  --g-rim: rgba(255,255,255,.3);
-  --g-shadow:
-    inset 1.5px 1.5px 0 rgba(255,255,255,.9),
-    inset -1px -1px 0 rgba(255,255,255,.35),
-    inset 0 0 24px rgba(255,255,255,.1),
-    0 22px 48px -24px rgba(12,14,40,.38),
-    0 2px 8px rgba(12,14,40,.06);
-}
-#scene.dark, .golden, .tr-dark {
-  --g-fill: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05));
-  --g-rim: rgba(255,255,255,.2);
-  --g-shadow:
-    inset 1.5px 1.5px 0 rgba(255,255,255,.55),
-    inset -1px -1px 0 rgba(255,255,255,.18),
-    0 22px 48px -24px rgba(0,0,0,.5);
-}
 
-/* 亮面反光條：不要了 */
-.btn::after, .qcard::after, .card::after, .play-btn::after, .stat-card::after, .qbadge::after { display: none; }
-
-/* 有顏色的玻璃：平一點、透一點 */
-.tinted, .btn, .qcard, .stat-card, .mb-nick, .mb-bio, .dvd67, .card-rarity,
-.card-avatar, .avatar-mini, .laugh, .hero-sub span, .cr-s, .mb-line span, .xmark i {
+/* ---- 2. 有顏色的玻璃 ---- */
+.tinted, .btn, .qcard, .stat-card, .mb-nick, .mb-bio, .dvd67, .avatar-mini,
+.hero-sub span, .cr-s, .mb-line span, .xmark i {
   background: linear-gradient(180deg,
-    color-mix(in srgb, var(--tint) 56%, rgba(255,255,255,.24)),
-    color-mix(in srgb, var(--tint) 44%, rgba(255,255,255,.06)));
+    color-mix(in srgb, var(--tint) 52%, transparent),
+    color-mix(in srgb, var(--tint) 40%, transparent));
+  border-color: color-mix(in srgb, var(--tint) 40%, rgba(255,255,255,.22));
+  box-shadow:
+    0 26px 54px -28px color-mix(in srgb, var(--tint) 60%, rgba(20,22,48,.55)),
+    0 4px 12px rgba(20,22,48,.06),
+    inset 0 1.5px 0 rgba(255,255,255,.62),
+    inset 0 0 0 1px rgba(255,255,255,.14),
+    inset 0 -1px 0 rgba(255,255,255,.1);
 }
 .btn {
   background: linear-gradient(180deg,
-    color-mix(in srgb, var(--tint) 80%, rgba(255,255,255,.3)),
-    color-mix(in srgb, var(--tint) 70%, rgba(255,255,255,.08)));
+    color-mix(in srgb, var(--tint) 80%, transparent),
+    color-mix(in srgb, var(--tint) 66%, transparent));
+  --lg-post: blur(4px) saturate(180%);
   text-shadow: none;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+/* 題目卡、統計卡：顏色淡一點，讓背景透得出來 */
+.qcard, .stat-card {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--tint) 42%, transparent),
+    color-mix(in srgb, var(--tint) 30%, transparent));
+}
+.qcard.dark {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--tint) 70%, transparent),
+    color-mix(in srgb, var(--tint) 58%, transparent));
+}
+.qcard.seen {
+  background: linear-gradient(180deg, rgba(199,199,204,.34), rgba(199,199,204,.24));
+  border-color: rgba(30,33,45,.08);
 }
 
-/* 回答框：維持好讀，但不要一層厚白霧 */
-.ans-panel { --g-fill: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.46)); }
-.ans-panel.dark-panel { --g-fill: linear-gradient(180deg, rgba(40,42,78,.58), rgba(22,24,52,.5)); }
+/* ---- 1. 一般玻璃的特例 ---- */
+/* 角色卡：一點點全息的彩虹色，但還是透明的 */
+.card {
+  background:
+    linear-gradient(135deg, rgba(255,214,10,.2), rgba(255,143,184,.14) 45%, rgba(100,210,255,.18) 80%),
+    var(--lg-tint);
+}
+.card-stats .row { border-bottom-color: rgba(29,29,31,.08); }
+/* 題號標籤 */
+.qbadge { --lg-post: blur(6px) saturate(170%); }
+/* 播放鍵：一顆幾乎透明的厚鏡片，邊光更明顯 */
+.play-btn {
+  --g-fill: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.03));
+  --lg-post: saturate(175%);
+  background: var(--g-fill);
+  box-shadow:
+    0 50px 90px -40px rgba(20,22,48,.5),
+    inset 0 2.5px 0 rgba(255,255,255,.88),
+    inset 0 0 0 1.5px rgba(255,255,255,.2),
+    inset 0 -2px 0 rgba(255,255,255,.14);
+}
+.play-btn svg { filter: drop-shadow(0 6px 14px rgba(20,22,48,.2)); }
+.play-ring { opacity: .45; }
 
-/* 背景漂浮的形狀：像一片片透明壓克力，不再是彈珠 */
+/* ---- 3. 要讀字的玻璃：多一層霧 ---- */
+.ans-panel, .warn, .polaroid, .ng-cap, .fake-b {
+  --g-fill: linear-gradient(rgba(255,255,255,.56), rgba(255,255,255,.56)), var(--lg-tint);
+  --g-blur: blur(28px) saturate(170%);
+  --lg-post: blur(14px) saturate(170%);
+}
+.ans-panel.dark-panel {
+  --g-fill: linear-gradient(rgba(16,18,42,.46), rgba(16,18,42,.46)), var(--lg-tint);
+  --g-rim: rgba(255,255,255,.1);
+  --lg-rim-top: rgba(255,255,255,.5);
+}
+/* 一樣寫成兩層，考卷、方格紙那幾題的背景層數才對得上 */
+.lowfx :is(.ans-panel, .warn, .polaroid, .ng-cap, .fake-b) { --g-fill: linear-gradient(180deg, rgba(255,255,255,.93), rgba(246,247,251,.9)), linear-gradient(transparent, transparent); }
+.fake-b::after, .ng-cap::before { background: rgba(255,255,255,.6); }
+
+/* ---- 4. 小標籤、貼紙（只有毛玻璃） ---- */
+.sticker {
+  --g-fill: linear-gradient(180deg, rgba(255,222,110,.6), rgba(255,222,110,.44));
+  border-color: rgba(255,214,10,.4);
+}
+.sticker.emoji { --g-fill: var(--lg-tint); border-color: var(--g-rim); }
+#toast { --g-fill: linear-gradient(180deg, rgba(30,32,58,.66), rgba(20,22,44,.6)); --g-rim: rgba(255,255,255,.12); }
+.ko-rec { --g-fill: var(--lg-tint); --g-rim: rgba(255,255,255,.14); }
+
+/* ---- 5. 玻璃裡面的東西：不畫自己的玻璃 ---- */
+.card-rarity {
+  background: color-mix(in srgb, var(--tint) 88%, #fff);
+  border: 0; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.card-avatar, .laugh {
+  background: color-mix(in srgb, var(--tint) 36%, transparent);
+  border: 0; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.stamp {
+  background: none; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.battery {
+  background: none; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border: 3px solid rgba(29,29,31,.2);
+}
+.warn-bar { background: transparent; border-bottom: 0; }
+/* Q6 緊張：原本的虛線框會切斷玻璃的邊，改成一圈淡淡的紅光 */
+.st-tense {
+  border: 1px solid rgba(255,59,48,.4);
+  box-shadow: var(--g-shadow), 0 0 0 8px rgba(255,59,48,.1), 0 0 60px rgba(255,59,48,.22);
+}
+/* Q10 信紙：雙線框改成畫在玻璃裡面一點 */
+.st-letter {
+  border: 1px solid var(--g-rim);
+  outline: 2px solid rgba(255,255,255,.7);
+  outline-offset: -22px;
+}
+
+/* ---- 背景漂浮的形狀：一片片透明壓克力，邊光跟玻璃一樣 ---- */
 .sh-orb, .sh-pill, .sh-half, .sh-drop {
   background:
-    radial-gradient(120% 120% at 28% 22%, rgba(255,255,255,.2), rgba(255,255,255,0) 60%),
-    color-mix(in srgb, var(--tint) 34%, rgba(255,255,255,.06));
+    linear-gradient(180deg, color-mix(in srgb, var(--tint) 40%, transparent), color-mix(in srgb, var(--tint) 26%, transparent));
   box-shadow:
-    inset 2px 2px 0 rgba(255,255,255,.85),
-    inset -2px -2px 0 rgba(255,255,255,.26),
-    inset 0 0 26px rgba(255,255,255,.16),
-    0 18px 40px -20px rgba(12,14,40,.32);
+    0 22px 44px -24px rgba(20,22,48,.34),
+    inset 0 2px 0 rgba(255,255,255,.78),
+    inset 0 0 0 1px rgba(255,255,255,.22),
+    inset 0 -1.5px 0 rgba(255,255,255,.14);
 }
 .sh-ring {
-  border-color: color-mix(in srgb, var(--tint) 38%, rgba(255,255,255,.26));
+  border-color: color-mix(in srgb, var(--tint) 40%, rgba(255,255,255,.22));
   box-shadow:
-    inset 1.5px 1.5px 0 rgba(255,255,255,.8),
-    -1.5px -1.5px 0 rgba(255,255,255,.75),
-    0 18px 40px -20px rgba(12,14,40,.3);
+    inset 0 2px 0 rgba(255,255,255,.7),
+    0 -1.5px 0 rgba(255,255,255,.7),
+    0 22px 44px -24px rgba(20,22,48,.3);
 }
-.sh-dots { filter: none; background-image: radial-gradient(rgba(255,255,255,.75) 22%, transparent 25%); }
+.sh-dots { filter: none; background-image: radial-gradient(rgba(255,255,255,.72) 22%, transparent 25%); }
+
+/* 成員介紹的大色塊：邊光改細 */
+.mb-block {
+  border-left: 1.5px solid rgba(255,255,255,.55);
+  border-right: 1.5px solid rgba(255,255,255,.55);
+  box-shadow: inset 2px 0 0 rgba(255,255,255,.35), 0 0 80px rgba(20,22,48,.22);
+}
 
 /* 粒子：小小的平面亮片 */
 .pt {
   background-image: linear-gradient(135deg, rgba(255,255,255,.45), rgba(255,255,255,0) 60%);
-  box-shadow: inset 1px 1px 0 rgba(255,255,255,.7);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
 }
-.cf { text-shadow: 0 6px 16px rgba(12,14,40,.18); }
+.cf { text-shadow: 0 6px 16px rgba(20,22,48,.18); }
 .cf.paper { background-image: none; border: 1px solid rgba(255,255,255,.5); }
 
-/* 播放鍵：一顆透明的鏡片 */
-.play-btn {
-  --g-fill: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.05));
-  box-shadow:
-    inset 2.5px 2.5px 0 rgba(255,255,255,.9),
-    inset -2px -2px 0 rgba(255,255,255,.32),
-    inset 0 0 50px rgba(255,255,255,.12),
-    0 40px 80px -34px rgba(12,14,40,.45);
-}
-.play-btn svg { filter: drop-shadow(0 6px 14px rgba(12,14,40,.22)); }
+/* ---- 字：大字收緊字距、行距；玻璃上的小字稍微加深 ---- */
+.title { text-shadow: 0 1px 0 rgba(255,255,255,.3), 0 10px 30px rgba(20,22,48,.12); line-height: 1.1; }
+.play-cap, .qtext { text-shadow: 0 8px 24px rgba(20,22,48,.12); }
+.card-stats .k, .warn-sub, .pf-anon, .src-note { color: rgba(29,29,31,.66); }
 
-/* 標題：拿掉白色光暈 */
-.title { text-shadow: 0 1px 0 rgba(255,255,255,.3), 0 10px 30px rgba(12,14,40,.12); }
-.play-cap, .qtext { text-shadow: 0 8px 24px rgba(12,14,40,.12); }
+/* ---- 系統設定：減少透明度／加強對比 ---- */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --g-fill: linear-gradient(180deg, rgba(255,255,255,.92), rgba(244,245,250,.9)); }
+}
+@media (prefers-contrast: more) {
+  :root { --g-rim: rgba(30,33,45,.4); }
+}

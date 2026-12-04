@@ -37,12 +37,9 @@ const FX = {
 };
 
 /* 低效能模式：手機自動打開；電腦一律全特效，真的卡了才自動降（網址加 ?hq 強制全特效、加 ?low 強制低效能，L 鍵切換） */
-/* 玻璃邊緣的折射只有電腦版 Chrome／Edge 做得出來 */
-const REFRACT_OK = /Chrome\//.test(navigator.userAgent) && !/Mobile|Android/.test(navigator.userAgent);
 function setLow(on) {
   FX.low = on;
   document.body.classList.toggle("lowfx", on);
-  document.body.classList.toggle("refract", !on && REFRACT_OK);
   if (on && typeof ShaderBG !== "undefined") ShaderBG.off();   /* 卡了就換回 CSS 桌布 */
   startWallpaper();
 }
