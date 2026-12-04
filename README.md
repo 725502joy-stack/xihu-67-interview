@@ -3,6 +3,7 @@
 輔導課生涯訪談報告：一部可以互動的「訪談電影」網頁。
 
 - 線上看：https://725502joy-stack.github.io/xihu-67-interview/
+- 玻璃風格版：https://725502joy-stack.github.io/xihu-67-interview/glass/
 - 離線看：直接雙擊 `index.html` 就能播，不用網路
 
 ## 播放方式
