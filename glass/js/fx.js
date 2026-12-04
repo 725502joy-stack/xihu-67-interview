@@ -43,6 +43,7 @@ function setLow(on) {
   FX.low = on;
   document.body.classList.toggle("lowfx", on);
   document.body.classList.toggle("refract", !on && REFRACT_OK);
+  if (on && typeof ShaderBG !== "undefined") ShaderBG.off();   /* 卡了就換回 CSS 桌布 */
   startWallpaper();
 }
 (function () {
@@ -346,9 +347,11 @@ function setBg(color, dur = 0.9) {
   FX.bg = color;
   const m = MOODS[color] || MOODS[C.cream];
   gsap.to("#bg", { "--base": m.base, "--c1": m.c[0], "--c2": m.c[1], "--c3": m.c[2], "--c4": m.c[3], duration: dur, ease: "sine.inOut", overwrite: true });
+  if (typeof ShaderBG !== "undefined") ShaderBG.mood(m, dur);
 }
 /* 桌布上的四團光一直慢慢飄（換場時不會被停掉） */
 function startWallpaper() {
+  if (typeof ShaderBG !== "undefined") ShaderBG.drift();
   $$("#bg .blob").forEach((b, i) => {
     gsap.killTweensOf(b);
     if (FX.low) return;   /* 手機不跑光球（CSS 也會把它們藏起來） */
@@ -411,10 +414,10 @@ function makeShape(type, size, color, parent = decoEl) {
     const line = type === "squiggle" || type === "zigzag";
     e = el("div", "sh sh-star", null, parent);
     Object.assign(e.style, { width: size + "px", height: size + "px" });
-    const grad = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="${color}" stop-opacity=".85"/><stop offset="1" stop-color="${color}" stop-opacity=".6"/></linearGradient></defs>`;
+    const grad = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".78"/><stop offset="1" stop-color="${color}" stop-opacity=".52"/></linearGradient></defs>`;
     e.innerHTML = line
       ? `<svg viewBox="0 0 100 100">${grad}<path class="main" d="${PATHS[type]}" fill="none" stroke="url(#${id})" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="${PATHS[type]}" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(-2 -3)"/></svg>`
-      : `<svg viewBox="0 0 100 100">${grad}<path class="main" d="${PATHS[type]}" fill="url(#${id})" stroke="#fff" stroke-opacity=".9" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+      : `<svg viewBox="0 0 100 100">${grad}<path class="main" d="${PATHS[type]}" fill="url(#${id})" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
   }
   e.dataset.type = type;
   return e;

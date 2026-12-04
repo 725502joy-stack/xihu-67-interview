@@ -83,6 +83,10 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 #bg .b2 { right: -420px; top: -360px; background: radial-gradient(closest-side, var(--c2), transparent); }
 #bg .b3 { left: -200px; bottom: -640px; background: radial-gradient(closest-side, var(--c3), transparent); }
 #bg .b4 { right: -300px; bottom: -560px; background: radial-gradient(closest-side, var(--c4), transparent); }
+/* 電腦版：桌布改由 shaderbg.js 用 WebGPU 畫在最底下的 canvas */
+#bgShader { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; display: block; }
+.shaderbg, .shaderbg #stage, .shaderbg #bg { background: transparent; }
+.shaderbg #bg .blob { display: none; }
 /* 手機（低特效）：四顆會動的大光球很吃記憶體（iPhone 會直接當掉），
    改成直接畫在桌布上的靜態漸層；顏色一樣跟著每一幕換 */
 .lowfx #bg .blob { display: none; }
@@ -877,3 +881,93 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 .ko-line1 { top: 370px; font-size: 270px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
 .ko-big { top: 360px; font-size: 470px; line-height: 1; font-weight: 800; letter-spacing: -.04em; }
 .ko-bang { display: inline-block; }
+
+/* =========================================================
+   現代清透玻璃（蓋過上面比較像「亮面泡泡」的舊樣式）
+   - 拿掉上半部那條亮面反光、拿掉珠子一樣的大白點
+   - 邊緣只留一道細高光：左上亮、右下淡，像光從左上打過來
+   - 填色更透、白霧更少；有顏色的玻璃只染一點色
+   ========================================================= */
+:root {
+  --g-fill: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.12));
+  --g-blur: blur(20px) saturate(170%) brightness(1.04);
+  --g-rim: rgba(255,255,255,.3);
+  --g-shadow:
+    inset 1.5px 1.5px 0 rgba(255,255,255,.9),
+    inset -1px -1px 0 rgba(255,255,255,.35),
+    inset 0 0 24px rgba(255,255,255,.1),
+    0 22px 48px -24px rgba(12,14,40,.38),
+    0 2px 8px rgba(12,14,40,.06);
+}
+#scene.dark, .golden, .tr-dark {
+  --g-fill: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05));
+  --g-rim: rgba(255,255,255,.2);
+  --g-shadow:
+    inset 1.5px 1.5px 0 rgba(255,255,255,.55),
+    inset -1px -1px 0 rgba(255,255,255,.18),
+    0 22px 48px -24px rgba(0,0,0,.5);
+}
+
+/* 亮面反光條：不要了 */
+.btn::after, .qcard::after, .card::after, .play-btn::after, .stat-card::after, .qbadge::after { display: none; }
+
+/* 有顏色的玻璃：平一點、透一點 */
+.tinted, .btn, .qcard, .stat-card, .mb-nick, .mb-bio, .dvd67, .card-rarity,
+.card-avatar, .avatar-mini, .laugh, .hero-sub span, .cr-s, .mb-line span, .xmark i {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--tint) 56%, rgba(255,255,255,.24)),
+    color-mix(in srgb, var(--tint) 44%, rgba(255,255,255,.06)));
+}
+.btn {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--tint) 80%, rgba(255,255,255,.3)),
+    color-mix(in srgb, var(--tint) 70%, rgba(255,255,255,.08)));
+  text-shadow: none;
+}
+
+/* 回答框：維持好讀，但不要一層厚白霧 */
+.ans-panel { --g-fill: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.46)); }
+.ans-panel.dark-panel { --g-fill: linear-gradient(180deg, rgba(40,42,78,.58), rgba(22,24,52,.5)); }
+
+/* 背景漂浮的形狀：像一片片透明壓克力，不再是彈珠 */
+.sh-orb, .sh-pill, .sh-half, .sh-drop {
+  background:
+    radial-gradient(120% 120% at 28% 22%, rgba(255,255,255,.2), rgba(255,255,255,0) 60%),
+    color-mix(in srgb, var(--tint) 34%, rgba(255,255,255,.06));
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,.85),
+    inset -2px -2px 0 rgba(255,255,255,.26),
+    inset 0 0 26px rgba(255,255,255,.16),
+    0 18px 40px -20px rgba(12,14,40,.32);
+}
+.sh-ring {
+  border-color: color-mix(in srgb, var(--tint) 38%, rgba(255,255,255,.26));
+  box-shadow:
+    inset 1.5px 1.5px 0 rgba(255,255,255,.8),
+    -1.5px -1.5px 0 rgba(255,255,255,.75),
+    0 18px 40px -20px rgba(12,14,40,.3);
+}
+.sh-dots { filter: none; background-image: radial-gradient(rgba(255,255,255,.75) 22%, transparent 25%); }
+
+/* 粒子：小小的平面亮片 */
+.pt {
+  background-image: linear-gradient(135deg, rgba(255,255,255,.45), rgba(255,255,255,0) 60%);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.7);
+}
+.cf { text-shadow: 0 6px 16px rgba(12,14,40,.18); }
+.cf.paper { background-image: none; border: 1px solid rgba(255,255,255,.5); }
+
+/* 播放鍵：一顆透明的鏡片 */
+.play-btn {
+  --g-fill: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.05));
+  box-shadow:
+    inset 2.5px 2.5px 0 rgba(255,255,255,.9),
+    inset -2px -2px 0 rgba(255,255,255,.32),
+    inset 0 0 50px rgba(255,255,255,.12),
+    0 40px 80px -34px rgba(12,14,40,.45);
+}
+.play-btn svg { filter: drop-shadow(0 6px 14px rgba(12,14,40,.22)); }
+
+/* 標題：拿掉白色光暈 */
+.title { text-shadow: 0 1px 0 rgba(255,255,255,.3), 0 10px 30px rgba(12,14,40,.12); }
+.play-cap, .qtext { text-shadow: 0 8px 24px rgba(12,14,40,.12); }
