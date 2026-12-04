@@ -874,6 +874,6 @@ body.nocursor, body.nocursor * { cursor: none !important; }
   display: flex; align-items: center; gap: 18px;
 }
 .ko-rec i { width: 36px; height: 36px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FF8A80, #FF3B30 60%); box-shadow: 0 0 18px rgba(255,59,48,.8); display: inline-block; }
-.ko-line1 { top: 110px; font-size: 190px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
+.ko-line1 { top: 370px; font-size: 270px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
 .ko-big { top: 360px; font-size: 470px; line-height: 1; font-weight: 800; letter-spacing: -.04em; }
-.ko-bang { display: inline-block; font-size: 320px; }
+.ko-bang { display: inline-block; }

@@ -481,11 +481,9 @@ function sceneKickoff() {
   const count = el("div", "abs ko-count", "", sceneEl);
   const rec = el("div", "abs ko-rec", "<i></i>REC", sceneEl);
   const line1 = el("div", "abs center-x ko-line1", esc("開始採訪囉"), sceneEl);
-  const big = el("div", "abs center-x ko-big", `${mark67("67")}<span class="ko-bang">！</span>`, sceneEl);
   const chars = split(line1);
-  const [six, seven] = $$(".s67 i", big);
-  const bang = $(".ko-bang", big);
-  gsap.set([rec, ...chars, six, seven, bang], { autoAlpha: 0 });
+  const bang = el("span", "ko-bang", "！", line1);
+  gsap.set([rec, ...chars, bang], { autoAlpha: 0 });
 
   let done = false;
   const finish = () => { if (done) return; done = true; ST.skip = null; tl.kill(); go(sceneMenu, "C"); };
@@ -526,16 +524,14 @@ function sceneKickoff() {
     .to(front, { rotation: 0, x: 0, duration: 0.5, ease: "elastic.out(1,0.4)", stagger: 0.03 }, "+=0.15")
     .to(luo, { x: 0, rotation: 0, duration: 0.6, ease: "elastic.out(1,0.35)", onStart: () => sfx("pop", 0.7) }, "+=0.15")
 
-  /* 5. 6 跟 7 從兩邊衝過來撞在一起，彈開一點再站好，然後開始翹翹板 */
-    .fromTo(six, { autoAlpha: 1, x: -1200, rotation: -30 }, { x: 40, rotation: 8, duration: 0.42, ease: "power3.in", onStart: () => sfx("swish") }, "+=0.15")
-    .fromTo(seven, { autoAlpha: 1, x: 1200, rotation: 30 }, { x: -40, rotation: -8, duration: 0.42, ease: "power3.in" }, "<")
-    .call(() => { sfx("slam", 0.8); shake(10); const c = centerOf(big); burst(c.x, c.y, 30, 1.1); confetti(30); })
-    .to([six, seven], { x: 0, rotation: 0, duration: 0.7, ease: "elastic.out(1,0.3)" })
-    .fromTo(bang, { autoAlpha: 1, y: -900, rotation: 0 }, { y: 0, rotation: 12, duration: 0.6, ease: "hop", onStart: () => sfx("drop", 0.8) }, "<0.15")
-    .call(() => { animate67(big); sfx("fanfare", 0.8); })
+  /* 5. 「！」從天上掉下來砸在最後面，前面的字被震得跳一下 */
+    .fromTo(bang, { autoAlpha: 1, y: -900, rotation: 0 }, { y: 0, rotation: 10, duration: 0.6, ease: "hop", onStart: () => sfx("drop", 0.8) }, "+=0.2")
+    .call(() => { sfx("slam", 0.7); const c = { x: centerOf(bang).x, y: centerOf(line1).y }; burst(c.x, c.y, 30, 1.1); confetti(30, true); }, [], "<0.3")
+    .to(chars, { y: -50, duration: 0.16, ease: "power2.out", yoyo: true, repeat: 1, stagger: { each: 0.05, from: "end" } }, "<")
+    .call(() => sfx("fanfare", 0.8))
 
   /* 6. 全部被吸進中間的漩渦 → 選題 */
-    .to([line1, big, rec], { scale: 0, rotation: 200, autoAlpha: 0, duration: 0.5, ease: "back.in(1.6)", stagger: 0.05, onStart: () => sfx("zip") }, "+=1.1")
+    .to([line1, rec], { scale: 0, rotation: 200, autoAlpha: 0, duration: 0.5, ease: "back.in(1.6)", stagger: 0.05, onStart: () => sfx("zip") }, "+=1.1")
     .to(rays, { scale: 0, rotation: "+=540", duration: 0.6, ease: "power3.in" }, "<0.1")
     .call(finish);
 }

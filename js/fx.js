@@ -428,10 +428,11 @@ function burst(x, y, n = 30, power = 1) {
     gsap.to(p, { autoAlpha: 0, duration: 0.4, delay: 1.1 });
   }
 }
-function confetti(n = 30) {
+function confetti(n = 30, paperOnly = false) {
   if (FX.low) n = Math.ceil(n / 2);
   for (let k = 0; k < n; k++) {
-    const p = POOL.cfs[POOL.j++ % POOL.cfs.length];
+    let p = POOL.cfs[POOL.j++ % POOL.cfs.length];
+    if (paperOnly && !p.classList.contains("paper")) p = POOL.cfs[POOL.j++ % POOL.cfs.length];
     gsap.killTweensOf(p);
     gsap.set(p, { x: R(0, 1880), y: R(-260, -80), autoAlpha: 1, rotation: R(-60, 60), color: R([C.coral, C.sky, C.yellow, C.white]) });
     gsap.to(p, {
