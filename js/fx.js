@@ -35,15 +35,14 @@ const FX = {
   anims: [] // 這一幕的動畫，換場時全部 kill
 };
 
-/* 低效能模式：手機或比較弱的電腦自動打開（網址加 ?hq 強制全特效、加 ?low 強制低效能，L 鍵切換） */
+/* 低效能模式：手機自動打開；電腦一律全特效，真的卡了才自動降（網址加 ?hq 強制全特效、加 ?low 強制低效能，L 鍵切換） */
 function setLow(on) {
   FX.low = on;
   document.body.classList.toggle("lowfx", on);
 }
 (function () {
   const q = location.search;
-  const weak = matchMedia("(pointer: coarse)").matches ||
-    (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  const weak = matchMedia("(pointer: coarse)").matches;
   setLow(/[?&]low\b/.test(q) || (weak && !/[?&]hq\b/.test(q)));
 })();
 
