@@ -324,6 +324,7 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 }
 
 /* ---------- SCENE 01 成員 ---------- */
+.mb-card { position: absolute; inset: 0; }
 .mb-block {
   --tint: #fff;
   position: absolute; left: -400px; top: -100px;

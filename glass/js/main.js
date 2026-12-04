@@ -238,71 +238,46 @@ const MB_LOOKS = [
   { bg: C.white, name: "#1D1D1F", shadow: "0 14px 50px rgba(255,255,255,.8)", sides: [C.sky, C.yellow], nick: C.yellow, tag: C.coral }
 ];
 
-/* 成員名字的五種進場：砸下來／從天上掉下來彈跳／轉著長出來／從旁邊滑進來／從地上長高 */
-const MB_IN = [
-  { dur: 0.55, st: 0.12, go: (ch) => slam(ch, { stagger: 0.12, duration: 0.55 }) },
-  { dur: 0.7, st: 0.09, go: (ch) => gsap.fromTo(ch, { autoAlpha: 0, y: -700 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: "bounce.out", stagger: { each: 0.09, onComplete: () => sfx("tap") } }) },
-  { dur: 0.6, st: 0.1, go: (ch) => gsap.fromTo(ch, { autoAlpha: 0, scale: 0, rotation: -360 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.6, ease: "back.out(2)", stagger: { each: 0.1, onStart: () => sfx("pop", 0.6) } }) },
-  { dur: 0.5, st: 0.08, go: (ch, i) => gsap.fromTo(ch, { autoAlpha: 0, x: i % 2 ? -500 : 500, skewX: i % 2 ? 40 : -40 }, { autoAlpha: 1, x: 0, skewX: 0, duration: 0.5, ease: "back.out(2.2)", stagger: { each: 0.08, onStart: () => sfx("swish", 0.5) } }) },
-  { dur: 0.65, st: 0.1, go: (ch) => gsap.fromTo(ch, { autoAlpha: 0, scaleY: 0, transformOrigin: "50% 100%" }, { autoAlpha: 1, scaleY: 1, duration: 0.65, ease: "elastic.out(1,0.4)", stagger: { each: 0.1, onStart: () => sfx("tap") } }) }
-];
-/* 名字落地後的五種小動作：跳一下／波浪／搖頭晃腦／果凍／轉一圈 */
-const MB_AFTER = [
-  (ch) => squashJump(ch, 1, 1.4),
-  (ch) => gsap.to(ch, { y: -50, duration: 0.25, ease: "power2.out", yoyo: true, repeat: 1, stagger: 0.07 }),
-  (ch) => gsap.fromTo(ch, { rotation: 0 }, { rotation: 12, duration: 1.2, ease: "wig", stagger: 0.05 }),
-  (ch) => gsap.timeline().to(ch, { scaleX: 1.3, scaleY: 0.75, duration: 0.12, stagger: 0.04 }).to(ch, { scaleX: 1, scaleY: 1, duration: 0.7, ease: "elastic.out(1,0.3)", stagger: 0.04 }),
-  (ch) => gsap.to(ch, { rotationY: 360, duration: 0.7, ease: "power2.inOut", stagger: 0.08 })
-];
-
 function sceneMembers() {
   ST.scene = "members";
   ST.locked = true;
-  const STEP = 3.6;   /* 每個人停留的秒數（調大＝跳慢一點） */
+  /* 每個人：從某一個角柔和滑進來 → 在中間停一下 → 往對角柔和滑走 → 換下一個（不震、不跳） */
+  const IN = 0.95, HOLD = 1.7, OUT = 0.8;
+  const STEP = IN + HOLD + OUT;
+  const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
   const tl = A(gsap.timeline());
-  let prevBlock = null;
+  let lastCorner = -1;
 
   MEMBERS.forEach((m, i) => {
     const look = MB_LOOKS[i % MB_LOOKS.length];
-    const block = el("div", "mb-block", null, sceneEl);
+    /* 整張卡（色塊＋名字＋兩旁形狀）包在一起，一起移動 */
+    const card = el("div", "mb-card", null, sceneEl);
+    const block = el("div", "mb-block", null, card);
     block.style.setProperty("--tint", look.bg);
-    gsap.set(block, { x: i % 2 ? 2800 : -2800, skewX: -12 });
-    const sides = [makeShape(R(["star", "circle", "tri", "star4"]), 190, look.sides[0], sceneEl),
-      makeShape(R(["star", "ring", "pill", "half"]), 170, look.sides[1], sceneEl)];
-    gsap.set(sides[0], { x: 170, y: 335, autoAlpha: 0, scale: 0 });
-    gsap.set(sides[1], { x: 1570, y: 355, autoAlpha: 0, scale: 0 });
-    const wrap = el("div", "mb-wrap", `<div class="mb-name">${esc(m.name)}</div><div class="mb-meta"><span class="mb-nick">${esc(m.nick)}</span><span class="mb-bio">${mark67(m.bio)}</span></div>`, sceneEl);
+    gsap.set(block, { skewX: -12 });
+    const sides = [makeShape(R(["star", "circle", "tri", "star4"]), 190, look.sides[0], card),
+      makeShape(R(["star", "ring", "pill", "half"]), 170, look.sides[1], card)];
+    gsap.set(sides[0], { x: 170, y: 335 });
+    gsap.set(sides[1], { x: 1570, y: 355 });
+    const wrap = el("div", "mb-wrap", `<div class="mb-name">${esc(m.name)}</div><div class="mb-meta"><span class="mb-nick">${esc(m.nick)}</span><span class="mb-bio">${mark67(m.bio)}</span></div>`, card);
     const nameEl = $(".mb-name", wrap);
     Object.assign(nameEl.style, { color: look.name, textShadow: look.shadow });
     $(".mb-nick", wrap).style.setProperty("--tint", look.nick);
     $(".mb-bio", wrap).style.setProperty("--tint", look.tag);
-    animate67(wrap);
-    gsap.set(wrap, { autoAlpha: 0 });
-    const chars = split(nameEl);
-    const meta = $$(".mb-nick, .mb-bio", wrap);
-    gsap.set(meta, { autoAlpha: 0 });
-    const t0 = i * STEP;
 
-    /* 每個人的名字進場方式、落地後的小動作都不一樣 */
-    const E = MB_IN[i % MB_IN.length];
-    const landed = t0 + 0.25 + E.dur + (chars.length - 1) * E.st;
-    /* 玻璃是半透明的：桌布跟著換色，上一塊滑到底後收掉，才不會疊出髒色 */
-    tl.call(() => setBg(look.bg, 0.5), [], t0)
-      .to(block, { x: 0, duration: 0.45, ease: "power3.out" }, t0)
-      .call(() => sfx("whoosh", 0.6), [], t0)
-      .set(wrap, { autoAlpha: 1 }, t0 + 0.25)
-      .add(E.go(chars, i), t0 + 0.25)
-      .call(() => { shake(16); sfx(m.sound || "slam"); }, [], landed)
-      .add(popIn(meta, { stagger: 0.2, rotation: (k) => (k ? -4 : 3) }), landed + 0.15)
-      .call(() => sfx("boing", 0.6), [], landed + 0.25)
-      .add(MB_AFTER[i % MB_AFTER.length](chars), landed + 0.25)
-      .to(sides, { autoAlpha: 1, scale: 1, duration: 0.4, ease: "back.out(3)", stagger: 0.1 }, t0 + 0.6)
-      .to(sides, { y: "-=60", rotation: "+=30", duration: 0.5, ease: "power2.out", yoyo: true, repeat: 1 }, landed + 0.25)
-      .call(() => sfx("swish", 0.7), [], t0 + STEP - 0.4)
-      .to(wrap, { x: i % 2 ? 2300 : -2300, rotation: i % 2 ? 14 : -14, duration: 0.4, ease: "power3.in" }, t0 + STEP - 0.4)
-      .to(sides, { scale: 0, duration: 0.25 }, t0 + STEP - 0.4);
-    if (prevBlock) tl.set(prevBlock, { autoAlpha: 0 }, t0 + 0.46);
-    prevBlock = block;
+    /* 隨機挑一個角（跟上一個人不同），滑出去就往對角走 */
+    let c;
+    do { c = Math.floor(R(0, 4)); } while (c === lastCorner);
+    lastCorner = c;
+    const [cx, cy] = CORNERS[c];
+    gsap.set(card, { x: cx * 2300, y: cy * 1350, autoAlpha: 0 });
+
+    const t0 = i * STEP;
+    tl.call(() => { setBg(look.bg, IN); sfx("whoosh", 0.4); }, [], t0)
+      .to(card, { x: 0, y: 0, autoAlpha: 1, duration: IN, ease: "power3.out" }, t0)
+      .call(() => sfx("swish", 0.4), [], t0 + IN + HOLD)
+      .to(card, { x: -cx * 2300, y: -cy * 1350, duration: OUT, ease: "power2.in" }, t0 + IN + HOLD)
+      .set(card, { autoAlpha: 0 }, t0 + STEP);
   });
 
   /* 全員排成一排「大合照」，一起跳一下，再被吸進中間爆開 */
@@ -319,7 +294,7 @@ function sceneMembers() {
       .call(() => { shake(14); sfx("thud"); }, [], "-=0.05")
       .to(rows, { x: 960, y: 540, scale: 0.15, rotation: () => R(-200, 200), duration: 0.45, ease: "power4.in", stagger: 0.035, onStart: () => sfx("zip") }, "+=0.45")
       .call(() => { burst(960, 540, 50, 1.3); flash(0.7); shake(30); sfx("boom", 0.8); ST.locked = false; go(sceneIntro, "D"); }));
-  }, [], MEMBERS.length * STEP + 0.1);
+  }, [], MEMBERS.length * STEP);
 }
 
 /* =========================================================
