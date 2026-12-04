@@ -422,7 +422,81 @@ function sceneSchool() {
   });
   tl.call(() => icons.forEach((ic, i) => A(gsap.to(ic, { rotation: -6, y: -10, duration: 1.1 + i * 0.2, ease: "sine.inOut", yoyo: true, repeat: -1 }))));
   tl.from(note, { autoAlpha: 0, y: 30, duration: 0.4, onStart: () => sfx("swish", 0.5) })
-    .call(() => button("下一頁 ▶", 1640, 985, () => go(sceneMenu, "B"), { cls: "small" }));
+    .call(() => button("下一頁 ▶", 1640, 985, () => go(sceneKickoff, "B"), { cls: "small" }));
+}
+
+/* =========================================================
+   SCENE 03-C 大轉場：開始採訪囉 67！🤣（自動接到十題選單，空白鍵可以直接跳過）
+   ========================================================= */
+function sceneKickoff() {
+  ST.scene = "kickoff";
+  letterbox(false);
+  setBg(C.navy);
+  /* 背後旋轉的放射線 */
+  const n = 24, wedge = 360 / n;
+  const rays = el("div", "abs ko-rays", `<svg viewBox="-100 -100 200 200" width="3000" height="3000">${Array.from({ length: n }, (_, i) => {
+    const a1 = (i * wedge) * Math.PI / 180, a2 = ((i + 0.5) * wedge) * Math.PI / 180;
+    return `<path d="M0,0 L${(Math.cos(a1) * 150).toFixed(1)},${(Math.sin(a1) * 150).toFixed(1)} L${(Math.cos(a2) * 150).toFixed(1)},${(Math.sin(a2) * 150).toFixed(1)}Z" fill="${i % 4 < 2 ? C.coral : C.sky}"/>`;
+  }).join("")}</svg>`, sceneEl);
+  gsap.set(rays, { x: 960 - 1500, y: 540 - 1500, autoAlpha: 0, scale: 0.2 });
+
+  const count = el("div", "abs ko-count", "", sceneEl);
+  const rec = el("div", "abs ko-rec", "<i></i>REC", sceneEl);
+  const line1 = el("div", "abs center-x ko-line1", esc("開始採訪囉"), sceneEl);
+  const big = el("div", "abs center-x ko-big", `${mark67("67")}<span class="ko-bang">！</span>`, sceneEl);
+  const emo = el("div", "abs ko-emo", "🤣", sceneEl);
+  const chars = split(line1);
+  const [six, seven] = $$(".s67 i", big);
+  const bang = $(".ko-bang", big);
+  gsap.set([rec, ...chars, six, seven, bang, emo], { autoAlpha: 0 });
+
+  let done = false;
+  const finish = () => { if (done) return; done = true; ST.skip = null; tl.kill(); go(sceneMenu, "C"); };
+  ST.skip = finish;
+
+  /* 畫面左右兩邊一直冒出笑臉跟 67 */
+  const laugh = () => {
+    const k = FX.low ? 5 : 10;
+    for (let i = 0; i < k; i++) {
+      wait(i * 0.16, () => {
+        const x = i % 2 ? R(110, 400) : R(1520, 1810);
+        const s = sticker(R(["🤣", "😂", "67", "🤣", "67!"]), x, R(140, 940), { emoji: true, hold: 0.9 });
+        A(gsap.from(s, { y: "+=120", duration: 0.5, ease: "back.out(2)" }));
+      });
+    }
+  };
+
+  const tl = A(gsap.timeline({ delay: 0.15 }));
+  /* 3、2、1 倒數 */
+  ["3", "2", "1"].forEach((t, i) => {
+    tl.call(() => { count.textContent = t; sfx(i < 2 ? "tick" : "tickHi"); })
+      .fromTo(count, { autoAlpha: 1, scale: 2.6, rotation: R(-20, 20) }, { scale: 1, rotation: 0, duration: 0.28, ease: "back.out(3)" })
+      .to(count, { scale: 0.4, autoAlpha: 0, duration: 0.14, ease: "power2.in" }, "+=0.06");
+  });
+  /* 放射線炸開 + 錄影燈 */
+  tl.call(() => { flash(0.8); sfx("boom"); shake(30); burst(960, 540, 40, 1.3); })
+    .to(rays, { autoAlpha: 1, scale: 1, duration: 0.6, ease: "expo.out" })
+    .call(() => { A(gsap.to(rays, { rotation: 360, duration: 14, ease: "none", repeat: -1 })); }, [], "<")
+    .fromTo(rec, { autoAlpha: 0, x: -200 }, { autoAlpha: 1, x: 0, duration: 0.4, ease: "back.out(2)", onStart: () => sfx("swish") }, "<0.1")
+    .call(() => { A(gsap.to($("i", rec), { autoAlpha: 0.15, duration: 0.45, repeat: -1, yoyo: true, ease: "steps(1)" })); }, [], "<")
+    /* 開始採訪囉：一個字一個字砸下來 */
+    .fromTo(chars, { autoAlpha: 0, y: -500, scale: 2, rotation: () => R(-40, 40) },
+      { autoAlpha: 1, y: 0, scale: 1, rotation: () => R(-5, 5), duration: 0.36, ease: "power4.in", stagger: { each: 0.11, onComplete: () => { sfx("slam", 0.7); shake(12); } } }, "<0.15")
+    /* 6、7 一左一右轉著飛進來 */
+    .fromTo(six, { autoAlpha: 0, x: -900, rotation: -200 }, { autoAlpha: 1, x: 0, rotation: 0, duration: 0.5, ease: "back.out(1.6)", onStart: () => sfx("whoosh") }, "+=0.1")
+    .fromTo(seven, { autoAlpha: 0, x: 900, rotation: 200 }, { autoAlpha: 1, x: 0, rotation: 0, duration: 0.5, ease: "back.out(1.6)" }, "<")
+    .call(() => { sfx("boom"); shake(40); flash(0.5); const c = centerOf(big); burst(c.x, c.y, 36, 1.2); confetti(36); })
+    .fromTo(bang, { autoAlpha: 0, scale: 5, rotation: 90 }, { autoAlpha: 1, scale: 1, rotation: 12, duration: 0.3, ease: "power4.in", onComplete: () => sfx("thud") })
+    .call(() => animate67(big))
+    /* 🤣 轉著飛進來 */
+    .fromTo(emo, { autoAlpha: 0, x: 900, y: -500, rotation: 900, scale: 0.3 },
+      { autoAlpha: 1, x: 0, y: 0, rotation: 0, scale: 1, duration: 0.7, ease: "back.out(1.4)", onStart: () => sfx("boing") }, "+=0.05")
+    .call(() => { wiggle(emo, 14, 0.9); laugh(); sfx("fanfare"); })
+    .add(squashJump(chars, 2, 0.9), "+=0.1")
+    /* 全部衝向鏡頭 → 選題 */
+    .to([line1, big, emo, rec], { scale: 4, autoAlpha: 0, duration: 0.45, ease: "power3.in", stagger: 0.04, onStart: () => sfx("whoosh") }, "+=0.2")
+    .to(rays, { scale: 2.5, autoAlpha: 0, duration: 0.5, ease: "power3.in" }, "<")
+    .call(finish);
 }
 
 /* =========================================================

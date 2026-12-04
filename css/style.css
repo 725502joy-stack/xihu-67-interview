@@ -638,3 +638,14 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 .dev-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .dev-s { grid-template-columns: repeat(3, 1fr); }
 .dev-q button { background: var(--sky); }
+
+/* ---------- 大轉場：開始採訪囉 67！ ---------- */
+.ko-rays { left: 0; top: 0; width: 3000px; height: 3000px; opacity: .5; }
+.ko-rays svg { display: block; }
+.ko-count { left: 0; right: 0; top: 300px; text-align: center; font-size: 420px; line-height: 1; color: var(--yellow); text-shadow: 14px 14px 0 var(--coral); }
+.ko-rec { left: 70px; top: 60px; font-size: 60px; line-height: 1; color: var(--cream); background: var(--navy); border: 8px solid var(--cream); border-radius: 60px; padding: 14px 34px 14px 26px; display: flex; align-items: center; gap: 18px; }
+.ko-rec i { width: 40px; height: 40px; border-radius: 50%; background: #E8463A; display: inline-block; }
+.ko-line1 { top: 110px; font-size: 190px; line-height: 1.1; color: var(--cream); text-shadow: 10px 10px 0 var(--navy), 18px 18px 0 var(--coral); }
+.ko-big { top: 360px; font-size: 470px; line-height: 1; color: var(--yellow); text-shadow: 16px 16px 0 var(--navy), 28px 28px 0 var(--coral); }
+.ko-bang { display: inline-block; font-size: 320px; color: var(--cream); }
+.ko-emo { left: 1360px; top: 520px; font-size: 250px; line-height: 1; filter: drop-shadow(12px 12px 0 rgba(46,58,79,.6)); }

@@ -42,6 +42,7 @@
     ["大標題", () => sceneIntro()],
     ["受訪者卡", () => sceneProfile()],
     ["學校", () => sceneSchool()],
+    ["開始採訪囉", () => sceneKickoff()],
     ["選單", () => menuWith(new Set(), false)],
     ["中場（電量）", () => menuWith(range(1, 5), false)],
     ["解鎖 Q11", () => menuWith(range(1, 10), true)],
