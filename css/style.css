@@ -134,8 +134,9 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 .sticker.emoji { background: var(--white); font-size: 90px; padding: 10px 18px; }
 
 /* ---------- SCENE 00 Play ---------- */
+/* 圓往左上移半個陰影（14px 的一半）：「圓＋右下陰影」整體才會在虛線圈正中間，看起來不會偏右 */
 .play-btn {
-  position: absolute; left: 780px; top: 300px;
+  position: absolute; left: 773px; top: 293px;
   width: 360px; height: 360px;
   border-radius: 50%;
   background: var(--coral);
@@ -144,7 +145,8 @@ body.nocursor, body.nocursor * { cursor: none !important; }
   cursor: pointer;
   z-index: 5;
 }
-.play-btn svg { position: absolute; inset: 70px; width: 220px; height: 220px; overflow: visible; }
+/* inset 是從邊框裡面開始算的，用 margin:auto 置中才不會被 8px 邊框推到右下 */
+.play-btn svg { position: absolute; inset: 0; margin: auto; width: 220px; height: 220px; overflow: visible; }
 .play-ring {
   position: absolute; left: 730px; top: 250px;
   width: 460px; height: 460px;
@@ -237,7 +239,7 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 .tag .ic { font-size: 54px; }
 .card {
   position: absolute; left: 1210px; top: 40px;
-  width: 600px; height: 820px;
+  width: 600px; height: 784px;   /* 卡片下面要放「受訪者要求匿名」和「下一頁」按鈕，所以卡片矮一點 */
   background: var(--yellow);
   border: 8px solid var(--navy);
   border-radius: 40px;
@@ -250,20 +252,27 @@ body.nocursor, body.nocursor * { cursor: none !important; }
   background: var(--coral); border: 5px solid var(--navy); border-radius: 16px;
 }
 .card-avatar {
-  position: absolute; left: 134px; top: 40px;
+  position: absolute; left: 134px; top: 30px;
   width: 300px; height: 300px; border-radius: 50%;
   background: var(--sky);
   border: 8px solid var(--navy);
   display: flex; align-items: center; justify-content: center;
-  font-size: 84px; line-height: 1;
+  font-size: 92px; line-height: 1.06; text-align: center;   /* 名字分兩行：阿呈／學長 */
   overflow: hidden;
 }
-/* 5 行資料要整個塞進卡片（卡片內高 804px），最後一行不能被卡片底部切到；
-   卡片底部也要跟「下一頁」按鈕留空隙 */
-.card-stats { position: absolute; left: 44px; right: 44px; top: 366px; font-size: 44px; line-height: 1.3; }
+/* 角色卡下面那行半透明小字（受訪者要求匿名） */
+.pf-anon {
+  left: 1210px; width: 600px; top: 856px;
+  text-align: center;
+  font-size: 34px; line-height: 1.2;
+  letter-spacing: 8px; padding-left: 8px;   /* 字距會在最後多一格，左邊補回來才會置中 */
+  color: rgba(46, 58, 79, .5);
+}
+/* 5 行資料要整個塞進卡片（卡片內高 768px），最後一行不能被卡片底部切到 */
+.card-stats { position: absolute; left: 44px; right: 44px; top: 350px; font-size: 44px; line-height: 1.3; }
 .card-stats .row {
   display: flex; justify-content: space-between;
-  padding: 10px 0;
+  padding: 8px 0;
   border-bottom: 4px dashed var(--navy);
 }
 .card-stats .row:last-child { border-bottom: 0; }

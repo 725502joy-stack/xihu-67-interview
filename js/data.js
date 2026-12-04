@@ -25,6 +25,9 @@ const INTRO = {
 };
 
 const PROFILE = {
+  name: "阿呈學長",            /* 受訪者的名字（片尾名單會用到） */
+  avatar: "阿呈\n學長",        /* 圓形頭像裡的字，\n 是換行（角色卡、回答時左下角的小頭像） */
+  anon: "受訪者要求匿名",      /* 角色卡下面那行半透明小字 */
   tags: [
     { icon: "🏫", text: "國立溪湖高級中學　高二" },
     { icon: "🍝", text: "餐飲學程" },
@@ -105,7 +108,7 @@ const QUESTIONS = [
 const UNLOCK = {
   lines: ["第 11 個問題已解鎖", "猜猜看，我們問了什麼呢？"],
   tag: "（無獎徵答）",
-  countdownLabel: "給你們 5 秒想一下",
+  countdownLabel: "給你們 6.7 秒想一下",
   fakes: ["學長有沒有女朋友？", "67 到底是什麼意思？", "溪湖羊肉爐哪家最好吃？"],
   reveal: "正確答案是……"
 };
@@ -132,7 +135,7 @@ const ENDING = {
     ...MEMBERS.map(m => ({ n: m.name, s: m.nick })),
     { gap: true },
     { h: "受訪者" },
-    { n: "67學長", s: "飾演 67學長" },
+    { n: PROFILE.name, s: "飾演 " + PROFILE.name },
     { gap: true },
     { h: "特別感謝" },
     { n: "國立溪湖高級中學" },

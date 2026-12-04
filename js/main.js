@@ -56,6 +56,9 @@ function go(fn, type, from) {
 /* 按鈕顏色要跟背景不一樣：珊瑚／天藍／深藍底用黃色按鈕，其他用珊瑚色 */
 function btnOn(bg = FX.bg) { return [C.coral, C.sky, C.navy].includes(bg) ? "yellow" : ""; }
 
+/* 受訪者圓形頭像裡的字（data.js 的 PROFILE.avatar，\n 的地方換行） */
+function avatarHTML() { return PROFILE.avatar.split("\n").map(esc).join("<br>"); }
+
 function button(html, x, y, onClick, opts = {}) {
   const b = el("button", "btn " + (opts.cls || ""), html, sceneEl);
   gsap.set(b, { x, y, xPercent: -50, yPercent: -50 });
@@ -110,7 +113,8 @@ function scenePlay() {
   setBg(C.cream);
   ambient(14);
   const ring = el("div", "play-ring", null, sceneEl);
-  const btn = el("div", "play-btn", `<svg viewBox="0 0 100 100"><path class="tri" d="M32,16 L86,50 L32,84Z" fill="${C.navy}" stroke="${C.navy}" stroke-width="6" stroke-linejoin="round"/></svg>`, sceneEl);
+  /* 三角形的視覺中心：比外框置中再往右一點點、但不到重心置中那麼右（不然會看起來偏右） */
+  const btn = el("div", "play-btn", `<svg viewBox="0 0 100 100"><path class="tri" d="M29,16 L83,50 L29,84Z" fill="${C.navy}" stroke="${C.navy}" stroke-width="6" stroke-linejoin="round"/></svg>`, sceneEl);
   btn.addEventListener("mouseenter", () => { if (!ST.locked) { sfx("hover"); gsap.to($("svg", btn), { scale: 1.12, duration: 0.25, ease: "back.out(3)" }); } });
   btn.addEventListener("mouseleave", () => gsap.to($("svg", btn), { scale: 1, duration: 0.25 }));
   const cap = el("div", "abs center-x play-cap", esc("按下去，準備好了嗎？"), sceneEl);
@@ -165,14 +169,19 @@ function loading() {
     document.fonts.load('80px "Huninn"', "高中生了沒").then(() => document.fonts.ready),
     new Promise(r => setTimeout(r, 6000))
   ]);
+  /* 衝到 67% 卡住 1 秒（67 會蹺蹺板、進度條在原地發抖），67 跳兩下，再「啪」一聲衝到 100% */
   A(gsap.timeline()
-    .to(o, { p: 0.8, duration: 0.9, ease: "power2.out", onUpdate: upd, onStart: () => sfx("zip", 0.7) })
+    .to(o, { p: 0.67, duration: 0.9, ease: "power2.out", onUpdate: upd, onStart: () => sfx("zip", 0.7) })
     .call(() => {
+      pct.innerHTML = `${mark67("67")}%`;
+      animate67(pct);
       sfx("wobble");
       A(gsap.fromTo(pct, { scale: 1.5 }, { scale: 1, duration: 0.8, ease: "elastic.out(1,0.4)" }));
       A(gsap.fromTo(fill, { x: 0 }, { x: 6, duration: 1, ease: "tremble" }));
-    }));
-  Promise.all([fontsReady, sleep(2.1)]).then(() => {
+    })
+    .to(pct, { y: -44, scaleY: 1.1, duration: 0.14, ease: "power2.out", yoyo: true, repeat: 1, onStart: () => sfx("boing", 0.5) }, "+=1")
+    .to(pct, { y: -44, scaleY: 1.1, duration: 0.14, ease: "power2.out", yoyo: true, repeat: 1, onStart: () => sfx("boing", 0.5) }, "+=0.06"));
+  Promise.all([fontsReady, sleep(2.65)]).then(() => {
     A(gsap.to(o, {
       p: 1, duration: 0.25, ease: "power3.in", onUpdate: upd,
       onComplete: () => {
@@ -308,16 +317,18 @@ function sceneProfile() {
   const tagEls = $$(".tag", tags);
 
   const card = el("div", "card", `
-    <div class="card-avatar">${mark67("67")}學長</div>
+    <div class="card-avatar">${avatarHTML()}</div>
     <div class="card-rarity">SSR</div>
     <div class="card-stats">${PROFILE.stats.map(s => `<div class="row"><span class="k">${esc(s.k)}</span><span class="v">${s.count ? "0" : esc(s.v)}</span></div>`).join("")}</div>
     <div class="shine"></div>`, sceneEl);
   animate67(card);
+  /* 角色卡下面的半透明小字：先是一條塗黑的「▓▓▓」，再解碼成正常的字 */
+  const anon = el("div", "abs pf-anon", "▓".repeat(Array.from(PROFILE.anon).length), sceneEl);
   const rows = $$(".row", card);
   const rarity = $(".card-rarity", card);
   const shine = $(".shine", card);
   const titleChars = $$(".dotc", title);
-  gsap.set([...tagEls, ...rows, rarity], { autoAlpha: 0 });
+  gsap.set([...tagEls, ...rows, rarity, anon], { autoAlpha: 0 });
 
   const tl = A(gsap.timeline({ delay: 0.2 }));
   tl.from(title, { x: -500, autoAlpha: 0, duration: 0.5, ease: "back.out(2)", onStart: () => sfx("swish") })
@@ -347,7 +358,10 @@ function sceneProfile() {
         }));
       });
     })
-    .call(() => button("下一頁 ▶", 1510, 990, (b) => go(sceneSchool, "A", centerOf(b)), { cls: "small" }), [], "+=0.6");
+    /* 數字跳完，卡片下面的小字才安靜地解碼出來 */
+    .fromTo(anon, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: "power2.out", onStart: () => sfx("blip", 0.4) }, "+=1.35")
+    .to(anon, { scrambleText: { text: PROFILE.anon, chars: "▓▒░", speed: 0.5, revealDelay: 0.25 }, duration: 0.9, ease: "none" }, "<")
+    .call(() => button("下一頁 ▶", 1510, 990, (b) => go(sceneSchool, "A", centerOf(b)), { cls: "small" }), [], "-=0.3");
   wait(5, () => A(gsap.to(card, { y: -14, rotation: 1, duration: 1.8, ease: "sine.inOut", yoyo: true, repeat: -1 })));
 }
 
@@ -553,7 +567,7 @@ const Q_INTRO = [
     .fromTo(c, { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.5, ease: "power2.out", stagger: { each: 0.04, onStart: () => sfx("tap", 0.6) } })
     .call(() => {
       const r = rectOf(qt);
-      const u = el("div", "abs", `<svg viewBox="0 0 1000 40" preserveAspectRatio="none" style="width:100%;height:100%;overflow:visible"><path d="M5,22 C200,8 420,34 640,18 S900,10 995,24" fill="none" stroke="${C.yellow}" stroke-width="16" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`, sceneEl);
+      const u = el("div", "abs", `<svg viewBox="0 0 1000 40" preserveAspectRatio="none" style="width:100%;height:100%;overflow:visible"><path d="M5,22 C200,8 420,34 640,18 S900,10 995,24" fill="none" stroke="${C.yellow}" stroke-width="16" stroke-linecap="round"/></svg>`, sceneEl);
       Object.assign(u.style, { left: r.x + r.w * 0.1 + "px", top: r.y + r.h + 6 + "px", width: r.w * 0.8 + "px", height: "40px" });
       sfx("draw");
       A(gsap.fromTo($("path", u), { drawSVG: "0%" }, { drawSVG: "100%", duration: 0.6, ease: "power2.inOut" }));
@@ -599,7 +613,7 @@ function showAnswer(q, qt, dark, opts = {}) {
   const small = el("div", "qtext small", phraseHTML(q.q), sceneEl);
   const panel = el("div", "ans-panel" + (dark ? " dark-panel" : ""), null, sceneEl);
   const view = el("div", "tw-view", null, panel);
-  const avatar = el("div", "abs avatar-mini", `<div>${mark67("67")}<br>學長</div>`, sceneEl);
+  const avatar = el("div", "abs avatar-mini", `<div>${avatarHTML()}</div>`, sceneEl);
   animate67(avatar);
   gsap.set([small, panel, avatar], { autoAlpha: 0 });
 
@@ -615,9 +629,9 @@ function showAnswer(q, qt, dark, opts = {}) {
   const icon = $(".q-icon", sceneEl);
   if (icon) gsap.killTweensOf(icon);
   const tl = A(gsap.timeline());
-  tl.to(qt, { y: -330, scale: 0.45, autoAlpha: 0, duration: 0.45, ease: "power3.in", onStart: () => sfx("zip", 0.6) })
-    .to(icon || {}, { scale: 0, rotation: 200, autoAlpha: 0, duration: 0.4, ease: "back.in(2)" }, "<")
-    .fromTo(small, { autoAlpha: 0, y: -40 }, { autoAlpha: 1, y: 0, duration: 0.4, ease: "back.out(2)" }, "-=0.1")
+  tl.to(qt, { y: -330, scale: 0.45, autoAlpha: 0, duration: 0.45, ease: "power3.in", onStart: () => sfx("zip", 0.6) });
+  if (icon) tl.to(icon, { scale: 0, rotation: 200, autoAlpha: 0, duration: 0.4, ease: "back.in(2)" }, "<");   /* 第 11 題沒有小圖示 */
+  tl.fromTo(small, { autoAlpha: 0, y: -40 }, { autoAlpha: 1, y: 0, duration: 0.4, ease: "back.out(2)" }, "-=0.1")
     .fromTo(panel, { autoAlpha: 0, ...pin[0] }, { autoAlpha: 1, duration: 0.6, ...pin[1], onStart: () => sfx(pin[2]) }, "<")
     .add(popIn(avatar), "-=0.2")
     .call(() => {
@@ -774,15 +788,17 @@ function countdown(old) {
   $$(".sticker, .btn", sceneEl).forEach(e => gsap.to(e, { autoAlpha: 0, scale: 0.5, duration: 0.25 }));
   gsap.to(old, { autoAlpha: 0, y: -80, duration: 0.35, stagger: 0.08, onStart: () => sfx("swish") });
   const label = el("div", "abs cd-label", phraseHTML(UNLOCK.countdownLabel), sceneEl);
-  const num = el("div", "abs countdown", "5.0", sceneEl);
-  const o = { v: 5 };
-  let last = 5;
+  /* 給觀眾 6.7 秒：大數字從 6.7 倒數到 0.0，每過一整秒跳一下 */
+  const SEC = 6.7;
+  const num = el("div", "abs countdown", SEC.toFixed(1), sceneEl);
+  const o = { v: SEC };
+  let last = Math.ceil(SEC);
   const tl = A(gsap.timeline({ delay: 0.3 }));
   tl.add(popIn(label))
     .add(slam(num), "-=0.2")
     .call(() => { shake(20); sfx("slam", 0.7); })
     .to(o, {
-      v: 0, duration: 5, ease: "none",
+      v: 0, duration: SEC, ease: "none",
       onUpdate: () => {
         num.textContent = o.v.toFixed(1);
         const whole = Math.ceil(o.v);
@@ -1010,7 +1026,7 @@ function sceneFinale() {
     .fromTo(askChars, { autoAlpha: 0, y: 40, scale: 0.5 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.4, ease: "back.out(2)", stagger: { each: 0.14, onStart: () => sfx("tap") } }, "+=0.6")
     .call(() => {
       const a = rectOf(askChars[0]), b = rectOf(askChars[askChars.length - 1]);
-      const svg = el("div", "abs", `<svg viewBox="0 0 1000 60" preserveAspectRatio="none" style="width:100%;height:100%;overflow:visible"><path d="M0,34 C250,20 600,44 1000,26" fill="none" stroke="${C.coral}" stroke-width="22" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`, sceneEl);
+      const svg = el("div", "abs", `<svg viewBox="0 0 1000 60" preserveAspectRatio="none" style="width:100%;height:100%;overflow:visible"><path d="M0,34 C250,20 600,44 1000,26" fill="none" stroke="${C.coral}" stroke-width="22" stroke-linecap="round"/></svg>`, sceneEl);
       Object.assign(svg.style, { left: a.x - 30 + "px", top: a.y + a.h * 0.38 + "px", width: (b.x + b.w - a.x + 60) + "px", height: "60px", zIndex: 3 });
       const p = $("path", svg);
       A(gsap.timeline()
