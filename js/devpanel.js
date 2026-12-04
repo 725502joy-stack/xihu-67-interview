@@ -10,6 +10,7 @@
   /* 跳場前把所有正在跑的東西清乾淨 */
   function jump(setup) {
     gsap.globalTimeline.getChildren(true, true, true).forEach(a => a.kill());
+    startWallpaper();
     clearScene();
     transEl.innerHTML = "";
     $$(".pt, .cf", fxEl).forEach(p => gsap.set(p, { autoAlpha: 0 }));

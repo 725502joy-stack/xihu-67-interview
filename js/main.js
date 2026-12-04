@@ -146,7 +146,7 @@ function scenePlay() {
   ambient(14);
   const ring = el("div", "play-ring", null, sceneEl);
   /* 三角形的視覺中心：比外框置中再往右一點點、但不到重心置中那麼右（不然會看起來偏右） */
-  const btn = el("div", "play-btn", `<svg viewBox="0 0 100 100"><path class="tri" d="M29,16 L83,50 L29,84Z" fill="${C.navy}" stroke="${C.navy}" stroke-width="6" stroke-linejoin="round"/></svg>`, sceneEl);
+  const btn = el("div", "play-btn", `<svg viewBox="0 0 100 100"><path class="tri" d="M29,16 L83,50 L29,84Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg>`, sceneEl);
   btn.addEventListener("mouseenter", () => { if (!ST.locked) { sfx("hover"); gsap.to($("svg", btn), { scale: 1.12, duration: 0.25, ease: "back.out(3)" }); } });
   btn.addEventListener("mouseleave", () => gsap.to($("svg", btn), { scale: 1, duration: 0.25 }));
   const cap = el("div", "abs center-x play-cap", esc("按下去，準備好了嗎？"), sceneEl);
@@ -185,7 +185,7 @@ function dvd() {
   const w = d.offsetWidth, h = d.offsetHeight;
   const cols = [C.yellow, C.coral, C.sky, C.white];
   let ci = 0;
-  const recolor = () => { sfx("tap", 0.6); gsap.set(d, { backgroundColor: cols[++ci % cols.length] }); };
+  const recolor = () => { sfx("tap", 0.6); gsap.set(d, { "--tint": cols[++ci % cols.length] }); };
   A(gsap.fromTo(d, { x: 0 }, { x: 1920 - w, duration: 5.3, ease: "none", repeat: -1, yoyo: true, onRepeat: recolor }));
   A(gsap.fromTo(d, { y: 0 }, { y: 1080 - h, duration: 3.7, ease: "none", repeat: -1, yoyo: true, onRepeat: recolor }));
 }
@@ -231,73 +231,53 @@ function loading() {
    ========================================================= */
 /* 每個人一種底色；名字、陰影、兩旁圖形、外號／介紹標籤都配不同顏色，不會跟底色撞色 */
 const MB_LOOKS = [
-  { bg: C.coral, name: C.navy, shadow: C.white, sides: [C.yellow, C.white], nick: C.white, tag: C.yellow },
-  { bg: C.sky, name: C.navy, shadow: C.white, sides: [C.yellow, C.coral], nick: C.white, tag: C.yellow },
-  { bg: C.yellow, name: C.navy, shadow: C.white, sides: [C.coral, C.sky], nick: C.white, tag: C.coral },
-  { bg: C.navy, name: C.cream, shadow: C.coral, sides: [C.yellow, C.coral], nick: C.white, tag: C.sky },
-  { bg: C.white, name: C.navy, shadow: C.coral, sides: [C.sky, C.yellow], nick: C.yellow, tag: C.coral }
-];
-
-/* 成員名字的五種進場：砸下來／從天上掉下來彈跳／轉著長出來／從旁邊滑進來／從地上長高 */
-const MB_IN = [
-  { dur: 0.55, st: 0.12, go: (ch) => slam(ch, { stagger: 0.12, duration: 0.55 }) },
-  { dur: 0.7, st: 0.09, go: (ch) => gsap.fromTo(ch, { autoAlpha: 0, y: -700 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: "bounce.out", stagger: { each: 0.09, onComplete: () => sfx("tap") } }) },
-  { dur: 0.6, st: 0.1, go: (ch) => gsap.fromTo(ch, { autoAlpha: 0, scale: 0, rotation: -360 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.6, ease: "back.out(2)", stagger: { each: 0.1, onStart: () => sfx("pop", 0.6) } }) },
-  { dur: 0.5, st: 0.08, go: (ch, i) => gsap.fromTo(ch, { autoAlpha: 0, x: i % 2 ? -500 : 500, skewX: i % 2 ? 40 : -40 }, { autoAlpha: 1, x: 0, skewX: 0, duration: 0.5, ease: "back.out(2.2)", stagger: { each: 0.08, onStart: () => sfx("swish", 0.5) } }) },
-  { dur: 0.65, st: 0.1, go: (ch) => gsap.fromTo(ch, { autoAlpha: 0, scaleY: 0, transformOrigin: "50% 100%" }, { autoAlpha: 1, scaleY: 1, duration: 0.65, ease: "elastic.out(1,0.4)", stagger: { each: 0.1, onStart: () => sfx("tap") } }) }
-];
-/* 名字落地後的五種小動作：跳一下／波浪／搖頭晃腦／果凍／轉一圈 */
-const MB_AFTER = [
-  (ch) => squashJump(ch, 1, 1.4),
-  (ch) => gsap.to(ch, { y: -50, duration: 0.25, ease: "power2.out", yoyo: true, repeat: 1, stagger: 0.07 }),
-  (ch) => gsap.fromTo(ch, { rotation: 0 }, { rotation: 12, duration: 1.2, ease: "wig", stagger: 0.05 }),
-  (ch) => gsap.timeline().to(ch, { scaleX: 1.3, scaleY: 0.75, duration: 0.12, stagger: 0.04 }).to(ch, { scaleX: 1, scaleY: 1, duration: 0.7, ease: "elastic.out(1,0.3)", stagger: 0.04 }),
-  (ch) => gsap.to(ch, { rotationY: 360, duration: 0.7, ease: "power2.inOut", stagger: 0.08 })
+  { bg: C.coral, name: "#fff", shadow: "0 18px 60px rgba(150,20,30,.35)", sides: [C.yellow, C.white], nick: C.white, tag: C.yellow },
+  { bg: C.sky, name: "#fff", shadow: "0 18px 60px rgba(0,60,140,.35)", sides: [C.yellow, C.coral], nick: C.white, tag: C.yellow },
+  { bg: C.yellow, name: "#1D1D1F", shadow: "0 14px 50px rgba(255,255,255,.7)", sides: [C.coral, C.sky], nick: C.white, tag: C.coral },
+  { bg: C.navy, name: "#fff", shadow: "0 18px 60px rgba(0,0,0,.45)", sides: [C.yellow, C.coral], nick: C.white, tag: C.sky },
+  { bg: C.white, name: "#1D1D1F", shadow: "0 14px 50px rgba(255,255,255,.8)", sides: [C.sky, C.yellow], nick: C.yellow, tag: C.coral }
 ];
 
 function sceneMembers() {
   ST.scene = "members";
   ST.locked = true;
-  const STEP = 3.6;   /* 每個人停留的秒數（調大＝跳慢一點） */
+  /* 每個人：從某一個角柔和滑進來 → 在中間停一下 → 往對角柔和滑走 → 換下一個（不震、不跳） */
+  const IN = 0.95, HOLD = 1.7, OUT = 0.8;
+  const STEP = IN + HOLD + OUT;
+  const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
   const tl = A(gsap.timeline());
+  let lastCorner = -1;
 
   MEMBERS.forEach((m, i) => {
     const look = MB_LOOKS[i % MB_LOOKS.length];
-    const block = el("div", "mb-block", null, sceneEl);
-    block.style.background = look.bg;
-    gsap.set(block, { x: i % 2 ? 2800 : -2800, skewX: -12 });
-    const sides = [makeShape(R(["star", "circle", "tri", "star4"]), 190, look.sides[0], sceneEl),
-      makeShape(R(["star", "ring", "pill", "half"]), 170, look.sides[1], sceneEl)];
-    gsap.set(sides[0], { x: 170, y: 335, autoAlpha: 0, scale: 0 });
-    gsap.set(sides[1], { x: 1570, y: 355, autoAlpha: 0, scale: 0 });
-    const wrap = el("div", "mb-wrap", `<div class="mb-name">${esc(m.name)}</div><div class="mb-meta"><span class="mb-nick">${esc(m.nick)}</span><span class="mb-bio">${mark67(m.bio)}</span></div>`, sceneEl);
+    /* 整張卡（色塊＋名字＋兩旁形狀）包在一起，一起移動 */
+    const card = el("div", "mb-card", null, sceneEl);
+    const block = el("div", "mb-block", null, card);
+    block.style.setProperty("--tint", look.bg);
+    gsap.set(block, { skewX: -12 });
+    const sides = [makeShape(R(["star", "circle", "tri", "star4"]), 190, look.sides[0], card),
+      makeShape(R(["star", "ring", "pill", "half"]), 170, look.sides[1], card)];
+    gsap.set(sides[0], { x: 170, y: 335 });
+    gsap.set(sides[1], { x: 1570, y: 355 });
+    const wrap = el("div", "mb-wrap", `<div class="mb-name">${esc(m.name)}</div><div class="mb-meta"><span class="mb-nick">${esc(m.nick)}</span><span class="mb-bio">${mark67(m.bio)}</span></div>`, card);
     const nameEl = $(".mb-name", wrap);
-    Object.assign(nameEl.style, { color: look.name, textShadow: `10px 10px 0 ${look.shadow}` });
-    $(".mb-nick", wrap).style.background = look.nick;
-    $(".mb-bio", wrap).style.background = look.tag;
-    animate67(wrap);
-    gsap.set(wrap, { autoAlpha: 0 });
-    const chars = split(nameEl);
-    const meta = $$(".mb-nick, .mb-bio", wrap);
-    gsap.set(meta, { autoAlpha: 0 });
-    const t0 = i * STEP;
+    Object.assign(nameEl.style, { color: look.name, textShadow: look.shadow });
+    $(".mb-nick", wrap).style.setProperty("--tint", look.nick);
+    $(".mb-bio", wrap).style.setProperty("--tint", look.tag);
 
-    /* 每個人的名字進場方式、落地後的小動作都不一樣 */
-    const E = MB_IN[i % MB_IN.length];
-    const landed = t0 + 0.25 + E.dur + (chars.length - 1) * E.st;
-    tl.to(block, { x: 0, duration: 0.45, ease: "power3.out" }, t0)
-      .call(() => sfx("whoosh", 0.6), [], t0)
-      .set(wrap, { autoAlpha: 1 }, t0 + 0.25)
-      .add(E.go(chars, i), t0 + 0.25)
-      .call(() => { shake(16); sfx(m.sound || "slam"); }, [], landed)
-      .add(popIn(meta, { stagger: 0.2, rotation: (k) => (k ? -4 : 3) }), landed + 0.15)
-      .call(() => sfx("boing", 0.6), [], landed + 0.25)
-      .add(MB_AFTER[i % MB_AFTER.length](chars), landed + 0.25)
-      .to(sides, { autoAlpha: 1, scale: 1, duration: 0.4, ease: "back.out(3)", stagger: 0.1 }, t0 + 0.6)
-      .to(sides, { y: "-=60", rotation: "+=30", duration: 0.5, ease: "power2.out", yoyo: true, repeat: 1 }, landed + 0.25)
-      .call(() => sfx("swish", 0.7), [], t0 + STEP - 0.4)
-      .to(wrap, { x: i % 2 ? 2300 : -2300, rotation: i % 2 ? 14 : -14, duration: 0.4, ease: "power3.in" }, t0 + STEP - 0.4)
-      .to(sides, { scale: 0, duration: 0.25 }, t0 + STEP - 0.4);
+    /* 隨機挑一個角（跟上一個人不同），滑出去就往對角走 */
+    let c;
+    do { c = Math.floor(R(0, 4)); } while (c === lastCorner);
+    lastCorner = c;
+    const [cx, cy] = CORNERS[c];
+    gsap.set(card, { x: cx * 2300, y: cy * 1350, autoAlpha: 0 });
+
+    const t0 = i * STEP;
+    tl.call(() => { setBg(look.bg, IN); sfx("whoosh", 0.4); }, [], t0)
+      .to(card, { x: 0, y: 0, autoAlpha: 1, duration: IN, ease: "power3.out" }, t0)
+      .call(() => sfx("swish", 0.4), [], t0 + IN + HOLD)
+      .to(card, { x: -cx * 2300, y: -cy * 1350, duration: OUT, ease: "power2.in" }, t0 + IN + HOLD)
+      .set(card, { autoAlpha: 0 }, t0 + STEP);
   });
 
   /* 全員排成一排「大合照」，一起跳一下，再被吸進中間爆開 */
@@ -314,7 +294,7 @@ function sceneMembers() {
       .call(() => { shake(14); sfx("thud"); }, [], "-=0.05")
       .to(rows, { x: 960, y: 540, scale: 0.15, rotation: () => R(-200, 200), duration: 0.45, ease: "power4.in", stagger: 0.035, onStart: () => sfx("zip") }, "+=0.45")
       .call(() => { burst(960, 540, 50, 1.3); flash(0.7); shake(30); sfx("boom", 0.8); ST.locked = false; go(sceneIntro, "D"); }));
-  }, [], MEMBERS.length * STEP + 0.1);
+  }, [], MEMBERS.length * STEP);
 }
 
 /* =========================================================
@@ -337,7 +317,7 @@ function sceneIntro() {
   const sr = rectOf($("span", sub));
   const sq = [];
   [[sr.x - 300, -6, C.sky], [sr.x + sr.w + 40, 6, C.yellow]].forEach(([x, r, col]) => {
-    const s = el("div", "abs", `<svg viewBox="0 0 300 80" width="260" height="70" style="overflow:visible"><path d="M8,40 C40,0 70,0 100,40 S160,80 190,40 S250,0 292,40" fill="none" stroke="${C.navy}" stroke-width="16" stroke-linecap="round"/><path d="M8,40 C40,0 70,0 100,40 S160,80 190,40 S250,0 292,40" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round"/></svg>`, sceneEl);
+    const s = el("div", "abs", `<svg viewBox="0 0 300 80" width="260" height="70" style="overflow:visible"><path d="M8,40 C40,0 70,0 100,40 S160,80 190,40 S250,0 292,40" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="18" stroke-linecap="round"/><path d="M8,40 C40,0 70,0 100,40 S160,80 190,40 S250,0 292,40" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round"/></svg>`, sceneEl);
     gsap.set(s, { x, y: sr.y + sr.h / 2 - 35, rotation: r });
     sq.push(...$$("path", s));
   });
@@ -432,7 +412,7 @@ function sceneSchool() {
     const small = s.small.split("\n").map(phraseHTML).join("<br>");
     const c = el("div", "stat-card", `<div class="big">${mark67(s.big)}</div><div class="small">${small}</div>${s.icon ? `<div class="stat-icon">${s.icon}</div>` : ""}`, sceneEl);
     c.style.left = 130 + i * 570 + "px";
-    c.style.background = cols[i];
+    c.style.setProperty("--tint", cols[i]);
     c.style.borderRadius = ["40px", "50% 50% 40px 40px / 30% 30% 40px 40px", "40px 160px 40px 160px"][i];
     gsap.set(c, { autoAlpha: 0 });
     return c;
@@ -467,11 +447,11 @@ function sceneKickoff() {
   setBg(C.navy);
   /* 背後旋轉的放射線 */
   const n = 24, wedge = 360 / n;
-  const rays = el("div", "abs ko-rays", `<svg viewBox="-100 -100 200 200" width="3000" height="3000">${Array.from({ length: n }, (_, i) => {
+  const rays = el("div", "abs ko-rays", `<svg viewBox="-100 -100 200 200" width="2300" height="2300">${Array.from({ length: n }, (_, i) => {
     const a1 = (i * wedge) * Math.PI / 180, a2 = ((i + 0.5) * wedge) * Math.PI / 180;
-    return `<path d="M0,0 L${(Math.cos(a1) * 150).toFixed(1)},${(Math.sin(a1) * 150).toFixed(1)} L${(Math.cos(a2) * 150).toFixed(1)},${(Math.sin(a2) * 150).toFixed(1)}Z" fill="${i % 4 < 2 ? C.coral : C.sky}"/>`;
+    return `<path d="M0,0 L${(Math.cos(a1) * 150).toFixed(1)},${(Math.sin(a1) * 150).toFixed(1)} L${(Math.cos(a2) * 150).toFixed(1)},${(Math.sin(a2) * 150).toFixed(1)}Z" fill="#fff" fill-opacity="${i % 2 ? 0.05 : 0.16}"/>`;
   }).join("")}</svg>`, sceneEl);
-  gsap.set(rays, { x: 960 - 1500, y: 540 - 1500, autoAlpha: 0, scale: 0.2 });
+  gsap.set(rays, { x: 960 - 1150, y: 540 - 1150, autoAlpha: 0, scale: 0.2 });
 
   const count = el("div", "abs ko-count", "", sceneEl);
   const rec = el("div", "abs ko-rec", "<i></i>REC", sceneEl);
@@ -499,7 +479,7 @@ function sceneKickoff() {
 
   /* 2. 放射線從中間轉開（不震、不閃） */
     .call(() => { sfx("boom", 0.6); burst(960, 540, 24, 1); })
-    .to(rays, { autoAlpha: 1, scale: 1, rotation: -90, duration: 0.7, ease: "expo.out" })
+    .to(rays, { autoAlpha: 0.45, scale: 1, rotation: -90, duration: 0.7, ease: "expo.out" })
     .call(() => { A(gsap.to(rays, { rotation: "+=360", duration: 18, ease: "none", repeat: -1 })); })
     .fromTo(rec, { autoAlpha: 0, x: -200 }, { autoAlpha: 1, x: 0, duration: 0.4, ease: "back.out(2)", onStart: () => sfx("swish", 0.6) }, "<")
     .call(() => { A(gsap.to($("i", rec), { autoAlpha: 0.15, duration: 0.5, repeat: -1, yoyo: true, ease: "steps(1)" })); }, [], "<")
@@ -556,7 +536,7 @@ function sceneMenu() {
     const c = el("div", "qcard" + (CARD_COLORS[ci] === C.navy ? " dark" : ""), `<div class="qn">Q${q.id}</div><div class="qs">${esc(q.short).replace(/\n/g, "<br>")}</div>`, grid);
     c.style.left = col * 340 + "px";
     c.style.top = row * 380 + "px";
-    c.style.background = CARD_COLORS[ci];
+    c.style.setProperty("--tint", CARD_COLORS[ci]);
     c.style.borderRadius = CARD_RADII[(i + row) % 5];
     c.dataset.color = CARD_COLORS[ci];
     c.dataset.id = q.id;
@@ -635,9 +615,8 @@ function openQuestion(id) {
   const c = centerOf(card);
   const g = rectOf(grid);
   const color = card.dataset.color;
-  const circle = el("div", "trans-shape", null, transEl);
-  Object.assign(circle.style, { width: "200px", height: "200px", borderRadius: "50%", background: color, border: `8px solid ${C.navy}` });
-  gsap.set(circle, { x: c.x - 100, y: c.y - 100, scale: 0 });
+  const L = makeLens(c.x, c.y, color);
+  L.el.classList.add("tinted");
   /* 開題的方式輪流換，不會十題都一樣：鏡頭衝進去／其他卡掉下去／其他卡翻走 */
   const others = cards.filter(x => x !== card);
   const v = ST.openI = ((ST.openI ?? -1) + 1) % 3;
@@ -653,9 +632,9 @@ function openQuestion(id) {
       .to(card, { y: "-=40", duration: 0.2, ease: "power2.out", yoyo: true, repeat: 1 }, "<0.15");
   }
   tl.to(".mn-title, .progress", { autoAlpha: 0, duration: 0.3 }, "<")
-    .to(circle, { scale: coverScale(c.x, c.y, 200), duration: 0.55, ease: "power3.in" }, v === 0 ? "<0.12" : "-=0.2")
+    .to(L, { r: L.far(), duration: 0.55, ease: "power3.in", onUpdate: L.draw }, v === 0 ? "<0.12" : "-=0.2")
     .call(() => { clearScene(); sceneQuestion(id, color); })
-    .to(circle, { autoAlpha: 0, duration: 0.35, onComplete: () => { circle.remove(); ST.locked = false; } });
+    .to(L.el, { autoAlpha: 0, duration: 0.45, onComplete: () => { L.el.remove(); ST.locked = false; } });
 }
 
 /* =========================================================
@@ -811,7 +790,7 @@ function intermission() {
   }
   const msg = "學長 電量剩 15%";
   const warn = el("div", "warn", `
-    <div class="warn-bar"><span class="dotbtn"></span><span class="dotbtn"></span><span>⚠️ 系統警告</span></div>
+    <div class="warn-bar"><span class="dotbtn"></span><span class="dotbtn"></span><span class="dotbtn"></span><span>⚠️ 系統警告</span></div>
     <div class="warn-main"><div class="layer l-coral">${msg}</div><div class="layer l-sky">${msg}</div><div class="layer l-main">${mark67(msg)}</div></div>
     <div class="warn-sub">學長去裝個水，馬上回來……</div>
     <div class="battery">${'<div class="cell"></div>'.repeat(5)}</div>`, sceneEl);
@@ -913,7 +892,9 @@ function unlockScene() {
     .call(() => shake(20))
     .call(() => {
       const s = sticker(UNLOCK.tag, 960, 680, { parent: sceneEl, stay: true, rot: -6 });
-      Object.assign(s.style, { fontSize: "66px", background: C.coral });
+      s.style.fontSize = "66px";
+      s.style.color = "#fff";
+      s.style.setProperty("--g-fill", "linear-gradient(155deg, rgba(255,150,140,.9), rgba(255,95,90,.62))");
       shake(16);
       wait(0.5, () => wiggle(s, -2, 2.2));
     }, [], "+=0.3")
@@ -1114,7 +1095,7 @@ function sceneNG() {
     const ng = ENDING.ng[i];
     const pol = el("div", "polaroid", `<div class="photo"><div class="face">${ng.emoji}</div></div><div class="take">NG #${i + 1}</div>`, sceneEl);
     const photo = $(".photo", pol);
-    photo.style.background = photoCols[i];
+    photo.style.setProperty("--tint", photoCols[i]);
     for (let k = 0; k < 5; k++) {
       const s = makeShape(R(["circle", "tri", "star", "squiggle", "half"]), R(80, 150, 1), R(PALETTE.filter(c => c !== photoCols[i])), photo);
       gsap.set(s, { x: R(-20, 440), y: R(-20, 380), rotation: R(-40, 40) });

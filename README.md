@@ -1,9 +1,8 @@
 # 高中生了沒？｜溪湖高中 阿呈學長訪談
 
-輔導課生涯訪談報告：一部可以互動的「訪談電影」網頁。
+輔導課生涯訪談報告：一部可以互動的「訪談電影」網頁，Apple Liquid Glass（液態玻璃）風格。
 
 - 線上看：https://725502joy-stack.github.io/xihu-67-interview/
-- 玻璃風格版：https://725502joy-stack.github.io/xihu-67-interview/glass/
 - 離線看：直接雙擊 `index.html` 就能播，不用網路
 
 ## 播放方式
@@ -24,6 +23,8 @@
 | D | 快速檢查用的控制面板（跳到任何一幕／任何一題、加速 2～8 倍、下一步）；手機會自動出現在右上角，網址加 `?dev` 也會出現 |
 
 滑鼠 3 秒不動會自動隱藏游標。
+
+電腦版的背景是用 WebGPU 即時畫的（流動漸層＋會折射的玻璃透鏡），Chrome／Edge 才看得到；其他瀏覽器、手機、低效能模式會自動換成比較省的 CSS 背景。
 
 ## 改文字
 
@@ -55,7 +56,8 @@ css/style.css         畫面樣式
 js/data.js            所有文字內容
 js/fx.js              特效、轉場、打字機
 js/main.js            每一幕的流程
-js/vendor/            GSAP 動畫函式庫
+js/shaderbg.js        電腦版的 WebGPU 背景
+js/vendor/            GSAP、Shaders 函式庫
 fonts/                粉圓字型（只留有用到的字）
 assets/sfx/           音效（WAV）
 sfx/                  音效的原始設定檔
@@ -71,4 +73,5 @@ tools/subset_font.py  重新產生字型的小工具
 ## 使用的素材
 
 - 動畫：[GSAP](https://gsap.com/)（含 SplitText、MorphSVG、DrawSVG 等外掛，皆免費）
+- 背景：[Shaders](https://shaders.com/)（MIT License）
 - 字型：[jf open 粉圓](https://github.com/justfont/open-huninn-font)（SIL Open Font License 1.1）

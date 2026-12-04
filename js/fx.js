@@ -1,5 +1,5 @@
 /* =========================================================
-   fx.js ｜ 共用動畫函式庫
+   fx.js ｜ 共用動畫函式庫（Liquid Glass 版）
    只動 transform / opacity；粒子用物件池
    ========================================================= */
 gsap.registerPlugin(
@@ -13,9 +13,10 @@ CustomWiggle.create("shakeY", { wiggles: 7, type: "easeOut" });
 CustomWiggle.create("wig", { wiggles: 4, type: "uniform" });
 CustomWiggle.create("tremble", { wiggles: 30, type: "uniform" });
 
+/* 顏色：用 Apple 系統色。cream＝白天桌布、navy＝夜晚桌布（也當深色線條用） */
 const C = {
-  cream: "#FFF6E5", navy: "#2E3A4F", coral: "#FF7F66",
-  sky: "#7CC8F2", yellow: "#FFD95A", white: "#FFFFFF", red: "#E8463A"
+  cream: "#EEF1FA", navy: "#1C1C2E", coral: "#FF6961",
+  sky: "#64D2FF", yellow: "#FFD60A", white: "#FFFFFF", red: "#FF3B30"
 };
 const PALETTE = [C.coral, C.sky, C.yellow, C.white];
 
@@ -36,9 +37,14 @@ const FX = {
 };
 
 /* 低效能模式：手機自動打開；電腦一律全特效，真的卡了才自動降（網址加 ?hq 強制全特效、加 ?low 強制低效能，L 鍵切換） */
+/* 玻璃邊緣的折射只有電腦版 Chrome／Edge 做得出來 */
+const REFRACT_OK = /Chrome\//.test(navigator.userAgent) && !/Mobile|Android/.test(navigator.userAgent);
 function setLow(on) {
   FX.low = on;
   document.body.classList.toggle("lowfx", on);
+  document.body.classList.toggle("refract", !on && REFRACT_OK);
+  if (on && typeof ShaderBG !== "undefined") ShaderBG.off();   /* 卡了就換回 CSS 桌布 */
+  startWallpaper();
 }
 (function () {
   const q = location.search;
@@ -328,7 +334,47 @@ function letterbox(on) {
   gsap.to("#letterbox .lb-top", { yPercent: on ? 100 : 0, duration: 0.7, ease: "power3.inOut" });
   gsap.to("#letterbox .lb-bot", { yPercent: on ? -100 : 0, duration: 0.7, ease: "power3.inOut" });
 }
-function setBg(color) { FX.bg = color; gsap.set("#bg", { backgroundColor: color }); }
+/* 桌布：每一種底色對應一組光的顏色，換幕時慢慢流過去 */
+const MOODS = {
+  [C.cream]:  { base: "#DCE4FF", c: ["#6F9BFF", "#FF9CC6", "#A98BFF", "#6FDCC8"] },
+  [C.navy]:   { base: "#090C22", c: ["#4A2FA8", "#0F5BA8", "#B0357A", "#138E9C"] },
+  [C.coral]:  { base: "#FF8E7E", c: ["#FF5C7C", "#FFB46A", "#FF8FB6", "#FF6A4A"] },
+  [C.sky]:    { base: "#62B6FF", c: ["#3C7DFF", "#5EE6FF", "#8D8BFF", "#46D3E6"] },
+  [C.yellow]: { base: "#FFD872", c: ["#FFB040", "#FFE880", "#FF9A6A", "#FFF1A6"] },
+  [C.white]:  { base: "#F3F5FB", c: ["#CFE0FF", "#E6D6FF", "#CFF3E8", "#FFDDEA"] }
+};
+function setBg(color, dur = 0.9) {
+  FX.bg = color;
+  const m = MOODS[color] || MOODS[C.cream];
+  gsap.to("#bg", { "--base": m.base, "--c1": m.c[0], "--c2": m.c[1], "--c3": m.c[2], "--c4": m.c[3], duration: dur, ease: "sine.inOut", overwrite: true });
+  if (typeof ShaderBG !== "undefined") ShaderBG.mood(m, dur);
+}
+/* 桌布上的四團光一直慢慢飄（換場時不會被停掉） */
+function startWallpaper() {
+  if (typeof ShaderBG !== "undefined") ShaderBG.drift();
+  $$("#bg .blob").forEach((b, i) => {
+    gsap.killTweensOf(b);
+    if (FX.low) return;   /* 手機不跑光球（CSS 也會把它們藏起來） */
+    gsap.to(b, { x: () => R(-360, 360), y: () => R(-240, 240), scale: () => R(0.85, 1.25), duration: () => R(10, 15), ease: "sine.inOut", repeat: -1, yoyo: true, repeatRefresh: true, delay: -i * 2.5 });
+  });
+}
+startWallpaper();
+
+/* 玻璃鏡片：一個蓋滿全畫面的毛玻璃，用圓形裁切控制大小（轉場、開題目用） */
+function makeLens(x, y, tint) {
+  const g = el("div", "trans-full tr-glass tr-lens", null, transEl);
+  if (tint) g.style.setProperty("--tint", tint);
+  const L = { el: g, r: 0, x, y };
+  L.far = (px = L.x, py = L.y) => Math.hypot(Math.max(px, 1920 - px), Math.max(py, 1080 - py)) + 60;
+  L.draw = () => {
+    g.style.clipPath = `circle(${L.r}px at ${L.x}px ${L.y}px)`;
+    g.style.setProperty("--lx", L.x + "px");
+    g.style.setProperty("--ly", L.y + "px");
+    g.style.setProperty("--lr", L.r + "px");
+  };
+  L.draw();
+  return L;
+}
 
 /* ---------- 形狀 ---------- */
 function starPath(cx = 50, cy = 50, r1 = 48, r2 = 21, n = 5) {
@@ -351,24 +397,27 @@ const PATHS = {
 };
 const SHAPE_TYPES = ["circle", "tri", "star", "star4", "half", "squiggle", "zigzag", "pill", "ring", "dots"];
 
+let shapeId = 0;
+const GLASS_SHAPE = { circle: "sh-orb", pill: "sh-pill", ring: "sh-ring", half: "sh-half", tri: "sh-drop", dots: "sh-dots" };
 function makeShape(type, size, color, parent = decoEl) {
   let e;
-  if (type === "pill") {
-    e = el("div", "sh sh-box", null, parent);
-    Object.assign(e.style, { width: size + "px", height: size * 0.42 + "px", borderRadius: size + "px", background: color });
-  } else if (type === "ring") {
-    e = el("div", "sh", null, parent);
-    Object.assign(e.style, { width: size + "px", height: size + "px", borderRadius: "50%", border: Math.max(10, size * 0.14) + "px solid " + color, boxShadow: "8px 8px 0 " + C.navy });
-  } else if (type === "dots") {
-    e = el("div", "sh sh-dots", null, parent);
-    Object.assign(e.style, { width: size + "px", height: size * 0.7 + "px" });
+  const cls = GLASS_SHAPE[type];
+  if (cls) {
+    e = el("div", "sh " + cls, null, parent);
+    const h = type === "pill" ? size * 0.42 : type === "half" ? size * 0.5 : type === "dots" ? size * 0.7 : size;
+    Object.assign(e.style, { width: size + "px", height: h + "px" });
+    if (type === "ring") e.style.borderWidth = Math.max(10, size * 0.14) + "px";
+    e.style.setProperty("--tint", color);
   } else {
+    /* 星星、波浪線：SVG，填滿白→顏色的漸層，再描一圈白色亮邊 */
+    const id = "lgs" + (++shapeId);
     const line = type === "squiggle" || type === "zigzag";
-    e = el("div", "sh", null, parent);
+    e = el("div", "sh sh-star", null, parent);
     Object.assign(e.style, { width: size + "px", height: size + "px" });
+    const grad = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".78"/><stop offset="1" stop-color="${color}" stop-opacity=".52"/></linearGradient></defs>`;
     e.innerHTML = line
-      ? `<svg viewBox="0 0 100 100"><path d="${PATHS[type]}" fill="none" stroke="${C.navy}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" transform="translate(4 4)" opacity="1"/><path class="main" d="${PATHS[type]}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-      : `<svg viewBox="0 0 100 100"><path d="${PATHS[type]}" fill="${C.navy}" transform="translate(7 7)"/><path class="main" d="${PATHS[type]}" fill="${color}" stroke="${C.navy}" stroke-width="4" stroke-linejoin="round"/></svg>`;
+      ? `<svg viewBox="0 0 100 100">${grad}<path class="main" d="${PATHS[type]}" fill="none" stroke="url(#${id})" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="${PATHS[type]}" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(-2 -3)"/></svg>`
+      : `<svg viewBox="0 0 100 100">${grad}<path class="main" d="${PATHS[type]}" fill="url(#${id})" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
   }
   e.dataset.type = type;
   return e;
@@ -419,7 +468,7 @@ function burst(x, y, n = 30, power = 1) {
   for (let k = 0; k < n; k++) {
     const p = POOL.pts[POOL.i++ % POOL.pts.length];
     gsap.killTweensOf(p);
-    gsap.set(p, { x: x - 17, y: y - 17, autoAlpha: 1, rotation: R(0, 360), scale: R(0.7, 1.8), backgroundColor: R([C.coral, C.sky, C.yellow, C.navy]) });
+    gsap.set(p, { x: x - 17, y: y - 17, autoAlpha: 1, rotation: R(0, 360), scale: R(0.7, 1.8), backgroundColor: R([C.coral, C.sky, C.yellow, "#B49CFF", "#FFFFFF"]) });
     gsap.to(p, {
       physics2D: { velocity: R(700, 1500) * power, angle: R(0, 360), gravity: 1600 },
       rotation: "+=" + R(-540, 540),
@@ -481,7 +530,7 @@ const SEG_FX = {
   },
   sparkle(seg) {
     sfx("sparkle", 0.8);
-    spray(seg, `<span style="color:${C.yellow};-webkit-text-stroke:3px ${C.navy}">★</span>`, 6, { size: 70, fromTop: true });
+    spray(seg, `<span style="color:${C.yellow};-webkit-text-stroke:3px rgba(255,255,255,.92);paint-order:stroke fill;text-shadow:0 8px 18px rgba(18,20,64,.25)">★</span>`, 6, { size: 70, fromTop: true });
   },
   redShake(seg, chars) {
     sfx("fail");
@@ -517,7 +566,7 @@ const SEG_FX = {
   },
   smoke(seg) {
     sfx("hiss");
-    spray(seg, `<div style="width:70px;height:70px;border-radius:50%;background:#8B8F99;border:4px solid ${C.navy}"></div>`, 7, { size: 10, fromTop: true, dur: 1.8, stagger: 0.1 });
+    spray(seg, `<div style="width:70px;height:70px;border-radius:50%;background:#8B8F99;border:2px solid rgba(255,255,255,.85);box-shadow:inset 0 6px 10px rgba(255,255,255,.4)"></div>`, 7, { size: 10, fromTop: true, dur: 1.8, stagger: 0.1 });
   },
   sticker(seg, chars, arg) {
     const r = rectOf(seg);
@@ -550,7 +599,7 @@ const SEG_FX = {
   },
   notes(seg) {
     sfx("notes");
-    spray(seg, `<span style="color:${C.coral};-webkit-text-stroke:3px ${C.navy}">♪</span>`, 5, { size: 90, fromTop: true, stagger: 0.12 });
+    spray(seg, `<span style="color:${C.coral};-webkit-text-stroke:3px rgba(255,255,255,.92);paint-order:stroke fill;text-shadow:0 8px 18px rgba(18,20,64,.25)">♪</span>`, 5, { size: 90, fromTop: true, stagger: 0.12 });
   },
   steam(seg) {
     sfx("hiss");
@@ -567,7 +616,7 @@ const SEG_FX = {
   zzzCross(seg) {
     sfx("snore");
     const r = rectOf(seg);
-    const z = el("div", "abs", `<span style="font-size:90px;color:${C.sky};-webkit-text-stroke:3px ${C.navy}">Zzz</span><svg viewBox="0 0 100 100" style="position:absolute;inset:-10px;width:200px;height:120px;overflow:visible"><path class="x1" d="M5,5 L95,95" stroke="${C.red}" stroke-width="12" stroke-linecap="round"/><path class="x2" d="M95,5 L5,95" stroke="${C.red}" stroke-width="12" stroke-linecap="round"/></svg>`, fxEl);
+    const z = el("div", "abs", `<span style="font-size:90px;color:${C.sky};-webkit-text-stroke:3px rgba(255,255,255,.92);paint-order:stroke fill;text-shadow:0 8px 18px rgba(18,20,64,.25)">Zzz</span><svg viewBox="0 0 100 100" style="position:absolute;inset:-10px;width:200px;height:120px;overflow:visible"><path class="x1" d="M5,5 L95,95" stroke="${C.red}" stroke-width="12" stroke-linecap="round"/><path class="x2" d="M95,5 L5,95" stroke="${C.red}" stroke-width="12" stroke-linecap="round"/></svg>`, fxEl);
     gsap.set(z, { x: r.x + r.w + 30, y: r.y - 120 });
     gsap.timeline({ onComplete: () => z.remove() })
       .from(z, { scale: 0, duration: 0.4, ease: "back.out(3)" })
@@ -791,26 +840,24 @@ function coverScale(x, y, size) {
 }
 
 const TRANS = {
-  /* A 大圓擴散 */
+  /* A 玻璃鏡片：從按的地方長出一片毛玻璃蓋住畫面（舊畫面糊掉），再從右上角縮回去（新畫面從模糊變清楚） */
   A(mid, from = { x: 960, y: 540 }) {
-    const size = 200;
-    const c = el("div", "trans-shape", null, transEl);
-    Object.assign(c.style, { width: size + "px", height: size + "px", borderRadius: "50%", background: C.coral, border: `8px solid ${C.navy}` });
+    const L = makeLens(from.x, from.y);
     const tl = gsap.timeline();
-    gsap.set(c, { x: from.x - size / 2, y: from.y - size / 2, scale: 0 });
-    tl.to(c, { scale: coverScale(from.x, from.y, size), duration: 0.6, ease: "power3.in" })
+    tl.to(L, { r: L.far(), duration: 0.6, ease: "power3.in", onUpdate: L.draw })
       .call(mid)
-      .set(c, { x: 1600 - size / 2, y: 300 - size / 2, scale: coverScale(1600, 300, size) })
-      .to(c, { scale: 0, duration: 0.6, ease: "power3.out", onComplete: () => c.remove() });
+      .call(() => { L.x = 1600; L.y = 300; L.r = L.far(); L.draw(); })
+      .to(L, { r: 0, duration: 0.65, ease: "power3.out", onUpdate: L.draw, onComplete: () => L.el.remove() });
     return tl;
   },
-  /* B 條紋切割 */
+  /* B 玻璃板：一片片斜斜的彩色玻璃從左邊滑過去 */
   B(mid) {
     const bars = [];
-    const cols = [C.coral, C.sky, C.yellow, C.navy, C.coral, C.sky];
+    const tints = [C.coral, C.sky, C.yellow, "#B49CFF", C.coral, C.sky];
     for (let i = 0; i < 6; i++) {
-      const b = el("div", "trans-shape", null, transEl);
-      Object.assign(b.style, { width: "460px", height: "1500px", background: cols[i], borderLeft: `8px solid ${C.navy}` });
+      const b = el("div", "trans-shape tr-glass tinted", null, transEl);
+      Object.assign(b.style, { width: "460px", height: "1500px", borderRadius: "60px" });
+      b.style.setProperty("--tint", tints[i]);
       gsap.set(b, { x: -700, y: -210, skewX: -18 });
       bars.push(b);
     }
@@ -820,49 +867,40 @@ const TRANS = {
       .to(bars, { x: 2400, duration: 0.5, ease: "power3.in", stagger: 0.05, onComplete: () => bars.forEach(b => b.remove()) }, "+=0.05");
     return tl;
   },
-  /* C 鋸齒咬合 */
+  /* C 上下兩片毛玻璃合起來再打開 */
   C(mid) {
-    const zz = (top) => {
-      const pts = [];
-      for (let i = 0; i <= 24; i++) pts.push(`${(i / 24) * 100}% ${top ? (i % 2 ? 100 : 86) : (i % 2 ? 0 : 14)}%`);
-      return top ? `polygon(0 0, 100% 0, ${pts.reverse().join(",")})` : `polygon(${pts.join(",")}, 100% 100%, 0 100%)`;
-    };
-    const top = el("div", "trans-shape", null, transEl);
-    const bot = el("div", "trans-shape", null, transEl);
-    Object.assign(top.style, { width: "1920px", height: "640px", background: C.yellow, clipPath: zz(true) });
-    Object.assign(bot.style, { width: "1920px", height: "640px", background: C.sky, clipPath: zz(false) });
-    gsap.set(top, { y: -660 });
-    gsap.set(bot, { y: 1100 });
+    const top = el("div", "trans-shape tr-glass", null, transEl);
+    const bot = el("div", "trans-shape tr-glass", null, transEl);
+    Object.assign(top.style, { width: "1920px", height: "600px", borderRadius: "0 0 80px 80px" });
+    Object.assign(bot.style, { width: "1920px", height: "600px", borderRadius: "80px 80px 0 0" });
+    gsap.set(top, { y: -640 });
+    gsap.set(bot, { y: 1120 });
     const tl = gsap.timeline();
     tl.to(top, { y: -60, duration: 0.45, ease: "power3.in" })
-      .to(bot, { y: 500, duration: 0.45, ease: "power3.in" }, "<")
-      .call(() => shake(26))
+      .to(bot, { y: 540, duration: 0.45, ease: "power3.in" }, "<")
+      .to([top, bot], { scaleY: 1.04, duration: 0.08, yoyo: true, repeat: 1, ease: "power1.out" })
       .call(mid)
-      .to(top, { y: -680, duration: 0.55, ease: "power3.inOut", delay: 0.12 })
-      .to(bot, { y: 1120, duration: 0.55, ease: "power3.inOut", onComplete: () => { top.remove(); bot.remove(); } }, "<");
+      .to(top, { y: -680, duration: 0.55, ease: "power3.inOut", delay: 0.08 })
+      .to(bot, { y: 1140, duration: 0.55, ease: "power3.inOut", onComplete: () => { top.remove(); bot.remove(); } }, "<");
     return tl;
   },
-  /* D 形狀風暴 */
+  /* D 玻璃泡泡風暴：泡泡從四面八方飛進來，畫面變毛玻璃，再全部往外噴開 */
   D(mid) {
-    const n = FX.low ? 14 : 28;
+    const n = FX.low ? 12 : 24;
     const shapes = [];
-    const cover = el("div", "trans-full", null, transEl);
-    cover.style.background = C.coral;
+    const cover = el("div", "trans-full tr-glass", null, transEl);
     gsap.set(cover, { autoAlpha: 0 });
     for (let i = 0; i < n; i++) {
-      const s = makeShape(R(["circle", "tri", "star", "star4", "half", "pill", "ring"]), R(220, 440, 1), R(PALETTE.concat(C.navy)), transEl);
+      const s = makeShape(R(["circle", "circle", "pill", "ring", "star", "half"]), R(200, 420, 1), R([C.coral, C.sky, C.yellow, "#B49CFF", C.white]), transEl);
       const ang = R(0, Math.PI * 2);
       gsap.set(s, { x: 960 + Math.cos(ang) * 1700 - 160, y: 540 + Math.sin(ang) * 1300 - 160, rotation: R(-180, 180) });
       shapes.push(s);
     }
-    const morphers = shapes.filter(s => s.dataset.type === "circle").slice(0, 4).map(s => s.querySelector(".main"));
     const tl = gsap.timeline();
     tl.to(shapes, { x: () => R(-120, 1720), y: () => R(-120, 900), rotation: () => R(-60, 60), duration: 0.7, ease: "back.out(1.4)", stagger: 0.012 })
-      .to(morphers, { morphSVG: PATHS.star, duration: 0.4, ease: "power2.inOut" }, "-=0.35")
-      .to(cover, { autoAlpha: 1, duration: 0.18 }, "-=0.2")
-      .call(() => shake(30))
+      .to(cover, { autoAlpha: 1, duration: 0.25 }, "-=0.25")
       .call(mid)
-      .to(cover, { autoAlpha: 0, duration: 0.3 }, "+=0.05")
+      .to(cover, { autoAlpha: 0, duration: 0.4 }, "+=0.05")
       .to(shapes, {
         x: (i, t) => (gsap.getProperty(t, "x") - 860) * 2.6 + 860,
         y: (i, t) => (gsap.getProperty(t, "y") - 440) * 2.6 + 440,

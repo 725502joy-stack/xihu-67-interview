@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SOURCES = ["index.html", "js/data.js", "js/main.js", "js/fx.js"]
+SOURCES = ["index.html", "js/data.js", "js/main.js", "js/fx.js", "js/answers.js", "js/devpanel.js"]
 
 
 def main():
