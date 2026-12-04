@@ -35,6 +35,18 @@ const FX = {
   anims: [] // 這一幕的動畫，換場時全部 kill
 };
 
+/* 低效能模式：手機或比較弱的電腦自動打開（網址加 ?hq 強制全特效、加 ?low 強制低效能，L 鍵切換） */
+function setLow(on) {
+  FX.low = on;
+  document.body.classList.toggle("lowfx", on);
+}
+(function () {
+  const q = location.search;
+  const weak = matchMedia("(pointer: coarse)").matches ||
+    (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  setLow(/[?&]low\b/.test(q) || (weak && !/[?&]hq\b/.test(q)));
+})();
+
 /* 追蹤動畫，換場時清掉 */
 function A(anim) { FX.anims.push(anim); return anim; }
 function wait(sec, fn) { return A(gsap.delayedCall(sec, fn)); }
@@ -195,9 +207,31 @@ const SOUNDS = {
 };
 const SFX = {
   on: true, master: 0.8, ready: false, pool: {}, last: {},
+  ctx: null, out: null, buf: {}, live: new Set(),
   /* 常常連續響的小音效（打字、點擊……）每個檔案準備 2 份才不會互相切斷，其他 1 份就夠 */
   busy: ["click", "pop", "tap", "type", "blip", "hover", "swish", "thud", "boing", "slam", "whoosh", "zip", "tick", "tickHi", "stamp", "flip"],
+  /* 放在網路上時用 Web Audio（手機上順很多）；直接雙擊 html 開的時候 fetch 不能用，改用 <audio> */
+  init() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || location.protocol === "file:") return;
+    try { this.ctx = new AC(); } catch (e) { return; }
+    this.out = this.ctx.createGain();
+    this.out.connect(this.ctx.destination);
+    const files = new Set();
+    for (const k in SOUNDS) SOUNDS[k].files.forEach(f => files.add(f));
+    files.forEach(f => {
+      fetch("assets/sfx/" + f + ".wav")
+        .then(r => r.arrayBuffer())
+        .then(d => new Promise((ok, no) => this.ctx.decodeAudioData(d, ok, no)))
+        .then(b => { this.buf[f] = b; })
+        .catch(() => {});
+    });
+    const wake = () => { if (this.ctx.state !== "running") this.ctx.resume().catch(() => {}); };
+    addEventListener("pointerdown", wake, true);
+    addEventListener("keydown", wake, true);
+  },
   prime() {
+    if (this.ctx) { if (this.ctx.state !== "running") this.ctx.resume().catch(() => {}); return; }
     if (this.ready) return;
     this.ready = true;
     for (const k in SOUNDS) {
@@ -215,22 +249,43 @@ const SFX = {
     const now = performance.now();
     if (now - (this.last[name] || 0) < 35) return;   /* 跳過打字時不會一次爆一堆聲音 */
     this.last[name] = now;
+    const v = Math.min(1, SOUNDS[name].vol * this.master * vol);
+    if (this.ctx) {
+      const files = SOUNDS[name].files;
+      const b = this.buf[files[Math.floor(Math.random() * files.length)]];
+      if (!b) return;
+      const src = this.ctx.createBufferSource();
+      const g = this.ctx.createGain();
+      src.buffer = b;
+      g.gain.value = v;
+      src.connect(g);
+      g.connect(this.out);
+      this.live.add(src);
+      src.onended = () => this.live.delete(src);
+      src.start();
+      return;
+    }
     const list = this.pool[name];
     const a = list.find(x => x.paused || x.ended) || list[0];
     if (SOUNDS[name].files.length > 1) { /* 有變體就隨機挑，聽起來比較自然 */
       const free = list.filter(x => x.paused || x.ended);
-      if (free.length) { const r = free[Math.floor(Math.random() * free.length)]; return this._go(r, name, vol); }
+      if (free.length) { const r = free[Math.floor(Math.random() * free.length)]; return this._go(r, v); }
     }
-    this._go(a, name, vol);
+    this._go(a, v);
   },
-  _go(a, name, vol) {
-    a.volume = Math.min(1, SOUNDS[name].vol * this.master * vol);
+  _go(a, v) {
+    a.volume = v;
     try { a.currentTime = 0; } catch (e) {}
     const p = a.play();
     if (p) p.catch(() => {});
   },
-  muteAll() { for (const k in this.pool) this.pool[k].forEach(a => a.pause()); }
+  muteAll() {
+    this.live.forEach(s => { try { s.stop(); } catch (e) {} });
+    this.live.clear();
+    for (const k in this.pool) this.pool[k].forEach(a => a.pause());
+  }
 };
+SFX.init();
 function sfx(name, vol) { SFX.play(name, vol); }
 function flash(op = 1) {
   gsap.fromTo("#flash", { opacity: op }, { opacity: 0, duration: 0.55, ease: "power2.out" });

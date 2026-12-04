@@ -25,6 +25,24 @@ function fit() {
 addEventListener("resize", fit);
 fit();
 
+/* 播放時一直量 FPS：連續 3 秒低於 40 就自動切到低效能模式（切到別的分頁時不算） */
+(function watchFps() {
+  if (/[?&]hq\b/.test(location.search)) return;
+  let frames = 0, t0 = 0, slow = 0, prev = 0;
+  gsap.ticker.add((time) => {
+    if (FX.low || document.hidden) { t0 = 0; return; }
+    if (prev && time - prev > 0.25) t0 = 0;   /* 卡很久那一下通常是分頁被藏起來，不算 */
+    prev = time;
+    if (!t0) { t0 = time; frames = 0; return; }
+    frames++;
+    if (time - t0 < 1) return;
+    const fps = frames / (time - t0);
+    t0 = time; frames = 0;
+    slow = fps < 40 ? slow + 1 : 0;
+    if (slow >= 3) setLow(true);
+  });
+})();
+
 /* ---------- 換場 ---------- */
 function clearScene() {
   FX.anims.forEach(a => a.kill());
@@ -1069,7 +1087,7 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (k === "m" || k === "M") { SFX.on = !SFX.on; if (!SFX.on) SFX.muteAll(); toast(SFX.on ? "音效：開" : "音效：關（靜音）"); return; }
-  if (k === "l" || k === "L") { FX.low = !FX.low; toast(FX.low ? "低效能模式：開" : "低效能模式：關"); return; }
+  if (k === "l" || k === "L") { setLow(!FX.low); toast(FX.low ? "低效能模式：開" : "低效能模式：關"); return; }
   if (k === "r" || k === "R") {
     if (!rTimer) { rTimer = setTimeout(() => location.reload(), 2000); toast("繼續按住 R 會從頭重播"); }
     return;

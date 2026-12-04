@@ -572,3 +572,6 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 
 /* 每一題的主題小圖示（左下角，回答時縮到右上角） */
 .q-icon { left: 110px; top: 720px; font-size: 200px; line-height: 1; z-index: 2; filter: drop-shadow(10px 10px 0 rgba(46,58,79,.25)); }
+
+/* 低效能模式（手機會自動打開）：拿掉最吃 GPU 的濾鏡陰影 */
+.lowfx .stat-icon, .lowfx .q-icon { filter: none; }
