@@ -43,6 +43,7 @@ function setLow(on) {
   FX.low = on;
   document.body.classList.toggle("lowfx", on);
   document.body.classList.toggle("refract", !on && REFRACT_OK);
+  startWallpaper();
 }
 (function () {
   const q = location.search;
@@ -350,6 +351,7 @@ function setBg(color, dur = 0.9) {
 function startWallpaper() {
   $$("#bg .blob").forEach((b, i) => {
     gsap.killTweensOf(b);
+    if (FX.low) return;   /* 手機不跑光球（CSS 也會把它們藏起來） */
     gsap.to(b, { x: () => R(-360, 360), y: () => R(-240, 240), scale: () => R(0.85, 1.25), duration: () => R(10, 15), ease: "sine.inOut", repeat: -1, yoyo: true, repeatRefresh: true, delay: -i * 2.5 });
   });
 }

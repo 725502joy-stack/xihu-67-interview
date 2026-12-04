@@ -83,6 +83,19 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 #bg .b2 { right: -420px; top: -360px; background: radial-gradient(closest-side, var(--c2), transparent); }
 #bg .b3 { left: -200px; bottom: -640px; background: radial-gradient(closest-side, var(--c3), transparent); }
 #bg .b4 { right: -300px; bottom: -560px; background: radial-gradient(closest-side, var(--c4), transparent); }
+/* 手機（低特效）：四顆會動的大光球很吃記憶體（iPhone 會直接當掉），
+   改成直接畫在桌布上的靜態漸層；顏色一樣跟著每一幕換 */
+.lowfx #bg .blob { display: none; }
+.lowfx #bg {
+  background:
+    radial-gradient(40% 62% at 14% 8%, var(--c1), transparent 72%),
+    radial-gradient(40% 62% at 90% 16%, var(--c2), transparent 72%),
+    radial-gradient(38% 60% at 24% 96%, var(--c3), transparent 72%),
+    radial-gradient(40% 62% at 86% 94%, var(--c4), transparent 72%),
+    var(--base);
+}
+/* 低特效模式一律不做毛玻璃模糊 */
+.lowfx * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 /* 一層很淡的光澤，讓桌布看起來像在玻璃後面 */
 #bg::after {
   content: ""; position: absolute; inset: 0;
@@ -320,7 +333,7 @@ body.nocursor, body.nocursor * { cursor: none !important; }
   border-right: 3px solid rgba(255,255,255,.8);
   box-shadow: inset 14px 0 30px rgba(255,255,255,.3), inset -14px 0 30px rgba(255,255,255,.2), 0 0 80px rgba(18,20,64,.25);
 }
-.lowfx .mb-block { background: linear-gradient(160deg, color-mix(in srgb, var(--tint) 80%, #fff), color-mix(in srgb, var(--tint) 65%, #fff)); }
+.lowfx .mb-block { background: linear-gradient(100deg, rgba(255,255,255,.3), rgba(255,255,255,0) 30%), linear-gradient(160deg, color-mix(in srgb, var(--tint) 94%, #fff), color-mix(in srgb, var(--tint) 84%, #fff)); }
 .mb-wrap { position: absolute; left: 0; right: 0; top: 300px; text-align: center; }
 .mb-name { font-size: 230px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }   /* 顏色和陰影在 main.js 的 MB_LOOKS */
 .mb-meta { margin-top: 46px; display: flex; justify-content: center; align-items: center; gap: 40px; }
@@ -850,7 +863,7 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 .dev-s { grid-template-columns: repeat(3, 1fr); }
 
 /* ---------- 大轉場：開始採訪囉 67！ ---------- */
-.ko-rays { left: 0; top: 0; width: 3000px; height: 3000px; opacity: .4; }
+.ko-rays { left: 0; top: 0; width: 2300px; height: 2300px; }
 .ko-rays svg { display: block; }
 .ko-count { left: 0; right: 0; top: 300px; text-align: center; font-size: 420px; line-height: 1; font-weight: 800; }
 .ko-rec {

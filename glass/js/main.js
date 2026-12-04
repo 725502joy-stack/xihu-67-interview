@@ -472,11 +472,11 @@ function sceneKickoff() {
   setBg(C.navy);
   /* 背後旋轉的放射線 */
   const n = 24, wedge = 360 / n;
-  const rays = el("div", "abs ko-rays", `<svg viewBox="-100 -100 200 200" width="3000" height="3000">${Array.from({ length: n }, (_, i) => {
+  const rays = el("div", "abs ko-rays", `<svg viewBox="-100 -100 200 200" width="2300" height="2300">${Array.from({ length: n }, (_, i) => {
     const a1 = (i * wedge) * Math.PI / 180, a2 = ((i + 0.5) * wedge) * Math.PI / 180;
     return `<path d="M0,0 L${(Math.cos(a1) * 150).toFixed(1)},${(Math.sin(a1) * 150).toFixed(1)} L${(Math.cos(a2) * 150).toFixed(1)},${(Math.sin(a2) * 150).toFixed(1)}Z" fill="#fff" fill-opacity="${i % 2 ? 0.05 : 0.16}"/>`;
   }).join("")}</svg>`, sceneEl);
-  gsap.set(rays, { x: 960 - 1500, y: 540 - 1500, autoAlpha: 0, scale: 0.2 });
+  gsap.set(rays, { x: 960 - 1150, y: 540 - 1150, autoAlpha: 0, scale: 0.2 });
 
   const count = el("div", "abs ko-count", "", sceneEl);
   const rec = el("div", "abs ko-rec", "<i></i>REC", sceneEl);

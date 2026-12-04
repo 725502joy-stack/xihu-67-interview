@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <!-- 手機在畫面出來之前就先切到低特效，不然 iPhone 一打開就可能記憶體不足 -->
+  <script>(function(){var q=location.search;if(/[?&]low\b/.test(q)||(matchMedia("(pointer: coarse)").matches&&!/[?&]hq\b/.test(q)))document.body.className+=" lowfx";})();</script>
   <div id="stage">
     <div id="world">
       <!-- 桌布：四團會慢慢飄的光，顏色跟著每一幕換 -->
