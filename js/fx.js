@@ -1,6 +1,6 @@
 /* =========================================================
    fx.js ｜ 共用動畫函式庫（Liquid Glass 版）
-   只動 transform / opacity；粒子用物件池
+   只動 transform / opacity（＋少量 blur）；粒子用物件池
    ========================================================= */
 gsap.registerPlugin(
   CustomEase, CustomBounce, CustomWiggle, SplitText,
@@ -8,10 +8,45 @@ gsap.registerPlugin(
 );
 
 CustomBounce.create("hop", { strength: 0.55, squash: 2.2, squashID: "hop-squash" });
-CustomWiggle.create("shakeX", { wiggles: 9, type: "easeOut" });
-CustomWiggle.create("shakeY", { wiggles: 7, type: "easeOut" });
+CustomWiggle.create("shakeX", { wiggles: 7, type: "easeOut" });
+CustomWiggle.create("shakeY", { wiggles: 6, type: "easeOut" });
 CustomWiggle.create("wig", { wiggles: 4, type: "uniform" });
 CustomWiggle.create("tremble", { wiggles: 30, type: "uniform" });
+
+/* =========================================================
+   動態設計系統：全片只用這幾條曲線，改這裡就改全部
+   - 曲線照 Emil Kowalski／Apple 的做法：進場一開始就快、尾巴拉長慢慢停（不用 ease-in 進場）
+   - 彈簧照 Apple 的「阻尼比＋反應時間」：阻尼 1 = 滑順停住不回彈，越小越 Q
+   ========================================================= */
+CustomEase.create("out", "0.23, 1, 0.32, 1");       /* 一般進場、小東西 */
+CustomEase.create("expo", "0.16, 1, 0.3, 1");       /* 主角登場、鏡頭推近：一下就到、慢慢停穩 */
+CustomEase.create("inOut", "0.77, 0, 0.175, 1");    /* 在畫面上移動、轉場的玻璃 */
+CustomEase.create("drawer", "0.32, 0.72, 0, 1");    /* 大片玻璃滑進來（iOS 抽屜的曲線） */
+CustomEase.create("exit", "0.55, 0, 0.9, 0.35");    /* 飛出畫面：越走越快（時間要短） */
+CustomEase.create("dive", "0.7, 0, 0.84, 0");       /* 鏡頭衝進去：先慢後猛 */
+
+/* 把彈簧算成 GSAP 的曲線：位置 x(t) 用阻尼振盪公式算 90 個點，連成一條線
+   duration 是彈簧「停穩」需要的時間（誤差 < 0.4%），用的時候寫 { ...SPRING.spring } */
+const SPRING = {};
+function makeSpring(name, damping, response) {
+  const w = 2 * Math.PI / response;
+  const under = damping < 1;
+  const wd = under ? w * Math.sqrt(1 - damping * damping) : 0;
+  const x = (t) => under
+    ? 1 - Math.exp(-damping * w * t) * (Math.cos(wd * t) + (damping * w / wd) * Math.sin(wd * t))
+    : 1 - (1 + w * t) * Math.exp(-w * t);
+  const env = (t) => under ? Math.exp(-damping * w * t) / Math.sqrt(1 - damping * damping) : (1 + w * t) * Math.exp(-w * t);
+  let T = response * 0.5;
+  while (env(T) > 0.004 && T < 3) T += 0.01;
+  let d = "M0,0";
+  for (let i = 1; i < 90; i++) { const p = i / 90; d += " L" + p.toFixed(4) + "," + x(p * T).toFixed(4); }
+  CustomEase.create(name, d + " L1,1");
+  SPRING[name] = { ease: name, duration: +T.toFixed(2) };
+}
+makeSpring("spring", 1, 0.42);        /* 預設：滑順停住、不回彈（Apple 的大部分 UI） */
+makeSpring("springSlow", 1, 0.72);    /* 大東西：比較重、比較慢 */
+makeSpring("springPop", 0.74, 0.4);   /* 小東西冒出來：只回彈一點點 */
+makeSpring("springBouncy", 0.52, 0.5);/* 好笑的地方才用：明顯 Q 一下 */
 
 /* 顏色：用 Apple 系統色。cream＝白天桌布、navy＝夜晚桌布（也當深色線條用） */
 const C = {
@@ -33,8 +68,24 @@ const R = gsap.utils.random;
 const FX = {
   scale: 1,
   low: false,
-  anims: [] // 這一幕的動畫，換場時全部 kill
+  /* 系統設定「減少動態效果」：不晃、不噴粒子、移動改成淡入淡出
+     學校電腦常被設成「最佳效能」（Windows 動畫關掉），Chrome 也會當成「減少動態效果」
+     → 網址加 ?motion 或按 A 鍵，換回完整動畫 */
+  reduced: matchMedia("(prefers-reduced-motion: reduce)").matches && !/[?&]motion/.test(location.search),
+  anims: [], // 這一幕的動畫，換場時全部 kill
+  leave: []  // 這一幕掛上去的事件（滑鼠跟隨之類），換場時拆掉
 };
+function setReduced(on) {
+  FX.reduced = on;
+  document.body.classList.toggle("reduced", on);
+}
+setReduced(FX.reduced);
+/* 有一點點模糊的進場（從糊糊的變清楚）：低效能模式不做 */
+function blurOK() { return !FX.low && !FX.reduced; }
+/* 換場時要執行的清理 */
+function onLeave(fn) { FX.leave.push(fn); }
+/* 滑鼠真的能 hover 的裝置（觸控螢幕點一下也會觸發 hover，所以要分開） */
+const FINE = matchMedia("(hover: hover) and (pointer: fine)").matches;
 
 /* 低效能模式：手機自動打開；電腦一律全特效，真的卡了才自動降（網址加 ?hq 強制全特效、加 ?low 強制低效能，L 鍵切換） */
 function setLow(on) {
@@ -132,17 +183,59 @@ function withSound(targets, vars, name, at, vol) {
   }
   return v;
 }
+/* 玻璃（有 backdrop-filter 的東西，或裡面包著玻璃的東西）不做模糊進場：
+   模糊會讓裡面的玻璃暫時看不到後面的畫面，模糊結束時會「跳」一下，而且很吃效能 */
+function noGlass(e) {
+  if (e.nodeType !== 1 || getComputedStyle(e).backdropFilter !== "none") return false;
+  const kids = e.getElementsByTagName("*");
+  if (kids.length > 60) return false;
+  for (const k of kids) if (getComputedStyle(k).backdropFilter !== "none") return false;
+  return true;
+}
+function softTargets(targets) {
+  if (!blurOK()) return false;
+  const list = gsap.utils.toArray(targets);
+  return list.length > 0 && list.length <= 40 && list.every(noGlass);
+}
+/* 拆掉自訂參數（blur、dist），剩下的才交給 GSAP */
+function takeOpts(vars, defs) {
+  const v = { ...vars }, o = {};
+  for (const k in defs) { o[k] = k in v ? v[k] : defs[k]; delete v[k]; }
+  return [v, o];
+}
+
+/* 冒出來：小東西、按鈕、標籤。從 86% 大小＋往下一點點，用小回彈的彈簧停住（不從 0 長出來，現實中沒有東西是憑空長出來的） */
 function popIn(targets, vars = {}) {
   const many = gsap.utils.toArray(targets).length > 5;
-  return gsap.fromTo(targets,
-    { autoAlpha: 0, scale: 0, rotation: () => R(-10, 10) },
-    withSound(targets, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.6, ease: "back.out(3)", ...vars }, many ? "tap" : "pop", "start", many ? 0.8 : 0.7));
+  const [v, o] = takeOpts(vars, { blur: true, dist: 18 });
+  const from = { autoAlpha: 0, scale: 0.86, y: "+=" + o.dist };
+  const to = { autoAlpha: 1, scale: 1, y: "-=" + o.dist, ...SPRING.springPop, ...v };
+  if (FX.reduced) { delete from.scale; delete from.y; delete to.scale; delete to.y; to.duration = 0.3; to.ease = "out"; }
+  if (o.blur && softTargets(targets)) { from.filter = "blur(8px)"; to.filter = "blur(0px)"; to.clearProps = "filter"; }
+  return gsap.fromTo(targets, from, withSound(targets, to, many ? "tap" : "pop", "start", many ? 0.6 : 0.6));
 }
+/* 砸下來（標題、大字）：從 1.5 倍大、糊糊的，一瞬間收到定位，像鏡頭對焦。聲音跟「撞到」的那一下同時響 */
 function slam(targets, vars = {}) {
   const many = gsap.utils.toArray(targets).length > 1;
-  return gsap.fromTo(targets,
-    { autoAlpha: 0, scale: 3.2, rotation: () => R(-14, 14) },
-    withSound(targets, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.42, ease: "power4.in", ...vars }, many ? "tap" : "thud", "end", 1));
+  const [v, o] = takeOpts(vars, { blur: true, from: 1.55 });
+  const from = { autoAlpha: 0, scale: o.from };
+  const to = { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.6, ease: "expo", ...v };
+  if (FX.reduced) { delete from.scale; delete to.scale; to.duration = 0.3; }
+  if (o.blur && softTargets(targets)) { from.filter = "blur(14px)"; to.filter = "blur(0px)"; to.clearProps = "filter"; }
+  return gsap.fromTo(targets, from, withSound(targets, to, many ? "tap" : "thud", "start", many ? 0.7 : 1));
+}
+/* 浮上來（字、段落）：從下面一點點、糊糊的變清楚；一群的時候間隔越來越短，像一道波浪 */
+function rise(targets, vars = {}) {
+  const [v, o] = takeOpts(vars, { blur: true, dist: 36, sound: "tap", vol: 0.5 });
+  const from = { autoAlpha: 0, y: "+=" + o.dist };
+  const to = { autoAlpha: 1, y: "-=" + o.dist, duration: 0.8, ease: "expo", ...v };
+  if (FX.reduced) { delete from.y; delete to.y; to.duration = 0.35; }
+  if (o.blur && softTargets(targets)) { from.filter = "blur(10px)"; to.filter = "blur(0px)"; to.clearProps = "filter"; }
+  return gsap.fromTo(targets, from, o.sound ? withSound(targets, to, o.sound, "start", o.vol) : to);
+}
+/* 離場：一起走、比進場快、往同一個方向（不要一個一個倒著退場） */
+function fadeAway(targets, vars = {}) {
+  return gsap.to(targets, { autoAlpha: 0, y: "-=24", scale: 0.97, duration: 0.3, ease: "out", ...vars });
 }
 /* slow = 速度倍率（1 = 原速，1.5 = 慢 1.5 倍） */
 function squashJump(chars, rounds = 2, slow = 1) {
@@ -154,26 +247,28 @@ function squashJump(chars, rounds = 2, slow = 1) {
       { scaleX: 1.25, scaleY: 0.72, transformOrigin: "50% 100%", duration: down, ease: "hop-squash", stagger: st }, up);
   return tl;
 }
-function wiggle(target, deg = 4, dur = 1.6) {
-  return A(gsap.to(target, { rotation: deg, duration: dur, ease: "wig", repeat: -1 }));
+/* 搖一搖：搖一下就休息幾秒（一直搖會很吵） */
+function wiggle(target, deg = 4, dur = 1.6, rest = 2.6) {
+  if (FX.reduced) return null;
+  return A(gsap.to(target, { rotation: deg, duration: dur, ease: "wig", repeat: -1, repeatDelay: rest }));
 }
+/* 按下去：先縮一下，放開用彈簧回來 */
 function pressFx(btn) {
   return gsap.timeline()
-    .to(btn, { scaleY: 0.82, scaleX: 1.1, duration: 0.08, ease: "power2.out" })
-    .to(btn, { scaleY: 1, scaleX: 1, duration: 0.5, ease: "elastic.out(1,0.4)" });
+    .to(btn, { scale: 0.93, duration: 0.09, ease: "out", overwrite: "auto" })
+    .to(btn, { scale: 1, ...SPRING.springPop });
 }
-/* 震動：原本的數字照填就好，這裡統一縮小（最多 14px），而且 0.5 秒內只震一次，不會一直晃
-   比較大的撞擊（strength ≥ 30）改成鏡頭往前輕推一下，比狂抖舒服 */
+/* 撞擊：不再整個畫面亂晃。改成鏡頭被撞了一下（往前推一點點再彈回來），只有大撞擊才帶一點點上下震
+   0.6 秒內只撞一次；減少動態效果時不做 */
 let lastShake = 0;
 function shake(strength = 20) {
+  if (FX.reduced) return;
   const now = performance.now();
-  if (now - lastShake < 500) return;
+  if (now - lastShake < 600) return;
   lastShake = now;
-  let s = Math.min(strength * 0.35, 14);
-  if (FX.low) s *= 0.6;
-  gsap.fromTo(world, { x: 0 }, { x: s, duration: 0.35, ease: "shakeX", overwrite: "auto" });
-  gsap.fromTo(world, { y: 0 }, { y: s * 0.6, duration: 0.35, ease: "shakeY", overwrite: "auto" });
-  if (strength >= 30 && !FX.low) gsap.fromTo(world, { scale: 1.025 }, { scale: 1, duration: 0.5, ease: "power3.out", overwrite: "auto" });
+  const k = Math.min(strength, 60) / 60;
+  gsap.fromTo(world, { scale: 1 + 0.02 * k }, { scale: 1, duration: 0.7, ease: "expo", overwrite: "auto" });
+  if (strength >= 30 && !FX.low) gsap.fromTo(world, { y: 0 }, { y: 4 + 6 * k, duration: 0.45, ease: "shakeY", overwrite: "auto" });
 }
 /* ---------- 音效（第一次點播放鍵時才載入，M 鍵靜音）----------
    檔案在 assets/sfx/，是用 sfx/patches/*.json 合成出來的（見 sfx/SOUND_STYLE.md）
@@ -315,21 +410,23 @@ const SFX = {
 };
 SFX.init();
 function sfx(name, vol) { SFX.play(name, vol); }
+/* 閃光：不是整個畫面閃白，而是中間一團柔柔的光（電影的鏡頭眩光），不刺眼 */
 function flash(op = 1) {
-  gsap.fromTo("#flash", { opacity: Math.min(op, 0.4) }, { opacity: 0, duration: 0.45, ease: "power2.out" });
+  const o = Math.min(op, FX.reduced ? 0.12 : 0.38);
+  gsap.fromTo("#flash", { opacity: o, scale: 0.92 }, { opacity: 0, scale: 1.08, duration: 0.7, ease: "out", overwrite: true });
 }
 function toast(msg) {
   const t = $("#toast");
   t.textContent = msg;
   gsap.killTweensOf(t);
   sfx("blip");
-  gsap.timeline().set(t, { autoAlpha: 1 }).to(t, { autoAlpha: 0, delay: 1.6, duration: 0.4 });
+  gsap.timeline().set(t, { autoAlpha: 1 }).to(t, { autoAlpha: 0, delay: Math.max(1.6, msg.length * 0.09), duration: 0.4 });
 }
 function letterbox(on) {
   if (FX.lb !== on && FX.lb !== undefined) sfx("swish", 0.7);
   FX.lb = on;
-  gsap.to("#letterbox .lb-top", { yPercent: on ? 100 : 0, duration: 0.7, ease: "power3.inOut" });
-  gsap.to("#letterbox .lb-bot", { yPercent: on ? -100 : 0, duration: 0.7, ease: "power3.inOut" });
+  gsap.to("#letterbox .lb-top", { yPercent: on ? 100 : 0, duration: 0.8, ease: "inOut" });
+  gsap.to("#letterbox .lb-bot", { yPercent: on ? -100 : 0, duration: 0.8, ease: "inOut" });
 }
 /* 桌布：每一種底色對應一組光的顏色，換幕時慢慢流過去 */
 const MOODS = {
@@ -420,206 +517,256 @@ function makeShape(type, size, color, parent = decoEl) {
   return e;
 }
 
-/* 背景漂浮裝飾：只放在畫面四周、從邊緣探出頭來；上方中間是標題的位置，不放 */
+/* 背景漂浮裝飾：一顆顆玻璃珠、膠囊、圈圈、小星光，只放在畫面四周、從邊緣探出頭來
+   有遠有近：遠的小一點、糊一點、飄得慢（像相機的景深），近的清楚、大一點
+   上方中間是標題的位置，不放；數量比以前少，畫面比較乾淨，也比較省效能 */
+const AMBIENT_TYPES = ["circle", "circle", "pill", "ring", "star4"];
 function ambient(n = 12, opts = {}) {
   const colors = opts.colors || PALETTE;
-  if (FX.low) n = Math.ceil(n / 2);
+  n = Math.max(3, Math.round(n * (FX.low ? 0.4 : 0.62)));
   const shapes = [];
   for (let i = 0; i < n; i++) {
-    const size = R(70, 150, 1);
-    const s = makeShape(R(SHAPE_TYPES), size, R(colors));
+    const far = i % 3 === 1;
+    const size = far ? R(46, 84, 1) : R(84, 150, 1);
+    const s = makeShape(R(AMBIENT_TYPES), size, R(colors));
+    if (far) s.classList.add("far");
     let x, y;
     const side = i % 4;
     if (side === 0) { x = R([R(-50, 230), R(1620, 1860)]); y = R(-size * 0.6, 10); }
     else if (side === 1) { x = R(-40, 1860); y = R(1080 - size * 0.75, 1080 - size * 0.3); }
     else if (side === 2) { x = R(-size * 0.55, 20); y = R(160, 900); }
     else { x = R(1900 - size, 1920 - size * 0.45); y = R(160, 900); }
-    gsap.set(s, { x, y, rotation: R(-40, 40) });
+    gsap.set(s, { x, y, rotation: R(-30, 30) });
     shapes.push(s);
-    if (!FX.low) {
+    if (!FX.low && !FX.reduced) {
+      const k = far ? 0.5 : 1;
       A(gsap.to(s, {
-        y: "+=" + R(-40, 40), x: "+=" + R(-30, 30), rotation: "+=" + R(-25, 25),
-        duration: R(3, 6), ease: "sine.inOut", repeat: -1, yoyo: true
+        y: "+=" + R(-36, 36) * k, x: "+=" + R(-26, 26) * k, rotation: "+=" + R(-18, 18),
+        duration: R(4.5, 7.5) / k, ease: "sine.inOut", repeat: -1, yoyo: true
       }));
     }
   }
-  A(gsap.from(shapes, { scale: 0, duration: 0.7, ease: "back.out(2)", stagger: 0.04 }));
+  A(gsap.fromTo(shapes, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: (i, t) => t.classList.contains("far") ? 0.62 : 1, scale: 1, duration: 1.1, ease: "expo", stagger: { amount: 0.6, from: "random" } }));
   return shapes;
 }
 
-/* ---------- 粒子物件池 ---------- */
+/* ---------- 粒子物件池 ----------
+   火花：小光珠（會發光）、光痕（細細一條，順著飛的方向）、十字星光
+   彩帶：會在空中翻面的紙片（3D 翻轉＋左右飄），只有少數幾張是 6、7 */
 const POOL = { pts: [], cfs: [], i: 0, j: 0 };
 (function buildPool() {
-  const kinds = ["circle", "tri", "star", "bar"];
-  for (let i = 0; i < 60; i++) {
-    POOL.pts.push(el("div", "pt " + kinds[i % 4], null, fxEl));
-  }
-  for (let i = 0; i < 36; i++) {
-    /* 彩帶大部分是紙片，只有少數幾張是 6、7 */
-    POOL.cfs.push(i % 9 === 0 ? el("div", "cf", i % 2 ? "7" : "6", fxEl) : el("div", "cf paper", null, fxEl));
+  const kinds = ["bead", "streak", "glint", "streak", "bead"];
+  for (let i = 0; i < 40; i++) POOL.pts.push(el("div", "pt " + kinds[i % kinds.length], null, fxEl));
+  for (let i = 0; i < 32; i++) {
+    POOL.cfs.push(i % 11 === 0 ? el("div", "cf", i % 2 ? "7" : "6", fxEl) : el("div", "cf paper" + (i % 3 ? "" : " long"), null, fxEl));
   }
 })();
 
+const SPARK_COLS = ["#FFFFFF", "#FFFFFF", C.yellow, C.sky, "#FFB4AE", "#C9B8FF"];
+/* 一團火花從 (x, y) 炸開：一開始很快、被空氣拖慢、慢慢淡掉（不是一大把彩色紙屑） */
 function burst(x, y, n = 30, power = 1) {
-  if (FX.low) n = Math.ceil(n / 2);
+  if (FX.reduced) return;
+  n = Math.max(6, Math.round(n * (FX.low ? 0.3 : 0.55)));
   for (let k = 0; k < n; k++) {
     const p = POOL.pts[POOL.i++ % POOL.pts.length];
     gsap.killTweensOf(p);
-    gsap.set(p, { x: x - 17, y: y - 17, autoAlpha: 1, rotation: R(0, 360), scale: R(0.7, 1.8), backgroundColor: R([C.coral, C.sky, C.yellow, "#B49CFF", "#FFFFFF"]) });
-    gsap.to(p, {
-      physics2D: { velocity: R(700, 1500) * power, angle: R(0, 360), gravity: 1600 },
-      rotation: "+=" + R(-540, 540),
-      duration: 1.5, ease: "none"
-    });
-    gsap.to(p, { autoAlpha: 0, duration: 0.4, delay: 1.1 });
+    const ang = R(0, 360), v = R(420, 1000) * power, life = R(0.75, 1.15);
+    const streak = p.classList.contains("streak");
+    gsap.set(p, { x: x - 8, y: y - 8, autoAlpha: 1, scale: R(0.6, 1.25), rotation: streak ? ang : R(0, 90), color: R(SPARK_COLS) });
+    gsap.to(p, { physics2D: { velocity: v, angle: ang, gravity: 520, friction: 0.045 }, duration: life, ease: "none" });
+    gsap.to(p, { autoAlpha: 0, scale: 0.25, duration: life * 0.55, delay: life * 0.45, ease: "out" });
   }
 }
+/* 彩帶從畫面上面飄下來：翻面、左右晃、空氣阻力 */
 function confetti(n = 30, paperOnly = false) {
-  if (FX.low) n = Math.ceil(n / 2);
+  if (FX.reduced) return;
+  n = Math.round(n * (FX.low ? 0.4 : 0.75));
   for (let k = 0; k < n; k++) {
     let p = POOL.cfs[POOL.j++ % POOL.cfs.length];
     if (paperOnly && !p.classList.contains("paper")) p = POOL.cfs[POOL.j++ % POOL.cfs.length];
     gsap.killTweensOf(p);
-    gsap.set(p, { x: R(0, 1880), y: R(-260, -80), autoAlpha: 1, rotation: R(-60, 60), color: R([C.coral, C.sky, C.yellow, C.white]) });
+    const dur = R(3.4, 4.8), delay = R(0, 0.7);
+    gsap.set(p, {
+      x: R(0, 1880), y: R(-220, -60), xPercent: 0, autoAlpha: 1, transformPerspective: 500,
+      rotation: R(0, 360), rotationX: R(0, 360), rotationY: R(0, 360), scale: R(0.75, 1.15),
+      color: R([C.coral, C.sky, C.yellow, "#FFFFFF", "#B49CFF"])
+    });
     gsap.to(p, {
-      physics2D: { velocity: R(150, 420), angle: R(60, 120), gravity: 380 },
-      rotation: "+=" + R(-400, 400),
-      duration: R(3.2, 4.4), ease: "none", delay: R(0, 0.8),
+      physics2D: { velocity: R(140, 320), angle: R(70, 110), gravity: 300, friction: 0.012 },
+      duration: dur, ease: "none", delay,
       onComplete: () => gsap.set(p, { autoAlpha: 0 })
     });
+    gsap.to(p, { rotationX: "+=" + R(540, 1260), rotationY: "+=" + R(180, 720), rotation: "+=" + R(-120, 120), duration: dur, ease: "none", delay });
+    gsap.to(p, { xPercent: R(-180, 180), duration: R(0.7, 1.2), ease: "sine.inOut", yoyo: true, repeat: 5, delay });
   }
 }
+/* 貼紙：小玻璃標籤「啪」一聲貼上去（從 1.5 倍大、糊糊的，一下收到定位，再用小回彈轉正） */
 function sticker(content, x, y, opts = {}) {
   const s = el("div", "sticker" + (opts.emoji ? " emoji" : ""), mark67(content), opts.parent || fxEl);
   sfx("pop", 0.8);
   gsap.set(s, { x, y, xPercent: -50, yPercent: -50 });
+  const rot = opts.rot ?? R(-10, 10);
   const tl = gsap.timeline();
-  tl.fromTo(s, { scale: 2.4, autoAlpha: 0, rotation: R(-30, 30) },
-    { scale: 1, autoAlpha: 1, rotation: opts.rot ?? R(-12, 12), duration: 0.32, ease: "power4.in" });
-  if (opts.stay == null) tl.to(s, { autoAlpha: 0, scale: 0.6, duration: 0.3, delay: opts.hold ?? 1.4, onComplete: () => s.remove() });
+  tl.fromTo(s, { scale: 1.5, autoAlpha: 0, rotation: rot - 14 },
+    { scale: 1, autoAlpha: 1, duration: 0.45, ease: "expo" })
+    .to(s, { rotation: rot, ...SPRING.springBouncy }, 0);
+  if (opts.stay == null) tl.to(s, { autoAlpha: 0, scale: 0.9, y: "-=16", duration: 0.28, ease: "out", delay: opts.hold ?? 1.4, onComplete: () => s.remove() }, 0.5);
   return s;
 }
 
-/* 一次性小特效：在某個元素周圍噴東西 */
+/* 一次性小特效：在某個元素周圍噴東西（冒出來 → 往上飄、慢慢淡掉） */
 function spray(target, html, n, vars) {
+  if (FX.reduced) n = Math.min(n, 2);
   const r = rectOf(target);
   for (let k = 0; k < n; k++) {
-    const e = el("div", "abs", html, fxEl);
+    const e = el("div", "abs spr", html, fxEl);
     e.style.fontSize = (vars.size || 60) + "px";
     e.style.lineHeight = 1;
     gsap.set(e, { x: r.x + R(0, r.w), y: r.y + (vars.fromTop ? 0 : r.h / 2), xPercent: -50, yPercent: -50 });
     gsap.timeline({ onComplete: () => e.remove() })
-      .fromTo(e, { scale: 0, autoAlpha: 1 }, { scale: R(0.8, 1.4), duration: 0.3, ease: "back.out(3)", delay: k * (vars.stagger || 0.08) })
-      .to(e, { y: "-=" + R(120, 260), x: "+=" + R(-80, 80), rotation: R(-60, 60), autoAlpha: 0, duration: vars.dur || 1.4, ease: "power1.out" }, "<0.1");
+      .fromTo(e, { scale: 0.4, autoAlpha: 0 }, { scale: R(0.8, 1.3), autoAlpha: 1, ...SPRING.springPop, delay: k * (vars.stagger || 0.08) })
+      .to(e, { y: "-=" + R(120, 240), x: "+=" + R(-70, 70), rotation: R(-45, 45), autoAlpha: 0, duration: vars.dur || 1.4, ease: "out" }, "<0.12");
   }
+}
+/* 光圈：從某一點擴散出去的一圈光（衝擊波），比整個畫面閃白高級很多 */
+function ripple(x, y, opts = {}) {
+  if (FX.reduced) return;
+  const r = el("div", "ripple" + (opts.cls ? " " + opts.cls : ""), null, fxEl);
+  const size = opts.size || 300;
+  gsap.set(r, { x: x - size / 2, y: y - size / 2, width: size, height: size });
+  gsap.timeline({ onComplete: () => r.remove() })
+    .fromTo(r, { scale: 0.2, autoAlpha: 0.9 }, { scale: opts.scale || 6, duration: opts.dur || 1.1, ease: "expo" })
+    .to(r, { autoAlpha: 0, duration: (opts.dur || 1.1) * 0.7, ease: "out" }, 0.15);
 }
 
 /* ---------- 回答裡的關鍵字特效 ---------- */
+/* 小圖示一律自己用 SVG 畫（不用字型裡的 ★ ♪：每台電腦的字型長得不一樣，看起來會很廉價）
+   畫法：先畫一層白色粗邊，再畫顏色，所以放在什麼背景上都看得清楚 */
+function outlined(shapes, color, vb, w = 1, h = 1) {
+  return `<svg viewBox="${vb}" width="${w}em" height="${h}em" style="overflow:visible;display:block"><g fill="#fff" stroke="#fff" stroke-width="9" stroke-linejoin="round">${shapes}</g><g fill="${color}">${shapes}</g></svg>`;
+}
+const ICON = {
+  spark: (c) => outlined(`<path d="${PATHS.star4}"/>`, c, "0 0 100 100"),
+  note: (c) => outlined(`<ellipse cx="27" cy="63" rx="13" ry="10" transform="rotate(-22 27 63)"/><rect x="35" y="8" width="8" height="57" rx="4"/><path d="M38 8 C44 24 62 26 56 46 C53 36 47 32 38 30 Z"/>`, c, "0 0 64 80", 0.8, 1),
+  heart: (c) => outlined(`<path d="M50 86 C20 64 4 48 4 28 C4 14 15 4 28 4 C38 4 46 10 50 18 C54 10 62 4 72 4 C85 4 96 14 96 28 C96 48 80 64 50 86 Z"/>`, c, "0 0 100 90", 1, 0.9),
+  arrow: (c) => outlined(`<path d="M6 25 H56 V8 L94 35 L56 62 V45 H6 Z"/>`, c, "0 0 100 70", 1, 0.7),
+  warn: `<svg viewBox="0 0 48 44" width="1em" height="0.92em" style="display:block"><path d="M24 3 L45 40 H3 Z" fill="#FFCC00" stroke="#FFCC00" stroke-width="5" stroke-linejoin="round"/><rect x="21.5" y="15" width="5" height="14" rx="2.5" fill="#1D1D1F"/><circle cx="24" cy="34.5" r="3" fill="#1D1D1F"/></svg>`,
+  chevron: `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 L16.5 12 L9 19.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+};
 const SEG_FX = {
   zoomPop(seg, chars) {
     sfx("pop");
-    gsap.timeline().to(chars, { scale: 1.6, duration: 0.18, ease: "power2.out", stagger: 0.04 })
-      .to(chars, { scale: 1, duration: 0.6, ease: "elastic.out(1,0.35)", stagger: 0.04 });
+    gsap.timeline().to(chars, { scale: 1.35, duration: 0.16, ease: "out", stagger: 0.035 })
+      .to(chars, { scale: 1, ...SPRING.springBouncy, stagger: 0.035 }, 0.16);
   },
   highlight(seg, chars) {
     sfx("draw");
-    gsap.to(chars, { "--hl": 1, duration: 0.22, ease: "power1.inOut", stagger: 0.08 });
+    gsap.to(chars, { "--hl": 1, duration: 0.22, ease: "out", stagger: 0.07 });
   },
   sparkle(seg) {
     sfx("sparkle", 0.8);
-    spray(seg, `<span style="color:${C.yellow};-webkit-text-stroke:3px rgba(255,255,255,.92);paint-order:stroke fill;text-shadow:0 8px 18px rgba(18,20,64,.25)">★</span>`, 6, { size: 70, fromTop: true });
+    spray(seg, ICON.spark(C.yellow), 6, { size: 64, fromTop: true });
   },
   redShake(seg, chars) {
     sfx("fail");
     chars.forEach(c => c.classList.add("red"));
-    gsap.fromTo(chars, { x: 0 }, { x: 10, duration: 0.7, ease: "shakeX" });
-    gsap.fromTo(chars, { y: 0 }, { y: 7, duration: 0.7, ease: "shakeY" });
+    if (FX.reduced) return;
+    gsap.fromTo(chars, { x: 0 }, { x: 8, duration: 0.6, ease: "shakeX" });
+    gsap.fromTo(chars, { y: 0 }, { y: 5, duration: 0.6, ease: "shakeY" });
   },
   bigShake(seg) {
     shake(34);
     sfx("slam");
-    const c = centerOf(seg);
-    sticker("!!", c.x + 60, c.y - 110, { rot: 14 });
+    /* 「!!」貼在這幾個字的右上方，不要蓋到字 */
+    const r = rectOf(seg);
+    sticker("!!", Math.min(r.x + r.w + 56, 1830), Math.max(r.y - 44, 70), { rot: 12 });
   },
   chefHat(seg) {
-    sfx("pop");
+    sfx("drop", 0.7);
     const r = rectOf(seg);
-    const hat = el("div", "abs", `<svg viewBox="0 0 100 90" width="150" height="135"><path d="M20,62 C2,60 2,30 22,30 C22,8 50,2 56,20 C66,6 92,12 86,36 C100,40 96,64 80,62 Z" fill="#fff" stroke="${C.navy}" stroke-width="5" stroke-linejoin="round"/><rect x="22" y="60" width="58" height="24" rx="4" fill="#fff" stroke="${C.navy}" stroke-width="5"/></svg>`, fxEl);
-    gsap.set(hat, { x: r.x + r.w / 2 - 75, y: r.y - 150 });
+    const hat = el("div", "abs spr", `<svg viewBox="0 0 100 90" width="150" height="135"><path d="M20,62 C2,60 2,30 22,30 C22,8 50,2 56,20 C66,6 92,12 86,36 C100,40 96,64 80,62 Z" fill="#fff" stroke="rgba(28,28,46,.82)" stroke-width="4.5" stroke-linejoin="round"/><rect x="22" y="60" width="58" height="24" rx="5" fill="#fff" stroke="rgba(28,28,46,.82)" stroke-width="4.5"/></svg>`, fxEl);
+    gsap.set(hat, { x: r.x + r.w / 2 - 75, y: r.y - 150, transformOrigin: "50% 100%" });
     gsap.timeline({ onComplete: () => hat.remove() })
-      .from(hat, { y: "-=500", duration: 0.55, ease: "bounce.out" })
-      .to(hat, { rotation: 12, duration: 0.6, ease: "wig" })
-      .to(hat, { autoAlpha: 0, duration: 0.4, delay: 1.2 });
+      .from(hat, { y: "-=380", autoAlpha: 0, duration: 0.42, ease: "power2.in" })
+      .call(() => sfx("pop", 0.7))
+      .to(hat, { scaleY: 0.84, scaleX: 1.12, duration: 0.08, ease: "out" })
+      .to(hat, { scaleY: 1, scaleX: 1, rotation: 8, ...SPRING.springBouncy })
+      .to(hat, { autoAlpha: 0, y: "-=20", duration: 0.35, ease: "out" }, "+=0.7");
   },
   wobble(seg, chars) {
     sfx("wobble");
-    gsap.fromTo(chars, { rotation: 0 }, { rotation: 18, duration: 2, ease: "wig", stagger: 0.05 });
-    gsap.fromTo(chars, { y: 0 }, { y: 10, duration: 2, ease: "wig", stagger: 0.07 });
+    if (FX.reduced) return;
+    gsap.fromTo(chars, { rotation: 0 }, { rotation: 12, duration: 2, ease: "wig", stagger: 0.05 });
+    gsap.fromTo(chars, { y: 0 }, { y: 8, duration: 2, ease: "wig", stagger: 0.07 });
   },
   zoomAway(seg, chars) {
     sfx("zip");
-    gsap.timeline().to(chars, { x: 260, autoAlpha: 0.2, duration: 0.3, ease: "power3.in", stagger: 0.03 })
-      .to(chars, { x: 0, autoAlpha: 1, duration: 0.8, ease: "elastic.out(1,0.45)", stagger: 0.03 });
+    gsap.timeline().to(chars, { x: 220, autoAlpha: 0.1, duration: 0.26, ease: "exit", stagger: 0.03 })
+      .to(chars, { x: 0, autoAlpha: 1, ...SPRING.springPop, stagger: 0.03 });
   },
   smoke(seg) {
     sfx("hiss");
-    spray(seg, `<div style="width:70px;height:70px;border-radius:50%;background:#8B8F99;border:2px solid rgba(255,255,255,.85);box-shadow:inset 0 6px 10px rgba(255,255,255,.4)"></div>`, 7, { size: 10, fromTop: true, dur: 1.8, stagger: 0.1 });
+    spray(seg, `<div style="width:1em;height:1em;border-radius:50%;background:radial-gradient(circle at 36% 32%,#F2F3F7,#A9AEB9 74%);opacity:.9"></div>`, 7, { size: 70, fromTop: true, dur: 1.8, stagger: 0.1 });
   },
   sticker(seg, chars, arg) {
     const r = rectOf(seg);
-    sticker(arg, r.x + r.w + 70, r.y - 30, { emoji: true, hold: 1.8 });
+    sticker(arg, Math.min(r.x + r.w + 70, 1820), Math.max(r.y - 30, 80), { emoji: true, hold: 1.8 });
   },
   drift(seg, chars) {
     sfx("boing");
-    gsap.timeline().to(chars, { x: (i) => (i - (chars.length - 1) / 2) * 70, rotation: (i) => (i ? 14 : -14), duration: 0.6, ease: "back.out(2)" })
-      .to(chars, { x: 0, rotation: 0, duration: 0.8, ease: "power2.inOut", delay: 1.2 });
+    gsap.timeline().to(chars, { x: (i) => (i - (chars.length - 1) / 2) * 64, rotation: (i) => (i ? 12 : -12), ...SPRING.springPop })
+      .to(chars, { x: 0, rotation: 0, duration: 0.7, ease: "inOut" }, "+=0.9");
   },
   fallDown(seg, chars) {
     sfx("fail");
-    gsap.timeline().to(chars, { y: 420, rotation: () => R(-90, 90), autoAlpha: 0, duration: 0.6, ease: "power2.in", stagger: 0.07 })
-      .set(chars, { y: -200, rotation: 0 })
-      .to(chars, { y: 0, autoAlpha: 1, duration: 0.7, ease: "bounce.out", stagger: 0.06 });
+    /* 字掉下去（重力，越掉越快）→ 從上面回來、輕輕彈一下 */
+    gsap.timeline().to(chars, { y: 360, rotation: () => R(-70, 70), autoAlpha: 0, duration: 0.55, ease: "power2.in", stagger: 0.06 })
+      .set(chars, { y: -140, rotation: 0 })
+      .to(chars, { y: 0, autoAlpha: 1, ...SPRING.springBouncy, stagger: 0.05 });
   },
   stamp(seg) {
-    sfx("pop");
     const c = centerOf(seg);
-    const s = el("div", "abs", "丙級", fxEl);
-    Object.assign(s.style, { width: "170px", height: "170px", borderRadius: "50%", border: `9px solid ${C.red}`, color: C.red, fontSize: "56px", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255,255,255,.7)" });
-    gsap.set(s, { x: c.x - 85 + 60, y: c.y - 85 - 60 });
+    const s = el("div", "abs seal big", "<b>丙級</b>", fxEl);
+    gsap.set(s, { x: Math.min(c.x + 40, 1720), y: Math.max(c.y - 210, 40) });
+    /* 印章：往下蓋（越來越快）→ 碰到紙的瞬間才有聲音和震動 */
     gsap.timeline({ onComplete: () => s.remove() })
-      .fromTo(s, { scale: 3, autoAlpha: 0, rotation: -40 }, { scale: 1, autoAlpha: 1, rotation: -14, duration: 0.3, ease: "power4.in", onComplete: () => shake(14) })
-      .to(s, { autoAlpha: 0, duration: 0.4, delay: 1.8 });
+      .fromTo(s, { scale: 1.8, autoAlpha: 0, rotation: -34 }, { scale: 1, autoAlpha: 1, rotation: -14, duration: 0.2, ease: "power2.in" })
+      .call(() => { sfx("stamp"); shake(14); })
+      .to(s, { scale: 0.97, duration: 0.06, ease: "out" })
+      .to(s, { scale: 1, ...SPRING.springPop })
+      .to(s, { autoAlpha: 0, scale: 1.04, duration: 0.35, ease: "out" }, "+=1.4");
   },
   tremble(seg, chars) {
     sfx("wobble");
-    A(gsap.to(chars, { x: 4, rotation: 3, duration: 1.4, ease: "tremble", repeat: 1 }));
+    if (FX.reduced) return;
+    A(gsap.to(chars, { x: 3, rotation: 2.5, duration: 1.4, ease: "tremble", repeat: 1 }));
   },
   notes(seg) {
     sfx("notes");
-    spray(seg, `<span style="color:${C.coral};-webkit-text-stroke:3px rgba(255,255,255,.92);paint-order:stroke fill;text-shadow:0 8px 18px rgba(18,20,64,.25)">♪</span>`, 5, { size: 90, fromTop: true, stagger: 0.12 });
+    spray(seg, ICON.note(C.coral), 5, { size: 84, fromTop: true, stagger: 0.12 });
   },
   steam(seg) {
     sfx("hiss");
     const r = rectOf(seg);
     for (let k = 0; k < 3; k++) {
-      const s = el("div", "abs", `<svg viewBox="0 0 40 140" width="40" height="140" style="overflow:visible"><path d="M20,138 C-6,110 46,90 20,64 C-6,40 46,22 20,2" fill="none" stroke="#9AA3AF" stroke-width="10" stroke-linecap="round"/></svg>`, fxEl);
+      const s = el("div", "abs", `<svg viewBox="0 0 40 140" width="40" height="140" style="overflow:visible"><path d="M20,138 C-6,110 46,90 20,64 C-6,40 46,22 20,2" fill="none" stroke="rgba(160,168,182,.85)" stroke-width="9" stroke-linecap="round"/></svg>`, fxEl);
       gsap.set(s, { x: r.x + r.w * (0.2 + k * 0.3) - 20, y: r.y - 150 });
       const p = s.querySelector("path");
       gsap.timeline({ delay: k * 0.15, onComplete: () => s.remove() })
-        .fromTo(p, { drawSVG: "0% 0%" }, { drawSVG: "0% 100%", duration: 0.8, ease: "power1.inOut" })
-        .to(s, { y: "-=80", autoAlpha: 0, duration: 1, ease: "power1.in" });
+        .fromTo(p, { drawSVG: "0% 0%" }, { drawSVG: "0% 100%", duration: 0.8, ease: "inOut" })
+        .to(s, { y: "-=70", autoAlpha: 0, duration: 0.9, ease: "out" });
     }
   },
   zzzCross(seg) {
     sfx("snore");
     const r = rectOf(seg);
-    const z = el("div", "abs", `<span style="font-size:90px;color:${C.sky};-webkit-text-stroke:3px rgba(255,255,255,.92);paint-order:stroke fill;text-shadow:0 8px 18px rgba(18,20,64,.25)">Zzz</span><svg viewBox="0 0 100 100" style="position:absolute;inset:-10px;width:200px;height:120px;overflow:visible"><path class="x1" d="M5,5 L95,95" stroke="${C.red}" stroke-width="12" stroke-linecap="round"/><path class="x2" d="M95,5 L5,95" stroke="${C.red}" stroke-width="12" stroke-linecap="round"/></svg>`, fxEl);
-    gsap.set(z, { x: r.x + r.w + 30, y: r.y - 120 });
+    const z = el("div", "abs spr", `<span style="font-size:90px;color:${C.sky};-webkit-text-stroke:3px rgba(255,255,255,.92);paint-order:stroke fill">Zzz</span><svg viewBox="0 0 100 100" style="position:absolute;inset:-10px;width:200px;height:120px;overflow:visible"><path class="x1" d="M5,5 L95,95" stroke="${C.red}" stroke-width="12" stroke-linecap="round"/><path class="x2" d="M95,5 L5,95" stroke="${C.red}" stroke-width="12" stroke-linecap="round"/></svg>`, fxEl);
+    gsap.set(z, { x: Math.min(r.x + r.w + 30, 1700), y: r.y - 120 });
     gsap.timeline({ onComplete: () => z.remove() })
-      .from(z, { scale: 0, duration: 0.4, ease: "back.out(3)" })
-      .from(z.querySelector(".x1"), { drawSVG: 0, duration: 0.25 }, "+=0.4")
-      .from(z.querySelector(".x2"), { drawSVG: 0, duration: 0.25 })
-      .to(z, { autoAlpha: 0, duration: 0.4, delay: 1.2 });
+      .fromTo(z, { scale: 0.6, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, ...SPRING.springPop })
+      .from(z.querySelector(".x1"), { drawSVG: 0, duration: 0.2, ease: "out" }, 0.55)
+      .from(z.querySelector(".x2"), { drawSVG: 0, duration: 0.2, ease: "out" })
+      .to(z, { autoAlpha: 0, y: "-=16", duration: 0.35, ease: "out" }, "+=1.1");
   },
   flash(seg, chars) {
     flash(0.9);
@@ -627,19 +774,21 @@ const SEG_FX = {
     sfx("sparkle");
     shake(38);
     SEG_FX.sparkle(seg);
-    gsap.fromTo(chars, { scale: 1.7 }, { scale: 1, duration: 0.7, ease: "elastic.out(1,0.35)", stagger: 0.04 });
+    const c = centerOf(seg);
+    ripple(c.x, c.y, { size: 220, scale: 5 });
+    gsap.fromTo(chars, { scale: 1.45 }, { scale: 1, ...SPRING.springBouncy, stagger: 0.04 });
   },
   flipChar(seg, chars) {
     sfx("flip");
-    gsap.timeline().to(chars, { rotation: 180, duration: 0.4, ease: "back.out(2)", stagger: 0.08 })
-      .to(chars, { rotation: 360, duration: 0.5, ease: "back.out(2)", stagger: 0.08, delay: 0.8 })
+    gsap.timeline().to(chars, { rotation: 180, ...SPRING.springPop, stagger: 0.08 })
+      .to(chars, { rotation: 360, ...SPRING.springPop, stagger: 0.08 }, "+=0.5")
       .set(chars, { rotation: 0 });
   },
   goldenLine(seg, chars) {
     sfx("sparkle");
     chars.forEach(c => c.classList.add("gold"));
-    gsap.fromTo(chars, { scale: 1.3 }, { scale: 1, duration: 0.5, ease: "back.out(3)", stagger: 0.03 });
-    gsap.to(chars, { "--hl": 1, duration: 0.15, stagger: 0.04, delay: 0.2 });
+    gsap.fromTo(chars, { scale: 1.25 }, { scale: 1, ...SPRING.springPop, stagger: 0.03 });
+    gsap.to(chars, { "--hl": 1, duration: 0.15, ease: "out", stagger: 0.04, delay: 0.2 });
   }
 };
 
@@ -702,24 +851,26 @@ function typewriter(view, text, opts = {}) {
   let t = 0.2;
   let offset = 0;
   const viewH = view.clientHeight;
+  const soft = blurOK();
 
   function scrollTo(node) {
     const bottom = node.offsetTop + node.offsetHeight;
     if (bottom > offset + viewH - 6) {
       offset = bottom - viewH + 16;
-      gsap.to(inner, { y: -offset, duration: 0.45, ease: "power2.out", overwrite: "auto" });
+      gsap.to(inner, { y: -offset, duration: 0.5, ease: "out", overwrite: "auto" });
     }
   }
   let bobN = 0;
   function bob(at) {
-    if (avatar && bobN++ % 3 === 0) tl.to(avatar, { y: -12, duration: 0.07, yoyo: true, repeat: 1, ease: "power1.out" }, at);
+    if (avatar && bobN++ % 3 === 0) tl.to(avatar, { y: -10, duration: 0.08, yoyo: true, repeat: 1, ease: "out" }, at);
   }
   function addChar(ch, parent) {
     const c = el("span", ch === " " ? "ch sp" : "ch", ch === " " ? "&nbsp;" : esc(ch), parent);
     /* 每一題可以指定自己的跳字方式（opts.charIn = [from, to]）和打字音效（opts.typeSnd） */
     const cin = opts.charIn;
     if (cin) tl.fromTo(c, { autoAlpha: 0, ...cin[0] }, { autoAlpha: 1, ...cin[1] }, t);
-    else tl.fromTo(c, { autoAlpha: 0, y: 22, scale: 0.6 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.28, ease: "back.out(2)" }, t);
+    else if (soft) tl.fromTo(c, { autoAlpha: 0, y: 16, scale: 0.92, filter: "blur(5px)" }, { autoAlpha: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.34, ease: "out", clearProps: "filter" }, t);
+    else tl.fromTo(c, { autoAlpha: 0, y: FX.reduced ? 0 : 16, scale: FX.reduced ? 1 : 0.92 }, { autoAlpha: 1, y: 0, scale: 1, duration: FX.reduced ? 0.2 : 0.34, ease: "out" }, t);
     tl.call(scrollTo, [c], t);
     if (!/[\s，、。！？「」（）：；…·,.!?]/.test(ch)) tl.call(sfx, [opts.typeSnd || "type", 0.9], t);
     bob(t);
@@ -747,7 +898,7 @@ function typewriter(view, text, opts = {}) {
         const wrap = el("span", "nb", null, parent);
         const l = el("span", "laugh", "（笑）", wrap);
         tl.call(sfx, ["pop", 0.8], t);
-        tl.fromTo(l, { autoAlpha: 0, scale: 2.4, rotation: -30 }, { autoAlpha: 1, scale: 1, rotation: 8, duration: 0.3, ease: "power4.in" }, t);
+        tl.fromTo(l, { autoAlpha: 0, scale: 0.6, rotation: -12 }, { autoAlpha: 1, scale: 1, rotation: 6, ...SPRING.springBouncy }, t);
         tl.call(scrollTo, [l], t);
         t += 0.7;
         glue(parts, pi, wrap, out);
@@ -757,7 +908,7 @@ function typewriter(view, text, opts = {}) {
         const wrap = el("span", "nb", null, parent);
         for (let k = 0; k < 6; k++) {
           const d = el("span", "dot", "·", wrap);
-          tl.fromTo(d, { autoAlpha: 0, y: -30, scale: 0.3 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.25, ease: "back.out(4)" }, t);
+          tl.fromTo(d, { autoAlpha: 0, y: -14, scale: 0.6 }, { autoAlpha: 1, y: 0, scale: 1, ...SPRING.springPop }, t);
           tl.call(scrollTo, [d], t);
           t += 0.2;
         }
@@ -815,13 +966,13 @@ function typewriter(view, text, opts = {}) {
       /* 跳過打字時特效不會播，但螢光筆、紅字、金句這些「結果」要留在畫面上 */
       segs.forEach(s => SEG_END[s.name] && SEG_END[s.name](s.chars));
       const bottom = inner.scrollHeight;
-      if (bottom > viewH) { offset = bottom - viewH + 16; gsap.to(inner, { y: -offset, duration: 0.3 }); }
+      if (bottom > viewH) { offset = bottom - viewH + 16; gsap.to(inner, { y: -offset, duration: 0.35, ease: "out" }); }
       api._finish();
     },
     _finish() {
       if (finished) return;
       finished = true;
-      if (avatar) gsap.to(avatar, { y: 0, duration: 0.2 });
+      if (avatar) gsap.to(avatar, { y: 0, duration: 0.25, ease: "out" });
       api.onDone && api.onDone();
     }
   };
@@ -830,89 +981,80 @@ function typewriter(view, text, opts = {}) {
   return api;
 }
 
-/* ---------- 轉場 ---------- */
-function coverScale(x, y, size) {
-  const dx = Math.max(x, 1920 - x), dy = Math.max(y, 1080 - y);
-  return (Math.hypot(dx, dy) * 2) / size + 0.2;
+/* ---------- 轉場 ----------
+   全部只用「玻璃」和「鏡頭」：不再有一大堆形狀飛來飛去
+   A 鏡片：從按的地方長出一片毛玻璃蓋住畫面 → 換場 → 玻璃慢慢退霧、新畫面輕輕往後退到定位
+   B 玻璃板：四片斜斜的透明玻璃從左邊滑過去（像 iOS 的抽屜）
+   C 快門：上下兩片毛玻璃合起來再打開
+   D 穿越：鏡頭往前衝進畫面、蓋上一層霧 → 新畫面從前面退回定位
+   E 黑場：淡出成黑色再淡入（電影換段落）
+   F 減少動態效果：只有淡入淡出 */
+const SCENE_LAYERS = () => [sceneEl, decoEl];
+function settle(tl, from = 1.035, dur = 0.9) {
+  return tl.fromTo(SCENE_LAYERS(), { scale: from }, { scale: 1, duration: dur, ease: "expo", clearProps: "transform" }, "<");
 }
-
 const TRANS = {
-  /* A 玻璃鏡片：從按的地方長出一片毛玻璃蓋住畫面（舊畫面糊掉），再從右上角縮回去（新畫面從模糊變清楚） */
   A(mid, from = { x: 960, y: 540 }) {
     const L = makeLens(from.x, from.y);
     const tl = gsap.timeline();
-    tl.to(L, { r: L.far(), duration: 0.6, ease: "power3.in", onUpdate: L.draw })
+    tl.to(L, { r: L.far(), duration: 0.6, ease: "inOut", onUpdate: L.draw })
       .call(mid)
-      .call(() => { L.x = 1600; L.y = 300; L.r = L.far(); L.draw(); })
-      .to(L, { r: 0, duration: 0.65, ease: "power3.out", onUpdate: L.draw, onComplete: () => L.el.remove() });
+      .call(() => { L.el.style.clipPath = "none"; });
+    settle(tl.to(L.el, { autoAlpha: 0, duration: 0.6, ease: "out", onComplete: () => L.el.remove() }));
     return tl;
   },
-  /* B 玻璃板：一片片斜斜的彩色玻璃從左邊滑過去 */
   B(mid) {
-    const bars = [];
-    const tints = [C.coral, C.sky, C.yellow, "#B49CFF", C.coral, C.sky];
-    for (let i = 0; i < 6; i++) {
-      const b = el("div", "trans-shape tr-glass tinted", null, transEl);
-      Object.assign(b.style, { width: "460px", height: "1500px", borderRadius: "60px" });
-      b.style.setProperty("--tint", tints[i]);
-      gsap.set(b, { x: -700, y: -210, skewX: -18 });
-      bars.push(b);
+    const panes = [];
+    for (let i = 0; i < 5; i++) {
+      const p = el("div", "trans-shape tr-glass tr-pane", null, transEl);
+      gsap.set(p, { x: -900, y: -210, skewX: -14 });
+      panes.push(p);
     }
     const tl = gsap.timeline();
-    tl.to(bars, { x: (i) => i * 360 - 120, duration: 0.5, ease: "power3.out", stagger: 0.05 })
+    tl.to(panes, { x: (i) => i * 500 - 250, duration: 0.55, ease: "drawer", stagger: 0.05 })
       .call(mid)
-      .to(bars, { x: 2400, duration: 0.5, ease: "power3.in", stagger: 0.05, onComplete: () => bars.forEach(b => b.remove()) }, "+=0.05");
+      .to(panes, { x: 2500, duration: 0.45, ease: "exit", stagger: 0.05, onComplete: () => panes.forEach(p => p.remove()) }, "+=0.04");
+    settle(tl, 1.02, 0.8);
     return tl;
   },
-  /* C 上下兩片毛玻璃合起來再打開 */
   C(mid) {
-    const top = el("div", "trans-shape tr-glass", null, transEl);
-    const bot = el("div", "trans-shape tr-glass", null, transEl);
-    Object.assign(top.style, { width: "1920px", height: "600px", borderRadius: "0 0 80px 80px" });
-    Object.assign(bot.style, { width: "1920px", height: "600px", borderRadius: "80px 80px 0 0" });
+    const top = el("div", "trans-shape tr-glass tr-shutter", null, transEl);
+    const bot = el("div", "trans-shape tr-glass tr-shutter bot", null, transEl);
     gsap.set(top, { y: -640 });
     gsap.set(bot, { y: 1120 });
     const tl = gsap.timeline();
-    tl.to(top, { y: -60, duration: 0.45, ease: "power3.in" })
-      .to(bot, { y: 540, duration: 0.45, ease: "power3.in" }, "<")
-      .to([top, bot], { scaleY: 1.04, duration: 0.08, yoyo: true, repeat: 1, ease: "power1.out" })
+    tl.to(top, { y: -60, duration: 0.5, ease: "drawer" })
+      .to(bot, { y: 540, duration: 0.5, ease: "drawer" }, "<")
       .call(mid)
-      .to(top, { y: -680, duration: 0.55, ease: "power3.inOut", delay: 0.08 })
-      .to(bot, { y: 1140, duration: 0.55, ease: "power3.inOut", onComplete: () => { top.remove(); bot.remove(); } }, "<");
+      .to(top, { y: -680, duration: 0.6, ease: "inOut" }, "+=0.06")
+      .to(bot, { y: 1140, duration: 0.6, ease: "inOut", onComplete: () => { top.remove(); bot.remove(); } }, "<");
+    settle(tl, 1.025, 0.9);
     return tl;
   },
-  /* D 玻璃泡泡風暴：泡泡從四面八方飛進來，畫面變毛玻璃，再全部往外噴開 */
   D(mid) {
-    const n = FX.low ? 12 : 24;
-    const shapes = [];
-    const cover = el("div", "trans-full tr-glass", null, transEl);
-    gsap.set(cover, { autoAlpha: 0 });
-    for (let i = 0; i < n; i++) {
-      const s = makeShape(R(["circle", "circle", "pill", "ring", "star", "half"]), R(200, 420, 1), R([C.coral, C.sky, C.yellow, "#B49CFF", C.white]), transEl);
-      const ang = R(0, Math.PI * 2);
-      gsap.set(s, { x: 960 + Math.cos(ang) * 1700 - 160, y: 540 + Math.sin(ang) * 1300 - 160, rotation: R(-180, 180) });
-      shapes.push(s);
-    }
+    const veil = el("div", "trans-full tr-glass tr-veil", null, transEl);
     const tl = gsap.timeline();
-    tl.to(shapes, { x: () => R(-120, 1720), y: () => R(-120, 900), rotation: () => R(-60, 60), duration: 0.7, ease: "back.out(1.4)", stagger: 0.012 })
-      .to(cover, { autoAlpha: 1, duration: 0.25 }, "-=0.25")
+    tl.fromTo(veil, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.42, ease: "dive" })
+      .to(SCENE_LAYERS(), { scale: 1.14, duration: 0.42, ease: "dive" }, 0)
       .call(mid)
-      .to(cover, { autoAlpha: 0, duration: 0.4 }, "+=0.05")
-      .to(shapes, {
-        x: (i, t) => (gsap.getProperty(t, "x") - 860) * 2.6 + 860,
-        y: (i, t) => (gsap.getProperty(t, "y") - 440) * 2.6 + 440,
-        rotation: () => R(-360, 360), scale: 0.4, duration: 0.7, ease: "power3.in", stagger: 0.008
-      }, "<")
-      .call(() => { shapes.forEach(s => s.remove()); cover.remove(); });
+      .fromTo(SCENE_LAYERS(), { scale: 1.08 }, { scale: 1, duration: 0.95, ease: "expo", clearProps: "transform" })
+      .to(veil, { autoAlpha: 0, duration: 0.55, ease: "out", onComplete: () => veil.remove() }, "<0.04");
     return tl;
   },
-  /* E 翻牌 */
   E(mid) {
+    const k = el("div", "trans-full tr-black", null, transEl);
     const tl = gsap.timeline();
-    tl.to(world, { rotationY: 90, duration: 0.45, ease: "power3.in" })
+    tl.fromTo(k, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.38, ease: "inOut" })
       .call(mid)
-      .fromTo(world, { rotationY: -90 }, { rotationY: 0, duration: 0.55, ease: "back.out(1.4)" })
-      .set(world, { clearProps: "rotationY,transform" });
+      .to(k, { autoAlpha: 0, duration: 0.6, ease: "out", onComplete: () => k.remove() }, "+=0.12");
+    settle(tl, 1.03, 1);
+    return tl;
+  },
+  F(mid) {
+    const tl = gsap.timeline();
+    tl.to(SCENE_LAYERS(), { autoAlpha: 0, duration: 0.25, ease: "out" })
+      .call(mid)
+      .fromTo(SCENE_LAYERS(), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: "out", clearProps: "opacity,visibility" });
     return tl;
   }
 };

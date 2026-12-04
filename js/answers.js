@@ -35,7 +35,7 @@ const ASTYLE = {
   /* Q1 選學校（近、騎車 20 分鐘）：騎車上學。字像腳踏車一樣斜斜衝進來，下面有一條在跑的馬路 */
   1: {
     snd: "spoke", panel: "st-road", prop: "🚲",
-    ch: [{ x: -70, skewX: -35 }, { x: 0, skewX: 0, duration: 0.3, ease: "power3.out" }],
+    ch: [{ x: -44, skewX: -22 }, { x: 0, skewX: 0, duration: 0.32, ease: "out" }],
     deco() {
       const road = bit("", "a-road");
       road.style.setProperty("--c", R(aCols()));
@@ -52,8 +52,8 @@ const ASTYLE = {
         const pin = bit("📍", "a-emoji");
         pin.style.fontSize = R(70, 110, 1) + "px";
         oneShot(pin, gsap.timeline()
-          .fromTo(pin, { x: p.x, y: p.y - 500, autoAlpha: 1 }, { y: p.y, duration: 0.5, ease: "bounce.out" })
-          .to(pin, { scale: 0, autoAlpha: 0, duration: 0.3, ease: "back.in(2)" }, "+=1.6"));
+          .fromTo(pin, { x: p.x, y: p.y - 420, autoAlpha: 1 }, { y: p.y, duration: 0.8, ease: "springBouncy" })
+          .to(pin, { scale: 0.7, autoAlpha: 0, duration: 0.3, ease: "out" }, "+=1.4"));
       });
       every(0.25, 0.45, () => {
         const s = bit("", "a-speed");
@@ -69,7 +69,7 @@ const ASTYLE = {
   /* Q2 老師管很嚴嗎（扣分、紅字）：改考卷。字像印章蓋上去，旁邊一直被紅筆打勾打叉 */
   2: {
     snd: "pencil", panel: "st-paper", prop: "📕",
-    ch: [{ scale: 2.6, rotation: () => R(-25, 25) }, { scale: 1, rotation: 0, duration: 0.2, ease: "power4.in" }],
+    ch: [{ scale: 1.8, rotation: () => R(-14, 14) }, { scale: 1, rotation: 0, duration: 0.2, ease: "power2.in" }],
     deco() {
       every(0.8, 1.3, () => {
         const p = sidePos();
@@ -80,15 +80,15 @@ const ASTYLE = {
         if (Math.random() < 0.45) sfx("scribble", 0.6);
         oneShot(m, gsap.timeline()
           .fromTo($$("path", m), { drawSVG: "0%" }, { drawSVG: "100%", duration: 0.3, ease: "power2.inOut" })
-          .to(m, { autoAlpha: 0, scale: 0.6, duration: 0.3 }, "+=1.1"));
+          .to(m, { autoAlpha: 0, scale: 0.8, duration: 0.3, ease: "out" }, "+=1.1"));
       });
       every(1.7, 2.5, () => {
         const p = sidePos();
         const sc = bit(R(["100", "60", "38", "A+", "59", "B-", "87"]), "a-score");
         gsap.set(sc, { x: p.x, y: p.y - 30 });
         oneShot(sc, gsap.timeline()
-          .fromTo(sc, { scale: 3, autoAlpha: 0, rotation: R(-40, 40) }, { scale: 1, autoAlpha: 1, rotation: R(-14, 14), duration: 0.22, ease: "power4.in" })
-          .to(sc, { y: "+=40", autoAlpha: 0, duration: 0.4, ease: "power2.in" }, "+=1.4"));
+          .fromTo(sc, { scale: 1.8, autoAlpha: 0, rotation: R(-30, 30) }, { scale: 1, autoAlpha: 1, rotation: R(-14, 14), duration: 0.2, ease: "power2.in" })
+          .to(sc, { y: "+=30", autoAlpha: 0, duration: 0.4, ease: "out" }, "+=1.4"));
       });
     }
   },
@@ -96,7 +96,7 @@ const ASTYLE = {
   /* Q3 上課差在哪（實作課、廚師服）：廚房。字像泡泡一樣「啵」冒出來，下面一直冒泡、食材飛來飛去 */
   3: {
     snd: "bloop", panel: "st-kitchen", prop: "👨‍🍳",
-    ch: [{ scale: 0, y: 30 }, { scale: 1, y: 0, duration: 0.55, ease: "elastic.out(1,0.45)" }],
+    ch: [{ scale: 0.4, y: 20 }, { scale: 1, y: 0, ...SPRING.springBouncy }],
     deco() {
       every(0.18, 0.4, () => {
         const sz = R(26, 90, 1);
@@ -124,7 +124,7 @@ const ASTYLE = {
   /* Q4 最愛＆最怕的課（西餐、數學）：數學符號在旁邊飄，字像煎餅一樣翻面落下 */
   4: {
     snd: "wood", panel: "st-grid", prop: "🍝",
-    ch: [{ rotationX: -180, y: -30, transformPerspective: 500 }, { rotationX: 0, y: 0, duration: 0.45, ease: "back.out(1.8)" }],
+    ch: [{ rotationX: -120, y: -20, transformPerspective: 500 }, { rotationX: 0, y: 0, ...SPRING.springPop }],
     deco() {
       every(0.45, 0.8, () => {
         const p = sidePos();
@@ -132,9 +132,9 @@ const ASTYLE = {
         m.style.color = R(aCols());
         m.style.fontSize = R(70, 150, 1) + "px";
         oneShot(m, gsap.timeline()
-          .fromTo(m, { x: p.x, y: p.y, scale: 0, rotation: R(-90, 90) }, { scale: 1, rotation: R(-20, 20), duration: 0.5, ease: "back.out(2.5)" })
+          .fromTo(m, { x: p.x, y: p.y, scale: 0.4, autoAlpha: 0, rotation: R(-60, 60) }, { scale: 1, autoAlpha: 1, rotation: R(-20, 20), duration: 0.6, ease: "springPop" })
           .to(m, { y: "-=" + R(80, 200), rotation: "+=" + R(-60, 60), duration: 2.2, ease: "sine.inOut" }, "<")
-          .to(m, { scale: 0, autoAlpha: 0, duration: 0.3, ease: "back.in(2)" }));
+          .to(m, { scale: 0.7, autoAlpha: 0, duration: 0.3, ease: "out" }));
       });
     }
   },
@@ -142,7 +142,7 @@ const ASTYLE = {
   /* Q5 聽不懂怎麼辦（問同學）：問號一直冒出來，有些會「叮」變成燈泡；字像骨牌一樣倒下來 */
   5: {
     snd: "pip", panel: "st-chat", prop: "❓",
-    ch: [{ rotation: -80, transformOrigin: "0% 100%" }, { rotation: 0, duration: 0.4, ease: "back.out(2.5)" }],
+    ch: [{ rotation: -50, transformOrigin: "0% 100%" }, { rotation: 0, ...SPRING.springPop }],
     deco() {
       every(0.6, 1.1, () => {
         const p = sidePos();
@@ -152,15 +152,15 @@ const ASTYLE = {
         gsap.set(q, { x: p.x, y: p.y - 60 });
         const idea = Math.random() < 0.35;
         const tl = gsap.timeline()
-          .fromTo(q, { scale: 0, rotation: R(-60, 60) }, { scale: 1, rotation: R(-15, 15), duration: 0.45, ease: "back.out(3)" })
+          .fromTo(q, { scale: 0.4, autoAlpha: 0, rotation: R(-40, 40) }, { scale: 1, autoAlpha: 1, rotation: R(-15, 15), duration: 0.6, ease: "springPop" })
           .to(q, { rotation: "+=18", duration: 0.25, yoyo: true, repeat: 3, ease: "sine.inOut" });
         if (idea) {
-          tl.to(q, { scale: 0, duration: 0.12 })
+          tl.to(q, { scale: 0.5, autoAlpha: 0, duration: 0.12, ease: "out" })
             .call(() => { q.textContent = "💡"; q.classList.add("a-emoji"); sfx("idea", 0.5); })
-            .to(q, { scale: 1.2, rotation: 0, duration: 0.35, ease: "back.out(4)" })
-            .to(q, { y: "-=60", autoAlpha: 0, duration: 0.5 }, "+=0.5");
+            .to(q, { scale: 1.15, autoAlpha: 1, rotation: 0, duration: 0.8, ease: "springBouncy" })
+            .to(q, { y: "-=60", autoAlpha: 0, duration: 0.5, ease: "out" }, "+=0.3");
         } else {
-          tl.to(q, { scale: 0, autoAlpha: 0, duration: 0.3, ease: "back.in(2)" });
+          tl.to(q, { scale: 0.7, autoAlpha: 0, duration: 0.3, ease: "out" });
         }
         oneShot(q, tl);
       });
@@ -170,12 +170,12 @@ const ASTYLE = {
   /* Q6 壓力從哪來（未來、證照、手會抖）：時鐘一直走、汗一直滴、閃電；字抖著出現，回答框也會抖 */
   6: {
     snd: "tock", panel: "st-tense", prop: "😰",
-    ch: [{ x: () => R(-16, 16), y: () => R(-16, 16), scale: 1.35 }, { x: 0, y: 0, scale: 1, duration: 0.4, ease: "elastic.out(1.2,0.25)" }],
+    ch: [{ x: () => R(-10, 10), y: () => R(-10, 10), scale: 1.25 }, { x: 0, y: 0, scale: 1, duration: 0.4, ease: "elastic.out(1,0.3)" }],
     deco(ctx) {
       const clock = bit(`<svg viewBox="0 0 100 100" style="width:100%;height:100%;overflow:visible"><circle cx="50" cy="50" r="44" fill="${C.white}" stroke="${C.navy}" stroke-width="7"/><path class="hh" d="M50,50 L50,26" stroke="${C.navy}" stroke-width="7" stroke-linecap="round"/><path class="mh" d="M50,50 L50,14" stroke="${C.red}" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="50" r="5" fill="${C.navy}"/></svg>`);
       Object.assign(clock.style, { width: "170px", height: "170px" });
       gsap.set(clock, { x: 1280, y: 900 });
-      A(gsap.from(clock, { scale: 0, rotation: -180, duration: 0.6, ease: "back.out(2)" }));
+      A(gsap.fromTo(clock, { scale: 0.5, autoAlpha: 0, rotation: -60 }, { scale: 1, autoAlpha: 1, rotation: 0, ...SPRING.springPop }));
       A(gsap.to($(".mh", clock), { rotation: 360, svgOrigin: "50 50", duration: 3, ease: "steps(12)", repeat: -1 }));
       A(gsap.to($(".hh", clock), { rotation: 360, svgOrigin: "50 50", duration: 36, ease: "steps(12)", repeat: -1 }));
       A(gsap.to(clock, { rotation: 6, duration: 0.125, yoyo: true, repeat: -1, ease: "steps(1)" }));
@@ -190,7 +190,7 @@ const ASTYLE = {
         const b = bit(SVG_BOLT);
         Object.assign(b.style, { width: "90px", height: "180px" });
         oneShot(b, gsap.timeline()
-          .fromTo(b, { x: p.x, y: p.y - 90, autoAlpha: 0, rotation: R(-20, 20) }, { autoAlpha: 1, duration: 0.05, yoyo: true, repeat: 5 })
+          .fromTo(b, { x: p.x, y: p.y - 90, autoAlpha: 0, rotation: R(-20, 20) }, { autoAlpha: 1, duration: 0.08, yoyo: true, repeat: 3 })
           .to(b, { autoAlpha: 0, duration: 0.2 }));
       });
       every(2.4, 3.4, () => A(gsap.fromTo(ctx.panel, { x: 0 }, { x: 5, duration: 0.5, ease: "tremble" })));
@@ -200,7 +200,7 @@ const ASTYLE = {
   /* Q7 考爛了怎麼辦（先難過、彈吉他、羊肉爐）：先下雨，然後出太陽、音符一直飄；字像雨滴滴下來，打字是吉他撥弦 */
   7: {
     snd: "pluck", panel: "st-blob", prop: "🎸",
-    ch: [{ y: -60, scaleY: 1.7, scaleX: 0.5 }, { y: 0, scaleY: 1, scaleX: 1, duration: 0.5, ease: "bounce.out" }],
+    ch: [{ y: -40, scaleY: 1.4, scaleX: 0.7 }, { y: 0, scaleY: 1, scaleX: 1, ...SPRING.springBouncy }],
     deco() {
       let sunny = false;
       wait(4.5, () => {
@@ -208,7 +208,7 @@ const ASTYLE = {
         const sun = bit("☀️", "a-emoji");
         sun.style.fontSize = "200px";
         sfx("sparkle", 0.5);
-        A(gsap.fromTo(sun, { x: 1770, y: -320, rotation: -90 }, { y: 40, rotation: 0, duration: 1, ease: "back.out(1.6)" }));
+        A(gsap.fromTo(sun, { x: 1770, y: -320, rotation: -90 }, { y: 40, rotation: 0, duration: 1.1, ease: "springPop" }));
         A(gsap.to(sun, { rotation: 360, duration: 12, ease: "none", repeat: -1, delay: 1 }));
       });
       every(0.06, 0.1, () => {
@@ -233,16 +233,18 @@ const ASTYLE = {
   /* Q8 未來有方向了嗎（想考餐旅科大）：紙飛機飛過去、箭頭往前指、指南針轉一轉指向右邊；字從右邊滑進來 */
   8: {
     snd: "kalimba", panel: "st-ticket", prop: "🧭",
-    ch: [{ x: 90, skewX: 25 }, { x: 0, skewX: 0, duration: 0.32, ease: "power2.out" }],
-    deco() {
+    ch: [{ x: 50, skewX: 16 }, { x: 0, skewX: 0, duration: 0.34, ease: "out" }],
+    deco({ panel }) {
       const cp = bit(`<svg viewBox="0 0 100 100" style="width:100%;height:100%;overflow:visible"><circle cx="50" cy="50" r="44" fill="${C.white}" stroke="${C.navy}" stroke-width="7"/><g class="needle"><path d="M50,50 L86,50 L50,42 Z M50,50 L86,50 L50,58 Z" fill="${C.red}" stroke="${C.navy}" stroke-width="3" stroke-linejoin="round"/><path d="M50,42 L14,50 L50,58 Z" fill="${C.sky}" stroke="${C.navy}" stroke-width="3" stroke-linejoin="round"/></g><circle cx="50" cy="50" r="6" fill="${C.navy}"/></svg>`);
       Object.assign(cp.style, { width: "160px", height: "160px" });
-      gsap.set(cp, { x: 1290, y: 905 });
-      A(gsap.from(cp, { scale: 0, duration: 0.5, ease: "back.out(2)" }));
+      /* 放在框框正下方的中間（左邊是頭像、右邊是按鈕，三個剛好排一排，不會被按鈕蓋住） */
+      const pb = parseFloat(panel.style.top) + parseFloat(panel.style.height);
+      gsap.set(cp, { x: 880, y: gsap.utils.clamp(pb + 16, 905, (pb + 1080) / 2 - 80) });
+      A(gsap.fromTo(cp, { scale: 0.5, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, ...SPRING.springPop }));
       const needle = $(".needle", cp);
       every(3.5, 4.5, () => A(gsap.timeline()
         .to(needle, { rotation: "+=" + R(500, 900), svgOrigin: "50 50", duration: 1.2, ease: "power2.inOut" })
-        .to(needle, { rotation: 0, svgOrigin: "50 50", duration: 0.9, ease: "elastic.out(1.2,0.3)" })));
+        .to(needle, { rotation: 0, svgOrigin: "50 50", duration: 1, ease: "springBouncy" })));
       every(1.5, 2.3, () => {
         const pl = bit(SVG_PLANE);
         Object.assign(pl.style, { width: "130px", height: "86px" });
@@ -255,12 +257,11 @@ const ASTYLE = {
       });
       every(0.9, 1.4, () => {
         const right = Math.random() < 0.5;
-        const a = bit("➜", "a-arrow");
-        a.style.color = R(aCols());
+        const a = bit(ICON.arrow(R(aCols())), "a-arrow");
         oneShot(a, gsap.timeline()
-          .fromTo(a, { x: right ? 1960 : -160, y: R(300, 820) }, { x: right ? 1800 : 10, duration: 0.35, ease: "back.out(2)" })
+          .fromTo(a, { x: right ? 1960 : -160, y: R(300, 820) }, { x: right ? 1800 : 10, duration: 0.6, ease: "springPop" })
           .to(a, { x: "+=30", duration: 0.2, yoyo: true, repeat: 3, ease: "sine.inOut" })
-          .to(a, { x: right ? 2000 : 200, autoAlpha: 0, duration: 0.3, ease: "power2.in" }));
+          .to(a, { x: right ? 2000 : 200, autoAlpha: 0, duration: 0.3, ease: "exit" }));
       });
     }
   },
@@ -268,7 +269,7 @@ const ASTYLE = {
   /* Q9 還好選了這裡（熱音社、好帥、成發上台）：演唱會。舞台燈掃來掃去、下面等化器在跳；字像打燈一樣砸下來 */
   9: {
     snd: "hat", panel: "st-stage", prop: "🎤",
-    ch: [{ y: -110, scale: 1.7, rotation: () => R(-30, 30) }, { y: 0, scale: 1, rotation: 0, duration: 0.35, ease: "back.out(3)" }],
+    ch: [{ y: -70, scale: 1.5, rotation: () => R(-20, 20) }, { y: 0, scale: 1, rotation: 0, ...SPRING.springPop }],
     deco() {
       sfx("spot", 0.7);
       [[60, -30, 0], [1860, 30, 0.15], [960, 0, 0.3]].forEach(([x, rot, d], i) => {
@@ -291,8 +292,8 @@ const ASTYLE = {
         const s = bit("★", "a-note");
         s.style.color = R(aCols());
         oneShot(s, gsap.timeline()
-          .fromTo(s, { x: p.x, y: p.y - 40, scale: 0, rotation: -180 }, { scale: R(1, 1.8), rotation: 0, duration: 0.4, ease: "back.out(3)" })
-          .to(s, { scale: 0, rotation: 180, duration: 0.3, ease: "back.in(2)" }, "+=0.5"));
+          .fromTo(s, { x: p.x, y: p.y - 40, scale: 0.4, autoAlpha: 0, rotation: -90 }, { scale: R(1, 1.6), autoAlpha: 1, rotation: 0, duration: 0.6, ease: "springPop" })
+          .to(s, { scale: 0.6, autoAlpha: 0, rotation: 60, duration: 0.3, ease: "out" }, "+=0.4"));
       });
     }
   },
@@ -300,7 +301,7 @@ const ASTYLE = {
   /* Q10 給學弟妹一句話：很溫柔。愛心、星星、小花慢慢往上飄，四個角落有柔光；字輕輕飄下來 */
   10: {
     snd: "chimeS", panel: "st-letter", prop: "💌",
-    ch: [{ y: -40, scale: 1.5 }, { y: 0, scale: 1, duration: 0.6, ease: "power2.out" }],
+    ch: [{ y: -24, scale: 1.25 }, { y: 0, scale: 1, duration: 0.7, ease: "expo" }],
     deco() {
       [[-150, -150], [1620, -150], [-150, 780], [1620, 780]].forEach(([x, y], i) => {
         const g = bit("", "a-glow");
@@ -308,8 +309,7 @@ const ASTYLE = {
         A(gsap.fromTo(g, { scale: 0.7, autoAlpha: 0.4 }, { scale: 1.15, autoAlpha: 0.9, duration: R(1.8, 2.6), ease: "sine.inOut", yoyo: true, repeat: -1, delay: i * 0.4 }));
       });
       every(0.22, 0.45, () => {
-        const h = bit(R(["♥", "✦", "✿", "★", "♥"]), "a-note");
-        h.style.color = R(aCols());
+        const h = bit(R([ICON.heart, ICON.spark, ICON.heart])(R(aCols())), "a-note");
         const x = R(-40, 1900);
         oneShot(h, gsap.timeline()
           .fromTo(h, { x, y: 1100, scale: R(0.5, 1.3), rotation: R(-30, 30) }, { y: -150, duration: R(6, 9), ease: "none" })
@@ -326,12 +326,12 @@ function answerStyle(q, panel, avatar) {
   panel.classList.add(st.panel);
   const old = Array.from(decoEl.children);
   gsap.killTweensOf(old);
-  gsap.to(old, { scale: 0, autoAlpha: 0, duration: 0.3, stagger: 0.02, ease: "back.in(2)", onComplete: () => old.forEach(e => e.remove()) });
+  gsap.to(old, { scale: 0.8, autoAlpha: 0, duration: 0.3, stagger: 0.015, ease: "out", onComplete: () => old.forEach(e => e.remove()) });
   const prop = el("div", "abs a-prop a-emoji", st.prop, sceneEl);
   gsap.set(prop, { autoAlpha: 0 });
   A(gsap.timeline({ delay: 0.9 })
-    .fromTo(prop, { autoAlpha: 0, scale: 0, rotation: -120 }, { autoAlpha: 1, scale: 1, rotation: 12, duration: 0.5, ease: "back.out(3)", onStart: () => sfx("pop", 0.6) })
-    .call(() => wiggle(prop, 10, 1.4)));
+    .fromTo(prop, { autoAlpha: 0, scale: 0.5, rotation: -40 }, { autoAlpha: 1, scale: 1, rotation: 12, ...SPRING.springBouncy, onStart: () => sfx("pop", 0.6) })
+    .call(() => wiggle(prop, 10, 1.4, 3)));
   wait(0.5, () => st.deco({ panel, avatar }));
   return st;
 }

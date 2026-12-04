@@ -1,5 +1,6 @@
 /* =========================================================
    main.js ｜ 場景管理＋鍵盤控制
+   動態的規則（曲線、彈簧、進出場）都在 fx.js 最上面
    ========================================================= */
 const ST = {
   seen: new Set(),
@@ -45,55 +46,69 @@ fit();
 
 /* ---------- 換場 ---------- */
 function clearScene() {
+  FX.leave.splice(0).forEach(f => { try { f(); } catch (e) {} });
   FX.anims.forEach(a => a.kill());
   FX.anims = [];
   gsap.killTweensOf($$("#scene *, #deco *"));
   sceneEl.innerHTML = "";
   decoEl.innerHTML = "";
   sceneEl.className = "";
-  /* 特效層除了粒子物件池（.pt / .cf）以外全部清掉：貼紙、噴出來的星星、故障條紋…… */
+  /* 特效層除了粒子物件池（.pt / .cf）以外全部清掉：貼紙、噴出來的星星、光圈…… */
   $$(".sticker, #fxLayer > :not(.pt):not(.cf)").forEach(e => { gsap.killTweensOf(e); e.remove(); });
   ST.primary = null;
   ST.skip = null;
   ST.typer = null;
 }
 
+/* 換場：type 是轉場的種類（fx.js 的 TRANS），from 是轉場從哪裡開始（例如按下去的按鈕）
+   系統設定「減少動態效果」→ 一律淡入淡出；低效能模式 → 一律用最省的鏡片 */
 function go(fn, type, from) {
   if (ST.locked) return;
   ST.locked = true;
   ST.primary = null;
   const mid = () => { clearScene(); fn(); };
   if (!type) { mid(); ST.locked = false; return; }
-  const t = FX.low ? "A" : type;
-  sfx("whoosh");
+  const t = FX.reduced ? "F" : FX.low ? "A" : type;
+  sfx("whoosh", 0.8);
   const tl = TRANS[t](mid, from);
   tl.eventCallback("onComplete", () => { ST.locked = false; });
 }
 
-/* ---------- 按鈕 ---------- */
-/* 按鈕閒著的時候：每隔 2.5～4.5 秒隨機做一個小動作（跳一下、歪頭、果凍、點頭），不會兩次一樣 */
-const NUDGES = [
-  (b) => gsap.timeline().to(b, { y: "-=22", duration: 0.18, ease: "power2.out" }).to(b, { y: "+=22", duration: 0.5, ease: "bounce.out" }),
-  (b) => gsap.fromTo(b, { rotation: 0 }, { rotation: 5, duration: 0.7, ease: "wig" }),
-  (b) => gsap.fromTo(b, { skewX: 0 }, { skewX: 10, duration: 0.6, ease: "wig" }),
-  (b) => gsap.timeline().to(b, { rotation: -4, duration: 0.12 }).to(b, { rotation: 4, duration: 0.12 }).to(b, { rotation: 0, duration: 0.4, ease: "elastic.out(1,0.4)" })
-];
-function nudge(b, last = -1) {
-  if (!b.isConnected || b._used) return;
-  let k = Math.floor(Math.random() * NUDGES.length);
-  if (k === last) k = (k + 1) % NUDGES.length;
-  if (!b.matches(":hover")) A(NUDGES[k](b));
-  wait(R(2.5, 4.5), () => nudge(b, k));
+/* ---------- 按鈕 ----------
+   玻璃膠囊＋右邊一個箭頭（不再用「▶」這種字元當圖示）
+   - 滑鼠移上去：放大一點點（彈簧、不回彈）＋一道反光掃過
+   - 按下去的瞬間就縮（Apple：回饋要在按下去的那一刻，不是放開才有）
+   - 閒著的時候：每 5～7.5 秒才提醒一次（反光掃過／輕輕呼吸／往上浮一下），不會一直亂跳 */
+function glint(b) {
+  const g = $(".glint", b);
+  return g ? gsap.fromTo(g, { xPercent: 0 }, { xPercent: 420, duration: 0.9, ease: "inOut" }) : null;
 }
-/* 按鈕顏色要跟背景不一樣：珊瑚／天藍／深藍底用黃色按鈕，其他用珊瑚色 */
+const ATTN = [
+  (b) => glint(b),
+  (b) => gsap.timeline().to(b, { scale: 1.045, duration: 0.24, ease: "out" }).to(b, { scale: 1, ...SPRING.springBouncy }),
+  (b) => glint(b),
+  (b) => gsap.timeline().to(b, { y: b._y - 12, duration: 0.24, ease: "out" }).to(b, { y: b._y, ...SPRING.springBouncy })
+];
+function attention(b, k = 0) {
+  if (!b.isConnected || b._used) return;
+  if (!FX.reduced && !b._hover) { const a = ATTN[k % ATTN.length](b); if (a) A(a); }
+  wait(R(5, 7.5), () => attention(b, k + 1));
+}
+/* 按鈕顏色要跟背景不一樣：珊瑚／天藍／深藍底用黃色按鈕，其他用藍色 */
 function btnOn(bg = FX.bg) { return [C.coral, C.sky, C.navy].includes(bg) ? "yellow" : ""; }
 
 /* 受訪者圓形頭像裡的字（data.js 的 PROFILE.avatar，\n 的地方換行） */
 function avatarHTML() { return PROFILE.avatar.split("\n").map(esc).join("<br>"); }
 
+/* 文字最後面寫「 ▶」的按鈕＝「下一步」：自動換成箭頭圖示 */
 function button(html, x, y, onClick, opts = {}) {
-  const b = el("button", "btn " + (opts.cls || ""), html, sceneEl);
+  const next = / ?▶$/.test(html) || opts.next;
+  const label = html.replace(/ ?▶$/, "");
+  const b = el("button", "btn " + (opts.cls || "") + (next ? " has-ico" : ""),
+    `<span class="btn-label">${label}</span>${next ? ICON.chevron : ""}<i class="glint"></i>`, sceneEl);
+  b.type = "button";
   gsap.set(b, { x, y, xPercent: -50, yPercent: -50 });
+  b._y = y;
   if (opts.z) b.style.zIndex = opts.z;
   animate67(b);
   const fire = () => {
@@ -104,12 +119,27 @@ function button(html, x, y, onClick, opts = {}) {
     onClick(b);
   };
   b.addEventListener("click", fire);
-  /* 一按下去就縮一點（Apple：回饋要在按下的瞬間，不是放開才有） */
-  b.addEventListener("pointerdown", () => { if (!ST.locked && !b._used) gsap.to(b, { scale: 0.95, duration: 0.1, ease: "power2.out", overwrite: "auto" }); });
-  b.addEventListener("mouseenter", () => { sfx("hover"); gsap.to(b, { scale: 1.07, duration: 0.2 }); });
-  b.addEventListener("mouseleave", () => gsap.to(b, { scale: 1, duration: 0.2 }));
+  b.addEventListener("pointerdown", () => {
+    if (!ST.locked && !b._used) gsap.to(b, { scale: 0.96, duration: 0.1, ease: "out", overwrite: "auto" });
+  });
+  const release = () => { if (!b._used) gsap.to(b, { scale: b._hover ? 1.05 : 1, ...SPRING.springPop, overwrite: "auto" }); };
+  b.addEventListener("pointerup", release);
+  b.addEventListener("pointercancel", release);
+  if (FINE) {
+    b.addEventListener("pointerenter", () => {
+      if (b._used || ST.locked) return;
+      b._hover = true;
+      sfx("hover");
+      gsap.to(b, { scale: 1.05, ...SPRING.spring, overwrite: "auto" });
+      glint(b);
+    });
+    b.addEventListener("pointerleave", () => {
+      b._hover = false;
+      if (!b._used) gsap.to(b, { scale: 1, ...SPRING.spring, overwrite: "auto" });
+    });
+  }
   A(popIn(b, { delay: opts.delay || 0 }));
-  wait((opts.delay || 0) + 1.2, () => nudge(b));
+  wait((opts.delay || 0) + 3, () => attention(b));
   if (opts.primary !== false) ST.primary = fire;
   return b;
 }
@@ -138,6 +168,13 @@ function fitPhrases(target, words) {
     target.style.fontSize = Math.floor(fs * avail / widest * 0.98) + "px";
   }
 }
+/* 從天上掉下來的字：重力（越掉越快）→ 落地壓扁一下 → 彈回來 */
+function dropIn(tl, target, at, from = -460) {
+  if (FX.reduced) return tl.fromTo(target, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, ease: "out" }, at);
+  return tl.fromTo(target, { autoAlpha: 1, y: from, rotation: -18 }, { y: 0, rotation: 0, duration: 0.46, ease: "power2.in", onStart: () => sfx("drop", 0.7) }, at)
+    .to(target, { scaleY: 0.8, scaleX: 1.15, transformOrigin: "50% 100%", duration: 0.07, ease: "out" }, ">")
+    .to(target, { scaleY: 1, scaleX: 1, ...SPRING.springBouncy }, ">");
+}
 
 /* =========================================================
    SCENE 00 待機／Play
@@ -149,14 +186,30 @@ function scenePlay() {
   const ring = el("div", "play-ring", null, sceneEl);
   /* 三角形的視覺中心：比外框置中再往右一點點、但不到重心置中那麼右（不然會看起來偏右） */
   const btn = el("div", "play-btn", `<svg viewBox="0 0 100 100"><path class="tri" d="M29,16 L83,50 L29,84Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg>`, sceneEl);
-  btn.addEventListener("mouseenter", () => { if (!ST.locked) { sfx("hover"); gsap.to($("svg", btn), { scale: 1.12, duration: 0.25, ease: "back.out(3)" }); } });
-  btn.addEventListener("mouseleave", () => gsap.to($("svg", btn), { scale: 1, duration: 0.25 }));
+  btn.setAttribute("role", "button");
+  btn.setAttribute("aria-label", "Play");
+  btn.tabIndex = 0;
+  const svg = $("svg", btn);
+  if (FINE) {
+    btn.addEventListener("pointerenter", () => { if (!ST.locked) { sfx("hover"); gsap.to(svg, { scale: 1.1, ...SPRING.springPop, overwrite: "auto" }); } });
+    btn.addEventListener("pointerleave", () => { if (!ST.locked) gsap.to(svg, { scale: 1, ...SPRING.spring, overwrite: "auto" }); });
+  }
+  btn.addEventListener("pointerdown", () => { if (!ST.locked) gsap.to(svg, { scale: 0.9, duration: 0.1, ease: "out", overwrite: "auto" }); });
   const cap = el("div", "abs center-x play-cap", esc("按下去啦，不會爆炸啦"), sceneEl);
   animate67(cap);
-  A(popIn([ring, btn], { stagger: 0.12 }));
-  A(gsap.from(cap, { y: 60, autoAlpha: 0, delay: 0.5, duration: 0.6, ease: "back.out(2)", onStart: () => sfx("swish", 0.6) }));
-  A(gsap.to(ring, { rotation: 360, duration: 16, ease: "none", repeat: -1 }));
-  const breathe = A(gsap.to(btn, { scale: 1.06, duration: 0.9, yoyo: true, repeat: -1, ease: "sine.inOut", delay: 0.8 }));
+  /* 給放映的人看的小提示：鍵盤上要按哪幾個鍵 */
+  const hint = el("div", "abs center-x play-hint", `<span><kbd>F</kbd>全螢幕</span><span><kbd>空白鍵</kbd>下一步</span><span><kbd>M</kbd>音效</span>${FX.reduced ? "<span><kbd>A</kbd>完整動畫</span>" : ""}`, sceneEl);
+  /* 這台電腦開了「減少動態效果」：先講一聲，放映的人才知道為什麼動畫變簡單了 */
+  if (FX.reduced) wait(1.2, () => toast("電腦開了「減少動態效果」，按 A 換回完整動畫"));
+  gsap.set([cap, hint], { autoAlpha: 0 });
+
+  const tl = A(gsap.timeline({ delay: 0.15 }));
+  tl.fromTo(btn, { autoAlpha: 0, scale: 0.86 }, { autoAlpha: 1, scale: 1, ...SPRING.springSlow, onStart: () => sfx("pop", 0.6) })
+    .fromTo(ring, { autoAlpha: 0, scale: 0.92, rotation: -70 }, { autoAlpha: 0.45, scale: 1, rotation: 0, duration: 1.4, ease: "expo" }, 0.06)
+    .add(rise(cap, { sound: "swish", vol: 0.5 }), 0.35)
+    .add(rise(hint, { dist: 14, sound: false, duration: 1 }), 0.8);
+  if (!FX.reduced) A(gsap.to(ring, { rotation: "+=360", duration: 24, ease: "none", repeat: -1, delay: 1.6 }));
+  const breathe = FX.reduced ? null : A(gsap.to(btn, { scale: 1.03, duration: 1.6, yoyo: true, repeat: -1, ease: "sine.inOut", delay: 1.4 }));
   const dvdCall = wait(67, dvd);
 
   const start = () => {
@@ -165,17 +218,20 @@ function scenePlay() {
     SFX.prime();
     sfx("click");
     ST.primary = null;
-    breathe.kill();
+    if (breathe) breathe.kill();
     dvdCall.kill();
     $$(".dvd67").forEach(d => { gsap.killTweensOf(d); d.remove(); });
-    const tl = A(gsap.timeline());
-    tl.to(btn, { scaleY: 0.72, scaleX: 1.18, duration: 0.12, ease: "power2.out" })
-      .to(btn, { scale: 1.15, duration: 0.35, ease: "back.out(3)" })
-      .to($(".tri", btn), { morphSVG: PATHS.star, fill: C.yellow, duration: 0.45, ease: "power2.inOut" }, "<")
-      .to($("svg", btn), { rotation: 216, duration: 0.6, ease: "back.out(2)" }, "<")
-      .call(() => { const c = centerOf(btn); burst(c.x, c.y, 44, 1.2); shake(26); sfx("sparkle"); sfx("pop"); })
-      .to([btn, ring, cap], { scale: 0, autoAlpha: 0, duration: 0.25, ease: "power3.in" }, "<")
-      .call(loading);
+    const c = centerOf(btn);
+    /* 按下去：三角形變成星星（「不會爆炸啦」→ 結果炸了）→ 火花＋光圈 → 整個散掉 */
+    const t = A(gsap.timeline());
+    t.to(btn, { scaleX: 1.08, scaleY: 0.9, duration: 0.1, ease: "out" })
+      .to(btn, { scale: 1.06, ...SPRING.springBouncy })
+      .to($(".tri", btn), { morphSVG: PATHS.star, fill: C.yellow, duration: 0.42, ease: "inOut" }, 0.1)
+      .to(svg, { scale: 1, rotation: 144, ...SPRING.springPop }, 0.1)
+      .call(() => { burst(c.x, c.y, 44, 1.1); ripple(c.x, c.y, { size: 380, scale: 4 }); shake(26); sfx("sparkle"); sfx("pop"); }, [], 0.5)
+      .to([btn, ring], { scale: 1.12, autoAlpha: 0, duration: 0.4, ease: "out" }, 0.62)
+      .add(fadeAway([cap, hint]), 0.5)
+      .call(loading, [], 1.0);
   };
   btn.addEventListener("click", start);
   ST.primary = start;
@@ -194,8 +250,8 @@ function dvd() {
 
 function loading() {
   const L = el("div", "loader", `<div class="loader-label">LOADING</div><div class="loader-pct">0%</div><div class="loader-bar"><div class="loader-fill"></div></div>`, sceneEl);
-  const fill = $(".loader-fill", L), pct = $(".loader-pct", L), label = $(".loader-label", L);
-  A(popIn(L));
+  const fill = $(".loader-fill", L), pct = $(".loader-pct", L), label = $(".loader-label", L), bar = $(".loader-bar", L);
+  A(rise([label, pct, bar], { stagger: 0.06, dist: 24, sound: "tap" }));
   A(gsap.to(label, { scrambleText: { text: "LOADING", chars: "upperCase", speed: 0.5 }, duration: 1, repeat: -1, repeatDelay: 0.25 }));
   const o = { p: 0 };
   const upd = () => { gsap.set(fill, { scaleX: o.p }); pct.textContent = Math.round(o.p * 100) + "%"; };
@@ -204,25 +260,29 @@ function loading() {
     new Promise(r => setTimeout(r, 6000))
   ]);
   /* 衝到 67% 卡住 1 秒（67 會蹺蹺板、進度條在原地發抖），67 跳兩下，再「啪」一聲衝到 100% */
-  A(gsap.timeline()
-    .to(o, { p: 0.67, duration: 0.9, ease: "power2.out", onUpdate: upd, onStart: () => sfx("zip", 0.7) })
+  A(gsap.timeline({ delay: 0.25 })
+    .to(o, { p: 0.67, duration: 0.9, ease: "out", onUpdate: upd, onStart: () => sfx("zip", 0.7) })
     .call(() => {
       pct.innerHTML = `${mark67("67")}%`;
       animate67(pct);
       sfx("wobble");
-      A(gsap.fromTo(pct, { scale: 1.5 }, { scale: 1, duration: 0.8, ease: "elastic.out(1,0.4)" }));
-      A(gsap.fromTo(fill, { x: 0 }, { x: 6, duration: 1, ease: "tremble" }));
+      A(gsap.fromTo(pct, { scale: 1.3 }, { scale: 1, ...SPRING.springBouncy }));
+      if (!FX.reduced) A(gsap.fromTo(fill, { x: 0 }, { x: 4, duration: 1, ease: "tremble" }));
     })
-    .to(pct, { y: -44, scaleY: 1.1, duration: 0.14, ease: "power2.out", yoyo: true, repeat: 1, onStart: () => sfx("boing", 0.5) }, "+=1")
-    .to(pct, { y: -44, scaleY: 1.1, duration: 0.14, ease: "power2.out", yoyo: true, repeat: 1, onStart: () => sfx("boing", 0.5) }, "+=0.06"));
-  Promise.all([fontsReady, sleep(2.65)]).then(() => {
+    .to(pct, { y: -36, duration: 0.16, ease: "out", yoyo: true, repeat: 1, onStart: () => sfx("boing", 0.5) }, "+=1")
+    .to(pct, { y: -36, duration: 0.16, ease: "out", yoyo: true, repeat: 1, onStart: () => sfx("boing", 0.5) }, "+=0.06"));
+  Promise.all([fontsReady, sleep(2.9)]).then(() => {
     A(gsap.to(o, {
-      p: 1, duration: 0.25, ease: "power3.in", onUpdate: upd,
+      p: 1, duration: 0.28, ease: "power3.in", onUpdate: upd,
       onComplete: () => {
+        const r = rectOf(bar);
+        const x = r.x + r.w - 24, y = r.y + r.h / 2;
         shake(20);
         sfx("pop");
-        burst(1460, 560, 30);
-        wait(0.45, () => { ST.locked = false; go(sceneMembers, null); });
+        burst(x, y, 30);
+        ripple(x, y, { size: 160, scale: 5 });
+        A(fadeAway([label, pct, bar], { delay: 0.25, stagger: 0.03 }));
+        wait(0.62, () => { ST.locked = false; go(sceneMembers, null); });
       }
     }));
   });
@@ -243,10 +303,12 @@ const MB_LOOKS = [
 function sceneMembers() {
   ST.scene = "members";
   ST.locked = true;
-  /* 每個人：從某一個角柔和滑進來 → 在中間停一下 → 往對角柔和滑走 → 換下一個（不震、不跳） */
-  const IN = 0.95, HOLD = 1.7, OUT = 0.8;
+  /* 每個人：從某一個角柔和滑進來 → 在中間停一下 → 往對角柔和滑走 → 換下一個（不震、不跳）
+     卡片快停下來時，名字才對焦浮上來、標籤才冒出來；兩旁的形狀比較「近」，會晚一點點才停（視差） */
+  const IN = 1.0, HOLD = 1.65, OUT = 0.75;
   const STEP = IN + HOLD + OUT;
   const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const SIDE_POS = [[170, 335], [1570, 355]];
   const tl = A(gsap.timeline());
   let lastCorner = -1;
 
@@ -257,15 +319,15 @@ function sceneMembers() {
     const block = el("div", "mb-block", null, card);
     block.style.setProperty("--tint", look.bg);
     gsap.set(block, { skewX: -12 });
-    const sides = [makeShape(R(["star", "circle", "tri", "star4"]), 190, look.sides[0], card),
-      makeShape(R(["star", "ring", "pill", "half"]), 170, look.sides[1], card)];
-    gsap.set(sides[0], { x: 170, y: 335 });
-    gsap.set(sides[1], { x: 1570, y: 355 });
+    const sides = [makeShape(R(["circle", "star4"]), 190, look.sides[0], card),
+      makeShape(R(["ring", "pill", "circle"]), 170, look.sides[1], card)];
     const wrap = el("div", "mb-wrap", `<div class="mb-name">${esc(m.name)}</div><div class="mb-meta"><span class="mb-nick">${esc(m.nick)}</span><span class="mb-bio">${mark67(m.bio)}</span></div>`, card);
     const nameEl = $(".mb-name", wrap);
     Object.assign(nameEl.style, { color: look.name, textShadow: look.shadow });
-    $(".mb-nick", wrap).style.setProperty("--tint", look.nick);
-    $(".mb-bio", wrap).style.setProperty("--tint", look.tag);
+    const chips = [$(".mb-nick", wrap), $(".mb-bio", wrap)];
+    chips[0].style.setProperty("--tint", look.nick);
+    chips[1].style.setProperty("--tint", look.tag);
+    gsap.set([nameEl, ...chips], { autoAlpha: 0 });
 
     /* 隨機挑一個角（跟上一個人不同），滑出去就往對角走 */
     let c;
@@ -276,26 +338,43 @@ function sceneMembers() {
 
     const t0 = i * STEP;
     tl.call(() => { setBg(look.bg, IN); sfx("whoosh", 0.4); }, [], t0)
-      .to(card, { x: 0, y: 0, autoAlpha: 1, duration: IN, ease: "power3.out" }, t0)
+      .to(card, { x: 0, y: 0, autoAlpha: 1, duration: IN, ease: "drawer" }, t0)
+      .fromTo(sides, { x: (k) => SIDE_POS[k][0] + cx * 240, y: (k) => SIDE_POS[k][1] + cy * 150 },
+        { x: (k) => SIDE_POS[k][0], y: (k) => SIDE_POS[k][1], duration: IN + 0.3, ease: "drawer" }, t0)
+      .add(rise(nameEl, { dist: 36, duration: 0.85, sound: false }), t0 + IN * 0.42)
+      .fromTo(chips, { autoAlpha: 0, y: 20, scale: 0.94 }, { autoAlpha: 1, y: 0, scale: 1, ...SPRING.spring, stagger: 0.08 }, t0 + IN * 0.6)
       .call(() => sfx("swish", 0.4), [], t0 + IN + HOLD)
       .to(card, { x: -cx * 2300, y: -cy * 1350, duration: OUT, ease: "power2.in" }, t0 + IN + HOLD)
       .set(card, { autoAlpha: 0 }, t0 + STEP);
   });
 
-  /* 全員排成一排「大合照」，一起跳一下，再被吸進中間爆開 */
+  /* 大合照：五個名字從左右兩邊滑進來排好 → 觀景窗對焦 → 「喀嚓」拍一張 → 全部被吸進中間 */
   tl.call(() => {
     const rows = MEMBERS.map((m, i) => {
       const n = el("div", "abs mb-line", `${esc(m.name)}<span>${esc(m.nick)}</span>`, sceneEl);
       gsap.set(n, { x: 960, y: 540 + (i - 2) * 168, xPercent: -50, yPercent: -50 });
       return n;
     });
+    const vf = el("div", "abs vf", "<i></i><i></i><i></i><i></i>", sceneEl);
+    gsap.set(vf, { autoAlpha: 0 });
     A(gsap.timeline()
-      .from(rows, { x: (k) => (k % 2 ? 2700 : -800), rotation: (k) => (k % 2 ? 24 : -24), duration: 0.5, ease: "back.out(1.5)", stagger: { each: 0.13, onStart: () => sfx("swish", 0.6), onComplete: () => sfx("tap") } })
-      .to(rows, { rotation: (k) => (k % 2 ? 2.5 : -2.5), duration: 0.3, ease: "back.out(3)" }, "-=0.2")
-      .to(rows, { y: "-=46", duration: 0.2, ease: "power2.out", yoyo: true, repeat: 1, stagger: 0.06, onStart: () => sfx("boing", 0.6) }, "+=0.2")
-      .call(() => { shake(14); sfx("thud"); }, [], "-=0.05")
-      .to(rows, { x: 960, y: 540, scale: 0.15, rotation: () => R(-200, 200), duration: 0.45, ease: "power4.in", stagger: 0.035, onStart: () => sfx("zip") }, "+=0.45")
-      .call(() => { burst(960, 540, 50, 1.3); flash(0.7); shake(30); sfx("boom", 0.8); ST.locked = false; go(sceneIntro, "D"); }));
+      .fromTo(rows, { x: (k) => 960 + (k % 2 ? 1500 : -1500), rotation: (k) => (k % 2 ? 6 : -6) },
+        { x: 960, rotation: (k) => (k % 2 ? 1.5 : -1.5), duration: 0.9, ease: "drawer", stagger: { each: 0.12, onStart: () => sfx("swish", 0.5) } })
+      .fromTo(vf, { autoAlpha: 0, scale: 1.12 }, { autoAlpha: 1, scale: 1, duration: 0.6, ease: "expo", onStart: () => sfx("blip", 0.6) }, "-=0.3")
+      .to(vf, { scale: 0.975, duration: 0.12, ease: "out", yoyo: true, repeat: 1 }, "+=0.15")
+      .call(() => { flash(0.8); sfx("click"); sfx("shine", 0.6); })
+      .to(rows, { scale: 1.03, duration: 0.1, ease: "out", yoyo: true, repeat: 1 }, "<")
+      .to(vf, { autoAlpha: 0, scale: 1.05, duration: 0.3, ease: "out" }, "+=0.35")
+      .to(rows, { y: 540, scale: 0.2, autoAlpha: 0, rotation: () => R(-30, 30), duration: 0.5, ease: "dive", stagger: { each: 0.035, from: "edges" }, onStart: () => sfx("zip") }, "<")
+      .call(() => {
+        ripple(960, 540, { size: 300, scale: 6 });
+        burst(960, 540, 50, 1.2);
+        flash(0.6);
+        shake(30);
+        sfx("boom", 0.8);
+        ST.locked = false;
+        go(sceneIntro, "D");
+      }));
   }, [], MEMBERS.length * STEP);
 }
 
@@ -311,30 +390,22 @@ function sceneIntro() {
   const chars = split(hero);
   const q = chars[chars.length - 1];
   const sub = el("div", "abs center-x hero-sub", `<span>${esc(INTRO.sub)}</span>`, sceneEl);
+  const pill = $("span", sub);
   const lines = el("div", "hero-lines", INTRO.lines.map(l => `<p>${phraseHTML(l)}</p>`).join(""), sceneEl);
   const ps = $$("p", lines);
-  gsap.set([sub, ...ps], { autoAlpha: 0 });
+  gsap.set([pill, ...ps, q], { autoAlpha: 0 });
 
-  /* 兩條波浪線放在副標題左右兩邊，不壓到大標題 */
-  const sr = rectOf($("span", sub));
-  const sq = [];
-  [[sr.x - 300, -6, C.sky], [sr.x + sr.w + 40, 6, C.yellow]].forEach(([x, r, col]) => {
-    const s = el("div", "abs", `<svg viewBox="0 0 300 80" width="260" height="70" style="overflow:visible"><path d="M8,40 C40,0 70,0 100,40 S160,80 190,40 S250,0 292,40" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="18" stroke-linecap="round"/><path d="M8,40 C40,0 70,0 100,40 S160,80 190,40 S250,0 292,40" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round"/></svg>`, sceneEl);
-    gsap.set(s, { x, y: sr.y + sr.h / 2 - 35, rotation: r });
-    sq.push(...$$("path", s));
-  });
-  gsap.set(sq, { drawSVG: "0%" });
-
+  /* 大標題從下面對焦浮上來（一波一波、越來越快），「？」最後從天上掉下來砸在最後面 */
   const tl = A(gsap.timeline({ delay: 0.3 }));
-  tl.add(slam(chars.slice(0, -1), { stagger: 0.1 }))
-    .call(() => shake(14))
-    .fromTo(q, { autoAlpha: 0, scale: 6, rotation: 60, y: -300 }, { autoAlpha: 1, scale: 1, rotation: 0, y: 0, duration: 0.5, ease: "power4.in" }, "+=0.15")
-    .call(() => { shake(36); sfx("slam"); const c = centerOf(q); burst(c.x, c.y, 30); })
-    .call(() => wiggle(q, 10, 1.4))
-    .to(sq, { drawSVG: "100%", duration: 0.8, ease: "power2.inOut", stagger: 0.1, onStart: () => sfx("draw") }, "<")
-    .add(popIn(sub), "-=0.4")
-    .add(popIn(ps, { stagger: 0.45, ease: "back.out(2)" }), "+=0.1")
-    .call(() => button("開始逼問 ▶", 960, 975, (b) => go(sceneProfile, "D"), { cls: "yellow" }), [], "+=0.3");
+  tl.add(rise(chars.slice(0, -1), { dist: 70, duration: 1, stagger: { amount: 0.42, ease: "power1.out" }, sound: "tap", vol: 0.6 }));
+  dropIn(tl, q, "-=0.45");
+  tl.call(() => { shake(30); sfx("slam", 0.8); const c = centerOf(q); burst(c.x, c.y + 40, 26); }, [], "-=" + (SPRING.springBouncy.duration + 0.07))
+    .call(() => wiggle(q, 8, 1.4, 3.2))
+    /* 副標題的膠囊從中間往兩邊打開 */
+    .fromTo(pill, { autoAlpha: 1, clipPath: "inset(0% 50% 0% 50% round 999px)" },
+      { clipPath: "inset(0% 0% 0% 0% round 999px)", duration: 0.8, ease: "expo", clearProps: "clipPath", onStart: () => sfx("swish", 0.5) }, "-=0.6")
+    .add(rise(ps, { stagger: 0.22, dist: 30, sound: "tap", vol: 0.4 }), "-=0.45")
+    .call(() => button("開始逼問 ▶", 960, 975, (b) => go(sceneProfile, "A", centerOf(b)), { cls: "yellow" }), [], "+=0.3");
 }
 
 /* =========================================================
@@ -360,18 +431,20 @@ function sceneProfile() {
   const rows = $$(".row", card);
   const rarity = $(".card-rarity", card);
   const shine = $(".shine", card);
-  const titleChars = $$(".dotc", title);
-  gsap.set([...tagEls, ...rows, rarity, anon], { autoAlpha: 0 });
+  const dots = $$(".dotc", title);
+  gsap.set([...tagEls, ...rows, rarity, anon, card, ...dots], { autoAlpha: 0 });
 
   const tl = A(gsap.timeline({ delay: 0.2 }));
-  tl.from(title, { x: -500, autoAlpha: 0, duration: 0.5, ease: "back.out(2)", onStart: () => sfx("swish") })
-    .fromTo(titleChars, { autoAlpha: 0, y: -60 }, { autoAlpha: 1, y: 0, duration: 0.25, ease: "back.out(4)", stagger: { each: 0.25, onStart: () => sfx("blip") } })
-    .fromTo(card, { x: 1000, rotationY: 720, rotation: 30, autoAlpha: 0 }, { x: 0, rotationY: 0, rotation: 3, autoAlpha: 1, duration: 1.1, ease: "power3.out", onStart: () => sfx("flip") })
-    .call(() => { shake(22); sfx("thud"); })
-    .fromTo(shine, { x: -300 }, { x: 1000, duration: 0.7, ease: "power2.inOut", onStart: () => sfx("shine") })
-    .add(slam(rarity), "<")
-    .fromTo(tagEls, { autoAlpha: 0, x: -120, rotation: () => R(-8, 8) }, { autoAlpha: 1, x: 0, rotation: () => R(-2, 2), duration: 0.45, ease: "back.out(2.4)", stagger: { each: 0.28, onStart: () => sfx("swish", 0.6) } }, "<0.2")
-    .fromTo(rows, { autoAlpha: 0, x: 60 }, { autoAlpha: 1, x: 0, duration: 0.35, ease: "back.out(2)", stagger: { each: 0.18, onStart: () => sfx("tap") } }, "<")
+  tl.fromTo(title, { x: -60, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 0.8, ease: "expo", onStart: () => sfx("swish") })
+    .fromTo(dots, { autoAlpha: 0, y: -40 }, { autoAlpha: 1, y: 0, ...SPRING.springBouncy, stagger: { each: 0.2, onStart: () => sfx("blip", 0.6) } }, "-=0.4")
+    /* 角色卡：從下面、往後仰的角度立起來（像從桌上拿起一張卡） */
+    .fromTo(card, { autoAlpha: 0, y: 150, rotationX: 24, rotationY: -14, scale: 0.92, transformPerspective: 1600 },
+      { autoAlpha: 1, y: 0, rotationX: 0, rotationY: 0, scale: 1, rotation: 2, ...SPRING.springSlow, duration: 1.1, onStart: () => sfx("flip") }, "-=0.9")
+    .call(() => sfx("thud", 0.6), [], "-=0.55")
+    .fromTo(shine, { x: -300 }, { x: 1000, duration: 0.8, ease: "inOut", onStart: () => sfx("shine") }, "-=0.5")
+    .add(slam(rarity, { rotation: 0 }), "<")
+    .fromTo(tagEls, { autoAlpha: 0, x: -40 }, { autoAlpha: 1, x: 0, duration: 0.7, ease: "expo", stagger: { each: 0.1, onStart: () => sfx("tap", 0.5) } }, "<0.1")
+    .fromTo(rows, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: "expo", stagger: { each: 0.08, onStart: () => sfx("tap", 0.4) } }, "<0.1")
     .call(() => {
       /* 數字跳動：兩個數字一起跳，只讓第一個響、而且只響 10 下，不然會嗶個不停 */
       const firstCount = PROFILE.stats.findIndex(s => s.count);
@@ -381,21 +454,35 @@ function sceneProfile() {
         const o = { n: 0 };
         let lastStep = 0;
         const tw = A(gsap.to(o, {
-          n: s.count, duration: 1.2, ease: "power2.out",
+          n: s.count, duration: 1.2, ease: "out",
           onUpdate: () => {
             const step = Math.floor(tw.progress() * 10);
             if (i === firstCount && step > lastStep) { lastStep = step; sfx("blip", 0.45); }
             v.textContent = (s.prefix || "") + Math.round(o.n) + (s.suffix || "");
           },
-          onComplete: () => { sfx("pop"); v.innerHTML = mark67(s.v); animate67(v); A(gsap.fromTo(v, { scale: 1.5 }, { scale: 1, duration: 0.6, ease: "elastic.out(1,0.4)" })); }
+          onComplete: () => { sfx("pop"); v.innerHTML = mark67(s.v); animate67(v); A(gsap.fromTo(v, { scale: 1.3 }, { scale: 1, ...SPRING.springBouncy })); }
         }));
       });
     })
     /* 數字跳完，卡片下面的小字才安靜地解碼出來 */
-    .fromTo(anon, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: "power2.out", onStart: () => sfx("blip", 0.4) }, "+=1.35")
+    .fromTo(anon, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: "out", onStart: () => sfx("blip", 0.4) }, "+=1.35")
     .to(anon, { scrambleText: { text: PROFILE.anon, chars: "▓▒░", speed: 0.5, revealDelay: 0.25 }, duration: 0.9, ease: "none" }, "<")
-    .call(() => button("然後咧 ▶", 1510, 990, (b) => go(sceneSchool, "A", centerOf(b)), { cls: "small" }), [], "-=0.3");
-  wait(5, () => A(gsap.to(card, { y: -14, rotation: 1, duration: 1.8, ease: "sine.inOut", yoyo: true, repeat: -1 })));
+    .call(() => button("然後咧 ▶", 1510, 990, () => go(sceneSchool, "B"), { cls: "small" }), [], "-=0.3");
+  if (!FX.reduced) wait(5, () => A(gsap.to(card, { y: -12, duration: 2.2, ease: "sine.inOut", yoyo: true, repeat: -1 })));
+
+  /* 滑鼠在畫面上移動：角色卡跟著微微轉向（像拿在手上看） */
+  if (FINE && !FX.reduced) {
+    const rx = gsap.quickTo(card, "rotationX", { duration: 0.7, ease: "out" });
+    const ry = gsap.quickTo(card, "rotationY", { duration: 0.7, ease: "out" });
+    const onMove = (e) => {
+      if (ST.locked) return;
+      const s = stage.getBoundingClientRect();
+      rx(-((e.clientY - s.top) / s.height - 0.5) * 10);
+      ry(((e.clientX - s.left) / s.width - 0.5) * 14);
+    };
+    wait(2.6, () => addEventListener("pointermove", onMove));
+    onLeave(() => removeEventListener("pointermove", onMove));
+  }
 }
 
 /* =========================================================
@@ -408,14 +495,15 @@ function sceneSchool() {
   ambient(10);
   const title = el("div", "abs title sc-title", esc("溪湖高中到底是何方神聖？"), sceneEl);
   const cols = [C.yellow, C.sky, C.coral];
-  const rots = [-3, 2, -2];
+  const rots = [-2, 1.5, -1.5];
   const cards = SCHOOL.map((s, i) => {
-    /* 小字：\n 是建議換行的地方，其他只在標點換行 */
+    /* 小字：\n 是建議換行的地方，其他只在標點換行；大字裡的數字會從 0 跳上去 */
     const small = s.small.split("\n").map(phraseHTML).join("<br>");
-    const c = el("div", "stat-card", `<div class="big">${mark67(s.big)}</div><div class="small">${small}</div>${s.icon ? `<div class="stat-icon">${s.icon}</div>` : ""}`, sceneEl);
+    const num = s.big.match(/\d+/);
+    const big = num && num[0] !== "67" ? esc(s.big).replace(num[0], `<span class="num" data-n="${num[0]}">0</span>`) : mark67(s.big);
+    const c = el("div", "stat-card", `<div class="big">${big}</div><div class="small">${small}</div>${s.icon ? `<div class="stat-icon">${s.icon}</div>` : ""}`, sceneEl);
     c.style.left = 130 + i * 570 + "px";
     c.style.setProperty("--tint", cols[i]);
-    c.style.borderRadius = ["40px", "50% 50% 40px 40px / 30% 30% 40px 40px", "40px 160px 40px 160px"][i];
     gsap.set(c, { autoAlpha: 0 });
     return c;
   });
@@ -427,84 +515,119 @@ function sceneSchool() {
   const icons = $$(".stat-icon", sceneEl);
   gsap.set(icons, { autoAlpha: 0 });
   const note = el("div", "abs src-note", "資料來源：溪湖高中招生簡介（不是我們亂掰的）", sceneEl);
+  gsap.set(note, { autoAlpha: 0 });
   const chars = split(title);
   const tl = A(gsap.timeline({ delay: 0.2 }));
-  tl.add(popIn(chars, { stagger: 0.04 }));
-  cards.forEach((c, i) => {
-    tl.add(slam(c, { rotation: rots[i] }), "+=0.25").call(() => { shake(22); const p = centerOf(c); burst(p.x, p.y - 200, 16); });
-    const ic = $(".stat-icon", c);
-    if (ic) tl.fromTo(ic, { autoAlpha: 0, scale: 0, rotation: -60 }, { autoAlpha: 1, scale: 1, rotation: 14, duration: 0.45, ease: "back.out(3)", onStart: () => sfx("pop", 0.6) }, "-=0.05");
-  });
-  tl.call(() => icons.forEach((ic, i) => A(gsap.to(ic, { rotation: -6, y: -10, duration: 1.1 + i * 0.2, ease: "sine.inOut", yoyo: true, repeat: -1 }))));
-  tl.from(note, { autoAlpha: 0, y: 30, duration: 0.4, onStart: () => sfx("swish", 0.5) })
-    .call(() => button("然後咧 ▶", 1640, 985, () => go(sceneKickoff, "B"), { cls: "small" }));
+  tl.add(rise(chars, { stagger: { amount: 0.5, ease: "power1.in" }, dist: 40, sound: "tap", vol: 0.5 }))
+    /* 三張卡像發牌一樣一張一張放到桌上 */
+    .fromTo(cards, { autoAlpha: 0, y: 160, scale: 0.9, rotation: (i) => rots[i] * 4 },
+      { autoAlpha: 1, y: 0, scale: 1, rotation: (i) => rots[i], ...SPRING.springPop, duration: 0.8, stagger: { each: 0.14, onStart: () => sfx("swish", 0.5), onComplete: () => sfx("tap", 0.7) } }, "-=0.3")
+    .call(() => shake(10), [], "-=0.3")
+    .call(() => {
+      $$(".num", sceneEl).forEach(n => {
+        const o = { v: 0 }, to = +n.dataset.n;
+        A(gsap.to(o, { v: to, duration: 1.1, ease: "expo", onUpdate: () => { n.textContent = Math.round(o.v); } }));
+      });
+    }, [], "-=0.45")
+    .fromTo(icons, { autoAlpha: 0, scale: 0.5, rotation: -30 }, { autoAlpha: 1, scale: 1, rotation: 12, ...SPRING.springBouncy, stagger: { each: 0.12, onStart: () => sfx("pop", 0.5) } }, "<")
+    .call(() => { if (!FX.reduced) icons.forEach((ic, i) => A(gsap.to(ic, { y: -10, rotation: 6, duration: 1.6 + i * 0.25, ease: "sine.inOut", yoyo: true, repeat: -1 }))); })
+    .add(rise(note, { dist: 20, sound: "swish", vol: 0.4 }), "-=0.4")
+    .call(() => button("然後咧 ▶", 1640, 985, () => go(sceneKickoff, "E"), { cls: "small" }));
 }
 
 /* =========================================================
-   SCENE 03-C 大轉場：開始採訪囉 67！（自動接到十題選單，空白鍵可以直接跳過）
+   SCENE 03-C 大轉場：開始採訪囉！（自動接到十題選單，空白鍵可以直接跳過）
+   電影開頭的倒數片頭：圓圈＋十字線，一道光掃一圈換一個數字 3 → 2 → 1
    ========================================================= */
 function sceneKickoff() {
   ST.scene = "kickoff";
   letterbox(false);
   setBg(C.navy);
-  /* 背後旋轉的放射線 */
+  /* 背後慢慢轉的放射線 */
   const n = 24, wedge = 360 / n;
   const rays = el("div", "abs ko-rays", `<svg viewBox="-100 -100 200 200" width="2300" height="2300">${Array.from({ length: n }, (_, i) => {
     const a1 = (i * wedge) * Math.PI / 180, a2 = ((i + 0.5) * wedge) * Math.PI / 180;
-    return `<path d="M0,0 L${(Math.cos(a1) * 150).toFixed(1)},${(Math.sin(a1) * 150).toFixed(1)} L${(Math.cos(a2) * 150).toFixed(1)},${(Math.sin(a2) * 150).toFixed(1)}Z" fill="#fff" fill-opacity="${i % 2 ? 0.05 : 0.16}"/>`;
+    return `<path d="M0,0 L${(Math.cos(a1) * 150).toFixed(1)},${(Math.sin(a1) * 150).toFixed(1)} L${(Math.cos(a2) * 150).toFixed(1)},${(Math.sin(a2) * 150).toFixed(1)}Z" fill="#fff" fill-opacity="${i % 2 ? 0.04 : 0.12}"/>`;
   }).join("")}</svg>`, sceneEl);
-  gsap.set(rays, { x: 960 - 1150, y: 540 - 1150, autoAlpha: 0, scale: 0.2 });
+  gsap.set(rays, { x: 960 - 1150, y: 540 - 1150, autoAlpha: 0 });
 
-  const count = el("div", "abs ko-count", "", sceneEl);
+  const leader = el("div", "abs leader", `<div class="ld-sweep"></div><i class="ld-ring r1"></i><i class="ld-ring r2"></i><i class="ld-h"></i><i class="ld-v"></i><div class="ld-num">3</div>`, sceneEl);
+  const num = $(".ld-num", leader);
   const rec = el("div", "abs ko-rec", "<i></i>REC", sceneEl);
   const line1 = el("div", "abs center-x ko-line1", esc("開始採訪囉"), sceneEl);
   const chars = split(line1);
   const bang = el("span", "ko-bang", "！", line1);
-  gsap.set([rec, ...chars, bang], { autoAlpha: 0 });
+  gsap.set([rec, ...chars, bang, leader], { autoAlpha: 0 });
 
   let done = false;
-  const finish = () => { if (done) return; done = true; ST.skip = null; tl.kill(); go(sceneMenu, "C"); };
+  const finish = () => { if (done) return; done = true; ST.skip = null; tl.kill(); go(sceneMenu, "D"); };
   ST.skip = finish;
 
-  const tl = A(gsap.timeline({ delay: 0.15 }));
-
-  /* 1. 倒數：3 掉下來 → 翻牌變 2 → 壓扁變 1 → 1 像火箭飛走（整段壓在 1.5 秒內） */
-  tl.call(() => { count.textContent = "3"; })
-    .fromTo(count, { autoAlpha: 1, y: -700 }, { y: 0, duration: 0.4, ease: "power3.out", onStart: () => sfx("tick") })
-    .to(count, { rotationY: 90, duration: 0.1, ease: "power2.in", onComplete: () => { count.textContent = "2"; sfx("tick"); } }, "+=0.05")
-    .fromTo(count, { rotationY: -90 }, { rotationY: 0, duration: 0.16, ease: "back.out(2)", immediateRender: false })
-    .to(count, { scaleY: 0.3, scaleX: 1.5, transformOrigin: "50% 100%", duration: 0.1, ease: "power2.in", onComplete: () => { count.textContent = "1"; sfx("tickHi"); } }, "+=0.08")
-    .to(count, { scaleY: 1, scaleX: 1, duration: 0.25, ease: "back.out(3)" })
-    .to(count, { scaleY: 1.6, scaleX: 0.7, y: -1400, duration: 0.3, ease: "power3.in", onStart: () => sfx("zip") })
-
-  /* 2. 放射線從中間轉開 */
-    .call(() => { sfx("boom", 0.6); burst(960, 540, 24, 1); })
-    .to(rays, { autoAlpha: 0.45, scale: 1, rotation: -90, duration: 0.6, ease: "expo.out" })
-    .call(() => { A(gsap.to(rays, { rotation: "+=360", duration: 18, ease: "none", repeat: -1 })); })
-    .fromTo(rec, { autoAlpha: 0, x: -200 }, { autoAlpha: 1, x: 0, duration: 0.35, ease: "back.out(2)", onStart: () => sfx("swish", 0.6) }, "<")
-    .call(() => { A(gsap.to($("i", rec), { autoAlpha: 0.15, duration: 0.5, repeat: -1, yoyo: true, ease: "steps(1)" })); }, [], "<")
-
-  /* 3. 開始採訪囉：五個字一個接一個從下面跳上來 */
-    .fromTo(chars, { autoAlpha: 0, y: 260, scaleY: 0.4, transformOrigin: "50% 100%" },
-      { autoAlpha: 1, y: 0, scaleY: 1, duration: 0.4, ease: "back.out(2.6)", stagger: { each: 0.07, onStart: () => sfx("pip", 0.8) } }, "<0.1")
-
+  const BEAT = 0.42;
+  const tl = A(gsap.timeline({ delay: 0.1 }));
+  /* 1. 倒數片頭：每 0.42 秒掃一圈、換一個數字 */
+  tl.fromTo(leader, { autoAlpha: 0, scale: 1.06 }, { autoAlpha: 1, scale: 1, duration: 0.3, ease: "out" }, 0);
+  ["3", "2", "1"].forEach((d, k) => {
+    tl.call(() => { num.textContent = d; sfx(k === 2 ? "tickHi" : "tick"); }, [], k * BEAT)
+      .fromTo(num, { scale: 1.16, autoAlpha: 0.5 }, { scale: 1, autoAlpha: 1, duration: 0.3, ease: "expo" }, k * BEAT)
+      .fromTo(leader, { "--a": "0deg" }, { "--a": "360deg", duration: BEAT, ease: "none" }, k * BEAT);
+  });
+  const T1 = 3 * BEAT;
+  /* 2. 片頭往鏡頭衝過來散掉 → 一圈光波 → 放射線轉開、REC 亮起來 */
+  tl.to(leader, { scale: 1.7, autoAlpha: 0, duration: 0.34, ease: "dive" }, T1)
+    .call(() => { sfx("boom", 0.6); flash(0.45); ripple(960, 540, { size: 420, scale: 5 }); }, [], T1 + 0.28)
+    .fromTo(rays, { autoAlpha: 0, scale: 0.6, rotation: -40 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 1, ease: "expo" }, T1 + 0.28)
+    .fromTo(rec, { autoAlpha: 0, x: -40 }, { autoAlpha: 1, x: 0, duration: 0.6, ease: "expo", onStart: () => sfx("swish", 0.5) }, T1 + 0.32)
+    .call(() => {
+      if (!FX.reduced) A(gsap.to($("svg", rays), { rotation: 360, duration: 26, ease: "none", repeat: -1 }));
+      A(gsap.to($("i", rec), { autoAlpha: 0.2, duration: 0.5, repeat: -1, yoyo: true, ease: "steps(1)" }));
+    }, [], T1 + 0.32)
+  /* 3. 開始採訪囉：一個字一個字浮上來 */
+    .add(rise(chars, { dist: 110, ...SPRING.springPop, stagger: 0.06, sound: "pip", vol: 0.7 }), T1 + 0.38);
   /* 4. 「！」從天上掉下來砸在最後面，前面的字被震得跳一下 */
-    .fromTo(bang, { autoAlpha: 1, y: -900, rotation: 0 }, { y: 0, rotation: 10, duration: 0.45, ease: "hop", onStart: () => sfx("drop", 0.8) }, "-=0.1")
-    .call(() => { sfx("slam", 0.7); const c = { x: centerOf(bang).x, y: centerOf(line1).y }; burst(c.x, c.y, 30, 1.1); confetti(30, true); }, [], "<0.22")
-    .to(chars, { y: -50, duration: 0.14, ease: "power2.out", yoyo: true, repeat: 1, stagger: { each: 0.04, from: "end" } }, "<")
-    .call(() => sfx("fanfare", 0.8))
-
-  /* 5. 全部被吸進中間的漩渦 → 選題 */
-    .to([line1, rec], { scale: 0, rotation: 200, autoAlpha: 0, duration: 0.4, ease: "back.in(1.6)", stagger: 0.05, onStart: () => sfx("zip") }, "+=0.9")
-    .to(rays, { scale: 0, rotation: "+=540", duration: 0.5, ease: "power3.in" }, "<0.1")
-    .call(finish);
+  dropIn(tl, bang, T1 + 0.72, -720);
+  tl.call(() => {
+    sfx("slam", 0.7);
+    const c = { x: centerOf(bang).x, y: centerOf(line1).y };
+    burst(c.x, c.y, 30, 1.1);
+    confetti(30, true);
+    shake(24);
+  }, [], T1 + 0.72 + 0.46)
+    .to(chars, { y: -30, duration: 0.14, ease: "out", yoyo: true, repeat: 1, stagger: { each: 0.035, from: "end" } }, T1 + 0.72 + 0.46)
+    .call(() => sfx("fanfare", 0.8), [], T1 + 0.72 + 0.5)
+  /* 5. 收掉 → 十題選單 */
+    .to([line1, rec], { autoAlpha: 0, scale: 1.05, duration: 0.35, ease: "out" }, T1 + 2.25)
+    .call(finish, [], T1 + 2.3);
 }
 
 /* =========================================================
    SCENE 04 十題選單
    ========================================================= */
 const CARD_COLORS = [C.coral, C.sky, C.yellow, C.white, C.navy];
-const CARD_RADII = ["40px", "150px 150px 30px 30px", "30px 120px 30px 120px", "50%", "20px 20px 100px 20px"];
+
+/* 題目卡：滑鼠在卡片上移動 → 卡片朝滑鼠的方向微微傾斜（像拿在手上的實體卡） */
+function tiltOnHover(c) {
+  const rx = gsap.quickTo(c, "rotationX", { duration: 0.5, ease: "out" });
+  const ry = gsap.quickTo(c, "rotationY", { duration: 0.5, ease: "out" });
+  c.addEventListener("pointerenter", () => {
+    if (ST.locked) return;
+    c._hover = true;
+    sfx("hover");
+    gsap.to(c, { scale: 1.06, ...SPRING.spring, overwrite: "auto" });
+  });
+  c.addEventListener("pointermove", (e) => {
+    if (ST.locked || !c._hover) return;
+    const r = c.getBoundingClientRect();
+    ry(((e.clientX - r.left) / r.width - 0.5) * 16);
+    rx(-((e.clientY - r.top) / r.height - 0.5) * 16);
+  });
+  c.addEventListener("pointerleave", () => {
+    c._hover = false;
+    if (ST.locked) return;
+    rx(0); ry(0);
+    gsap.to(c, { scale: 1, ...SPRING.spring, overwrite: "auto" });
+  });
+}
 
 function sceneMenu() {
   ST.scene = "menu";
@@ -526,24 +649,21 @@ function sceneMenu() {
     c.style.left = col * 340 + "px";
     c.style.top = row * 380 + "px";
     c.style.setProperty("--tint", CARD_COLORS[ci]);
-    c.style.borderRadius = CARD_RADII[(i + row) % 5];
     c.dataset.color = CARD_COLORS[ci];
     c.dataset.id = q.id;
+    c.setAttribute("role", "button");
     if (ST.seen.has(q.id)) {
-      const st = el("div", "stamp", "吃過了", c);
-      /* 剛看完的這張先維持原本的顏色，等「已看」章蓋下去才變灰 */
+      /* 看過的題目：右上角蓋一個圓形的「吃過了」章 */
+      const st = el("div", "seal", "<b>吃過了</b>", c);
+      /* 剛看完的這張先維持原本的顏色，等章蓋下去才變灰 */
       if (q.id === ST.justSeen) gsap.set(st, { autoAlpha: 0 });
       else c.classList.add("seen");
     }
     c.addEventListener("click", () => openQuestion(q.id));
-    c.addEventListener("mouseenter", () => {
-      if (ST.locked) return;
-      sfx("hover");
-      gsap.to(c, { scale: 1.07, rotation: R([-3, -2, 2, 3]), duration: 0.3, ease: "back.out(3)", overwrite: "auto" });
-    });
-    c.addEventListener("mouseleave", () => { if (!ST.locked) gsap.to(c, { scale: 1, rotation: 0, duration: 0.3, ease: "power2.out", overwrite: "auto" }); });
+    if (FINE && !FX.reduced) tiltOnHover(c);
     return c;
   });
+  gsap.set(cards, { transformPerspective: 900 });
 
   /* 進度條：從看這題之前的數字開始，再長到現在的數字（重看舊題目不會多算） */
   const prevN = Math.max(0, ST.seen.size - (ST.justSeen && ST.newSeen ? 1 : 0));
@@ -552,39 +672,49 @@ function sceneMenu() {
   gsap.set($(".pfill", prog), { scaleX: prevN / 10 });
 
   const tl = A(gsap.timeline());
-  tl.add(popIn(split(title), { stagger: 0.035 }));
+  tl.add(rise(split(title), { stagger: { amount: 0.4 }, dist: 34, sound: "tap", vol: 0.5 }));
   if (first) {
-    tl.fromTo(cards,
-      { x: () => R(-1600, 1600), y: () => R(-1100, 1100), rotation: () => R(-200, 200), autoAlpha: 0 },
-      { x: 0, y: 0, rotation: () => R(-10, 10), autoAlpha: 1, duration: 0.75, ease: "power3.out", stagger: { each: 0.07, onStart: () => sfx("swish", 0.5), onComplete: () => sfx("tap", 0.8) } }, "-=0.3")
-      .to(cards, { rotation: 0, duration: 0.5, ease: "back.out(3)", stagger: 0.03 });
+    /* 第一次：十張卡從中間往外一波一波冒出來 */
+    tl.fromTo(cards, { autoAlpha: 0, y: 70, scale: 0.86 },
+      { autoAlpha: 1, y: 0, scale: 1, ...SPRING.springPop, stagger: { each: 0.05, grid: [2, 5], from: "center", onStart: () => sfx("tap", 0.6) } }, "-=0.35");
   } else {
+    /* 看完一題回來：剛看完的卡先大大的停在畫面中央，再飛回自己的位置；其他卡從它旁邊一圈一圈冒出來 */
     const back = cards.find(c => +c.dataset.id === ST.justSeen);
     const others = cards.filter(c => c !== back);
-    tl.fromTo(others, { y: -1100, rotation: () => R(-30, 30) }, { y: 0, rotation: 0, duration: 0.7, ease: "bounce.out", stagger: { each: 0.04, onComplete: () => sfx("tap", 0.8) } }, 0);
+    const bi = back ? cards.indexOf(back) : 2;
+    const dist = (t) => { const k = cards.indexOf(t); return Math.hypot(Math.floor(k / 5) - Math.floor(bi / 5), (k % 5) - (bi % 5)); };
+    tl.fromTo(others, { autoAlpha: 0, y: 40, scale: 0.9 },
+      { autoAlpha: 1, y: 0, scale: 1, ...SPRING.springPop, stagger: (i, t) => 0.2 + dist(t) * 0.07, onStart: () => sfx("tap", 0.6) }, 0);
     if (back) {
-      /* 剛看完的卡先大大的停在畫面中央，再飛回自己的位置 */
       const p = centerOf(back);
-      gsap.set(back, { x: 960 - p.x, y: 540 - p.y, scale: 2.2, rotation: -6, zIndex: 30 });
-      tl.to(back, { x: 0, y: 0, scale: 1, rotation: 0, duration: 0.8, ease: "back.out(1.3)", onStart: () => sfx("flip"), onComplete: () => gsap.set(back, { zIndex: "" }) }, 0.35)
+      gsap.set(back, { x: 960 - p.x, y: 540 - p.y, scale: 1.7, zIndex: 30 });
+      tl.to(back, { x: 0, y: 0, scale: 1, ...SPRING.springSlow, onStart: () => sfx("flip", 0.7), onComplete: () => gsap.set(back, { zIndex: "" }) }, 0.25)
         .call(() => {
-          const st = $(".stamp", back);
-          A(gsap.fromTo(st, { autoAlpha: 0, scale: 3 }, { autoAlpha: 1, scale: 1, duration: 0.3, ease: "power4.in", onComplete: () => { back.classList.add("seen"); shake(18); sfx("stamp"); } }));
-        }, [], 1.25);
+          const st = $(".seal", back);
+          if (!st) return;
+          /* 印章：往下蓋（越來越快）→ 碰到卡片那一下才有聲音、卡片才變灰 */
+          A(gsap.timeline()
+            .fromTo(st, { autoAlpha: 0, scale: 1.8, rotation: -40 }, { autoAlpha: 1, scale: 1, rotation: -14, duration: 0.2, ease: "power2.in" })
+            .call(() => { back.classList.add("seen"); shake(12); sfx("stamp"); })
+            .to(st, { scale: 0.95, duration: 0.06, ease: "out" })
+            .to(st, { scale: 1, ...SPRING.springPop }));
+        }, [], 1.05);
     }
   }
-  tl.from(prog, { autoAlpha: 0, x: -80, duration: 0.4 }, "<")
+  tl.fromTo(prog, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: "expo" }, "<")
     .to($(".pfill", prog), {
-      scaleX: ST.seen.size / 10, duration: 0.6, ease: "power2.out", onStart: () => sfx("blip"),
+      scaleX: ST.seen.size / 10, duration: 0.9, ease: "expo", onStart: () => sfx("blip"),
       onComplete: () => {
         if (prevN === ST.seen.size) return;
         ptxt.textContent = `已吃 ${ST.seen.size} / 10`;
         sfx("pop", 0.5);
-        A(gsap.fromTo(ptxt, { scale: 1.45, color: C.coral }, { scale: 1, color: C.navy, duration: 0.6, ease: "back.out(3)" }));
+        A(gsap.fromTo(ptxt, { scale: 1.3 }, { scale: 1, ...SPRING.springBouncy }));
+        A(gsap.fromTo(ptxt, { color: C.coral }, { color: "#1D1D1F", duration: 0.8, ease: "out" }));
       }
     })
     .call(() => {
-      cards.forEach(c => A(gsap.to(c, { y: R(-12, -4), duration: R(1.4, 2.2), ease: "sine.inOut", yoyo: true, repeat: -1 })));
+      /* 卡片輕輕上下浮（用 yPercent，不會跟進場、滑鼠傾斜打架） */
+      if (!FX.reduced) cards.forEach((c, i) => A(gsap.to(c, { yPercent: R(-3, -1.5), duration: R(1.8, 2.6), ease: "sine.inOut", yoyo: true, repeat: -1, delay: i * 0.08 })));
       ST.justSeen = null;
       if (ST.seen.size === 10 && !ST.unlocked) wait(0.6, unlockSequence);
       else if (ST.seen.size >= 5 && !ST.intermission) wait(0.5, intermission);
@@ -598,7 +728,7 @@ function openQuestion(id) {
   const card = $(`.qcard[data-id="${id}"]`);
   if (!card) { ST.locked = false; return; }
   sfx("click");
-  wait(0.15, () => sfx("zip"));
+  wait(0.15, () => sfx("zip", 0.7));
   const cards = $$(".qcard");
   gsap.killTweensOf(cards);
   const c = centerOf(card);
@@ -609,21 +739,24 @@ function openQuestion(id) {
   /* 開題的方式輪流換，不會十題都一樣：鏡頭衝進去／其他卡掉下去／其他卡翻走 */
   const others = cards.filter(x => x !== card);
   const v = ST.openI = ((ST.openI ?? -1) + 1) % 3;
-  const tl = gsap.timeline().to(card, { scale: 0.88, duration: 0.15, ease: "power2.out" });
+  const tl = gsap.timeline()
+    .to(cards, { rotationX: 0, rotationY: 0, duration: 0.2, ease: "out" }, 0)
+    .to(card, { scale: 0.94, duration: 0.1, ease: "out" }, 0)
+    .to(card, { scale: 1.06, ...SPRING.springPop }, 0.1);
   if (v === 0) {
-    tl.set(grid, { transformOrigin: `${c.x - g.x}px ${c.y - g.y}px` })
-      .to(grid, { scale: 4.5, duration: 0.65, ease: "power3.in" });
+    tl.set(grid, { transformOrigin: `${c.x - g.x}px ${c.y - g.y}px` }, 0.1)
+      .to(grid, { scale: 3.2, duration: 0.62, ease: "dive" }, 0.12);
   } else if (v === 1) {
-    tl.to(others, { y: 1300, rotation: () => R(-70, 70), duration: 0.6, ease: "power2.in", stagger: { each: 0.03, from: "random" } })
-      .to(card, { scale: 1.2, rotation: 360, duration: 0.6, ease: "back.inOut(1.6)" }, "<");
+    tl.to(others, { y: 1250, rotation: () => R(-35, 35), duration: 0.6, ease: "power2.in", stagger: { each: 0.025, from: "random" } }, 0.05);
   } else {
-    tl.to(others, { rotationY: 90, autoAlpha: 0, duration: 0.3, ease: "power2.in", stagger: { each: 0.035, from: "edges" } })
-      .to(card, { y: "-=40", duration: 0.2, ease: "power2.out", yoyo: true, repeat: 1 }, "<0.15");
+    tl.to(others, { rotationY: 90, autoAlpha: 0, duration: 0.32, ease: "exit", stagger: { each: 0.03, from: "edges" } }, 0.05)
+      .to(card, { y: -24, duration: 0.25, ease: "out" }, 0.1);
   }
-  tl.to(".mn-title, .progress", { autoAlpha: 0, duration: 0.3 }, "<")
-    .to(L, { r: L.far(), duration: 0.55, ease: "power3.in", onUpdate: L.draw }, v === 0 ? "<0.12" : "-=0.2")
-    .call(() => { clearScene(); sceneQuestion(id, color); })
-    .to(L.el, { autoAlpha: 0, duration: 0.45, onComplete: () => { L.el.remove(); ST.locked = false; } });
+  tl.to(".mn-title, .progress", { autoAlpha: 0, y: -12, duration: 0.3, ease: "out" }, 0)
+    .to(L, { r: L.far(), duration: 0.55, ease: "inOut", onUpdate: L.draw }, v === 0 ? 0.2 : 0.3)
+    .call(() => { clearScene(); sceneQuestion(id, color); L.el.style.clipPath = "none"; })
+    .to(L.el, { autoAlpha: 0, duration: 0.6, ease: "out", onComplete: () => { L.el.remove(); ST.locked = false; } })
+    .fromTo([sceneEl, decoEl], { scale: 1.04 }, { scale: 1, duration: 0.9, ease: "expo", clearProps: "transform" }, "<");
 }
 
 /* =========================================================
@@ -635,47 +768,48 @@ function centerText(node) {
 
 /* 每一題的標題都用不同方式登場（index = 題號 - 1） */
 const Q_INTRO = [
-  /* Q1 打字機：一個字一個字跳出來 */
+  /* Q1 打字機：一個字一個字出現 */
   (c) => gsap.timeline()
-    .fromTo(c, { autoAlpha: 0, scale: 1.6 }, { autoAlpha: 1, scale: 1, duration: 0.2, ease: "back.out(3)", stagger: { each: 0.07, onStart: () => sfx("type") } }),
+    .fromTo(c, { autoAlpha: 0, scale: 1.25 }, { autoAlpha: 1, scale: 1, duration: 0.22, ease: "out", stagger: { each: 0.06, onStart: () => sfx("type") } }),
   /* Q2 翻牌：每個字從上面翻下來 */
   (c) => gsap.timeline().call(() => sfx("flip"))
-    .fromTo(c, { rotationX: -100, autoAlpha: 0, transformOrigin: "50% 0%" }, { rotationX: 0, autoAlpha: 1, duration: 0.6, ease: "back.out(2)", stagger: { each: 0.05, onStart: () => sfx("tap", 0.7) } }),
+    .fromTo(c, { rotationX: -95, autoAlpha: 0, transformOrigin: "50% 0%", transformPerspective: 600 }, { rotationX: 0, autoAlpha: 1, ...SPRING.springPop, stagger: { each: 0.045, onStart: () => sfx("tap", 0.6) } }),
   /* Q3 輸送帶：整排從左邊滑進來 */
   (c) => gsap.timeline().call(() => sfx("whoosh"))
-    .fromTo(c, { x: -1500, skewX: 35, autoAlpha: 0 }, { x: 0, skewX: 0, autoAlpha: 1, duration: 0.8, ease: "power3.out", stagger: { each: 0.035, from: "end" } })
-    .call(() => sfx("thud"), [], "-=0.2"),
-  /* Q4 爆炸後吸回來 */
+    .fromTo(c, { x: -900, skewX: 24, autoAlpha: 0 }, { x: 0, skewX: 0, autoAlpha: 1, duration: 0.9, ease: "expo", stagger: { each: 0.03, from: "end" } })
+    .call(() => sfx("thud", 0.7), [], "-=0.45"),
+  /* Q4 散開的字被吸回來 */
   (c) => gsap.timeline().call(() => sfx("zip"))
-    .fromTo(c, { x: () => R(-900, 900), y: () => R(-500, 500), rotation: () => R(-360, 360), scale: () => R(0.3, 2.2), autoAlpha: 0 },
-      { x: 0, y: 0, rotation: 0, scale: 1, autoAlpha: 1, duration: 1, ease: "power3.out", stagger: { each: 0.02, from: "random" } })
-    .call(() => { sfx("thud"); shake(14); }, [], "-=0.15"),
+    .fromTo(c, { x: () => R(-700, 700), y: () => R(-380, 380), rotation: () => R(-120, 120), scale: () => R(0.4, 1.6), autoAlpha: 0 },
+      { x: 0, y: 0, rotation: 0, scale: 1, autoAlpha: 1, duration: 1, ease: "expo", stagger: { each: 0.02, from: "random" } })
+    .call(() => { sfx("thud"); shake(12); }, [], "-=0.5"),
   /* Q5 一個字一個字砸下來 */
-  (c) => slam(c, { stagger: 0.07 }),
+  (c) => slam(c, { stagger: 0.06 }),
   /* Q6 波浪：從中間往兩邊彈起來 */
   (c) => gsap.timeline()
-    .fromTo(c, { y: 170, scaleY: 0.2, autoAlpha: 0 }, { y: 0, scaleY: 1, autoAlpha: 1, duration: 0.8, ease: "elastic.out(1,0.5)", stagger: { each: 0.045, from: "center", onStart: () => sfx("blip", 0.6) } }),
-  /* Q7 旋轉門：每個字轉兩圈進來 */
+    .fromTo(c, { y: 120, scaleY: 0.5, autoAlpha: 0 }, { y: 0, scaleY: 1, autoAlpha: 1, ...SPRING.springBouncy, stagger: { each: 0.04, from: "center", onStart: () => sfx("blip", 0.5) } }),
+  /* Q7 旋轉門：每個字轉半圈進來 */
   (c) => gsap.timeline().call(() => sfx("flip"))
-    .fromTo(c, { rotationY: -540, scale: 0.3, autoAlpha: 0 }, { rotationY: 0, scale: 1, autoAlpha: 1, duration: 0.9, ease: "back.out(1.6)", stagger: { each: 0.04, onComplete: () => sfx("tap", 0.6) } }),
-  /* Q8 俄羅斯方塊：從畫面上方外面、不同高度掉下來 */
+    .fromTo(c, { rotationY: -180, scale: 0.6, autoAlpha: 0, transformPerspective: 600 }, { rotationY: 0, scale: 1, autoAlpha: 1, ...SPRING.springPop, duration: 0.8, stagger: { each: 0.04, onComplete: () => sfx("tap", 0.5) } }),
+  /* Q8 俄羅斯方塊：從畫面上方外面、不同高度掉下來，「喀」一聲卡進位置 */
   (c) => gsap.timeline().call(() => sfx("drop", 0.7))
-    .fromTo(c, { y: () => -R(1150, 1600), autoAlpha: 1 }, { y: 0, duration: 1, ease: "bounce.out", stagger: { each: 0.05, from: "random", onComplete: () => sfx("tap") } }),
+    .fromTo(c, { y: () => -R(900, 1300), autoAlpha: 1 }, { y: 0, duration: 0.6, ease: "power2.in", stagger: { each: 0.05, from: "random", onComplete: () => sfx("tap", 0.8) } })
+    .call(() => shake(10)),
   /* Q9 從兩邊 Q 彈出來 */
   (c) => gsap.timeline()
-    .fromTo(c, { scale: 0, rotation: () => R(-120, 120), autoAlpha: 0 }, { scale: 1, rotation: 0, autoAlpha: 1, duration: 1, ease: "elastic.out(1,0.4)", stagger: { each: 0.045, from: "edges", onStart: () => sfx("pop", 0.6) } }),
+    .fromTo(c, { scale: 0.3, rotation: () => R(-60, 60), autoAlpha: 0 }, { scale: 1, rotation: 0, autoAlpha: 1, ...SPRING.springBouncy, stagger: { each: 0.04, from: "edges", onStart: () => sfx("pop", 0.5) } }),
   /* Q10 浮上來，再用螢光筆畫底線 */
   (c, qt) => gsap.timeline()
-    .fromTo(c, { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.5, ease: "power2.out", stagger: { each: 0.04, onStart: () => sfx("tap", 0.6) } })
+    .add(rise(c, { stagger: 0.035, dist: 40, sound: "tap", vol: 0.5 }))
     .call(() => {
       const r = rectOf(qt);
       const u = el("div", "abs", `<svg viewBox="0 0 1000 40" preserveAspectRatio="none" style="width:100%;height:100%;overflow:visible"><path d="M5,22 C200,8 420,34 640,18 S900,10 995,24" fill="none" stroke="${C.yellow}" stroke-width="16" stroke-linecap="round"/></svg>`, sceneEl);
       Object.assign(u.style, { left: r.x + r.w * 0.1 + "px", top: r.y + r.h + 6 + "px", width: r.w * 0.8 + "px", height: "40px" });
       sfx("draw");
-      A(gsap.fromTo($("path", u), { drawSVG: "0%" }, { drawSVG: "100%", duration: 0.6, ease: "power2.inOut" }));
-    })
+      A(gsap.fromTo($("path", u), { drawSVG: "0%" }, { drawSVG: "100%", duration: 0.7, ease: "inOut" }));
+    }, [], "-=0.3")
 ];
-/* 每一題角落的主題小圖示 */
+/* 每一題角落的主題小圖示（放在一個玻璃圓框裡） */
 const Q_ICON = ["🏫", "📏", "🥄", "📚", "🤔", "😵", "📝", "🧭", "🎸", "💬"];
 
 function sceneQuestion(id, color) {
@@ -689,28 +823,29 @@ function sceneQuestion(id, color) {
   const qt = el("div", "qtext", esc(q.q), sceneEl);
   const chars = split(qt);
   centerText(qt);
-  const bubble = el("div", "abs bubble", "···", sceneEl);
-  gsap.set(bubble, { x: 520, y: 900, autoAlpha: 0 });
-  const icon = el("div", "abs q-icon", Q_ICON[(id - 1) % Q_ICON.length], sceneEl);
+  /* 學長「正在輸入……」的泡泡（像 iMessage 的三個點） */
+  const bubble = el("div", "abs bubble", "<i></i><i></i><i></i>", sceneEl);
+  gsap.set(bubble, { x: 560, y: 905, autoAlpha: 0 });
+  const icon = el("div", "abs q-icon", `<span>${Q_ICON[(id - 1) % Q_ICON.length]}</span>`, sceneEl);
   gsap.set(icon, { autoAlpha: 0 });
 
   const tl = A(gsap.timeline());
-  tl.fromTo(badge, { scale: 5, autoAlpha: 0, rotation: -30 }, { scale: 1, autoAlpha: 1, rotation: -4, duration: 0.4, ease: "power4.in" })
-    .call(() => { shake(18); sfx("thud"); wiggle(badge, -1, 2.4); })
-    .add(Q_INTRO[(id - 1) % Q_INTRO.length](chars, qt), "-=0.1")
-    .fromTo(icon, { autoAlpha: 0, scale: 0, rotation: -200 }, { autoAlpha: 1, scale: 1, rotation: -8, duration: 0.7, ease: "back.out(2.5)", onStart: () => sfx("pop") }, "-=0.2")
-    .call(() => A(gsap.to(icon, { y: -24, rotation: 8, duration: 1.3, ease: "sine.inOut", yoyo: true, repeat: -1 })))
+  tl.add(slam(badge, { rotation: -4, from: 1.6 }))
+    .call(() => { shake(14); wiggle(badge, -2, 2.4, 3.5); })
+    .add(Q_INTRO[(id - 1) % Q_INTRO.length](chars, qt), "-=0.25")
+    .fromTo(icon, { autoAlpha: 0, scale: 0.6, rotation: -30 }, { autoAlpha: 1, scale: 1, rotation: -6, ...SPRING.springBouncy, onStart: () => sfx("pop") }, "-=0.2")
+    .call(() => { if (!FX.reduced) A(gsap.to(icon, { y: -18, rotation: 6, duration: 1.7, ease: "sine.inOut", yoyo: true, repeat: -1 })); })
     .call(() => {
       button("學長快講！", 1000, 960, () => showAnswer(q, qt, dark), { cls: btnOn(color) });
-      A(gsap.to(bubble, { autoAlpha: 1, duration: 0.2 }));
+      A(gsap.fromTo(bubble, { autoAlpha: 0, scale: 0.8 }, { autoAlpha: 1, scale: 1, ...SPRING.springPop }));
       sfx("blip", 0.6);
-      A(gsap.to(bubble, { y: 880, duration: 0.4, ease: "power1.inOut", yoyo: true, repeat: -1 }));
+      if (!FX.reduced) A(gsap.to($$("i", bubble), { y: -8, opacity: 1, duration: 0.34, ease: "sine.inOut", stagger: { each: 0.14, repeat: -1, yoyo: true } }));
     });
 }
 
 function showAnswer(q, qt, dark, opts = {}) {
-  $$(".bubble").forEach(b => { gsap.killTweensOf(b); gsap.to(b, { autoAlpha: 0, duration: 0.2 }); });
-  $$(".btn", sceneEl).forEach(b => { gsap.killTweensOf(b); gsap.to(b, { scale: 0, autoAlpha: 0, duration: 0.25 }); });
+  $$(".bubble").forEach(b => { gsap.killTweensOf([b, ...$$("i", b)]); gsap.to(b, { autoAlpha: 0, scale: 0.9, duration: 0.2, ease: "out" }); });
+  $$(".btn", sceneEl).forEach(b => { gsap.killTweensOf(b); gsap.to(b, { scale: 0.92, autoAlpha: 0, duration: 0.22, ease: "out" }); });
   if (opts.beforeShow) opts.beforeShow();
   const small = el("div", "qtext small", phraseHTML(q.q), sceneEl);
   const panel = el("div", "ans-panel" + (dark ? " dark-panel" : ""), null, sceneEl);
@@ -719,67 +854,76 @@ function showAnswer(q, qt, dark, opts = {}) {
   animate67(avatar);
   gsap.set([small, panel, avatar], { autoAlpha: 0 });
 
-  /* 回答框登場方式輪流換：從下面、從右邊、放大、從上面翻下來 */
-  const PANEL_IN = [
-    [{ y: 700, rotation: 4 }, { y: 0, rotation: 0, ease: "back.out(1.3)" }, "swish"],
-    [{ x: 1400, rotation: -8 }, { x: 0, rotation: 0, ease: "back.out(1.2)" }, "whoosh"],
-    [{ scale: 0.1, rotation: 12 }, { scale: 1, rotation: 0, ease: "elastic.out(1,0.6)", duration: 0.9 }, "boing"],
-    [{ rotationX: -90, transformOrigin: "50% 0%" }, { rotationX: 0, ease: "back.out(1.6)" }, "flip"]
-  ];
-  const pin = PANEL_IN[(q.id || 0) % PANEL_IN.length];
   /* 這一題自己的風格：回答框外觀、背景元素、跳字方式、打字音效（js/answers.js） */
   const st = answerStyle(q, panel, avatar);
+  /* 先把字排好、量出回答有多長，再決定框框多高：短的回答框框就小一點，放在畫面中間（長篇的第 11 題維持最大、會自動往上捲） */
+  const typer = typewriter(view, q.a, { speed: opts.speed, avatar, charIn: st && st.ch, typeSnd: st && st.snd });
+  const FULL = 620, TOP = 270, PAD = 72;
+  const h = Math.max(300, Math.min(FULL, Math.ceil(typer.inner.offsetHeight) + PAD + 12));
+  const top = Math.round(TOP + (FULL - h) / 2);
+  Object.assign(panel.style, { height: h + "px", top: top + "px" });
+  /* 頭像壓在框框左下角（圓的頂端不會碰到字），小道具放在頭像右下、框框外面，不會蓋到最後一行 */
+  avatar.style.top = top + h - 60 + "px";
+  const prop = $(".a-prop", sceneEl);
+  if (prop) prop.style.top = top + h + 14 + "px";
+
+  /* 回答框登場方式輪流換：從下面、從右邊、放大、從上面翻下來（距離都很短，用彈簧停住） */
+  const PANEL_IN = [
+    [{ y: 120 }, { y: 0, ...SPRING.springSlow }, "swish"],
+    [{ x: 180 }, { x: 0, ...SPRING.springSlow }, "whoosh"],
+    [{ scale: 0.9 }, { scale: 1, ...SPRING.springPop }, "boing"],
+    [{ rotationX: -24, transformOrigin: "50% 0%", transformPerspective: 1400 }, { rotationX: 0, ...SPRING.springSlow }, "flip"]
+  ];
+  const pin = PANEL_IN[(q.id || 0) % PANEL_IN.length];
   /* 小圖示要先停掉漂浮動畫再退場（不能在時間軸裡面停，會連退場動畫一起被停掉） */
   const icon = $(".q-icon", sceneEl);
   if (icon) gsap.killTweensOf(icon);
   const tl = A(gsap.timeline());
-  tl.to(qt, { y: -330, scale: 0.45, autoAlpha: 0, duration: 0.45, ease: "power3.in", onStart: () => sfx("zip", 0.6) });
-  if (icon) tl.to(icon, { scale: 0, rotation: 200, autoAlpha: 0, duration: 0.4, ease: "back.in(2)" }, "<");   /* 第 11 題沒有小圖示 */
-  tl.fromTo(small, { autoAlpha: 0, y: -40 }, { autoAlpha: 1, y: 0, duration: 0.4, ease: "back.out(2)" }, "-=0.1")
-    .fromTo(panel, { autoAlpha: 0, ...pin[0] }, { autoAlpha: 1, duration: 0.6, ...pin[1], onStart: () => sfx(pin[2]) }, "<")
-    .add(popIn(avatar), "-=0.2")
+  tl.to(qt, { y: -200, scale: 0.6, autoAlpha: 0, duration: 0.4, ease: "exit", onStart: () => sfx("zip", 0.6) });
+  if (icon) tl.to(icon, { scale: 0.7, autoAlpha: 0, duration: 0.3, ease: "out" }, "<");   /* 第 11 題沒有小圖示 */
+  tl.add(rise(small, { dist: 24, sound: false }), "-=0.1")
+    .fromTo(panel, { autoAlpha: 0, ...pin[0] }, { autoAlpha: 1, ...pin[1], onStart: () => sfx(pin[2]) }, "<")
+    .add(popIn(avatar), "-=0.5")
     .call(() => {
-      /* 打字速度：沒指定就用 typewriter 的預設（快） */
-      const typer = typewriter(view, q.a, { speed: opts.speed, avatar, charIn: st && st.ch, typeSnd: st && st.snd });
       ST.typer = typer;
       typer.onDone = () => {
         ST.typer = null;
         /* 講完了：學長頭像開心跳一下 */
-        A(gsap.timeline().to(avatar, { y: -46, scaleY: 1.08, duration: 0.18, ease: "power2.out", delay: 0.2 })
-          .to(avatar, { y: 0, scaleY: 1, duration: 0.55, ease: "bounce.out" }));
+        A(gsap.timeline().to(avatar, { y: -34, duration: 0.2, ease: "out", delay: 0.2 })
+          .to(avatar, { y: 0, ...SPRING.springBouncy }));
         if (opts.onDone) return opts.onDone(panel, view);
         button("好喔，下一題 ▶", 1560, 985, (b) => backToMenu(q.id, b), { cls: "small " + btnOn() });
       };
       typer.play();
-    });
+    }, [], "-=0.35");
 }
 
 function backToMenu(id, b) {
   ST.newSeen = !ST.seen.has(id);
   ST.seen.add(id);
   ST.justSeen = id;
-  const types = ["A", "B", "C", "E"];
-  go(sceneMenu, types[ST.transI++ % types.length], centerOf(b));
+  go(sceneMenu, ST.transI++ % 2 ? "B" : "A", centerOf(b));
 }
 
 /* =========================================================
-   中場劇情：學長電量剩 67%
+   中場劇情：學長電量剩 15%
    ========================================================= */
 function intermission() {
   if (ST.locked) return;
   ST.intermission = true;
   ST.locked = true;
+  /* 故障條紋：只跳 3 下、半透明（不做快速閃爍，對光敏感的人比較安全） */
   const bars = [];
-  for (let i = 0; i < (FX.low ? 4 : 8); i++) {
+  if (!FX.reduced) for (let i = 0; i < (FX.low ? 3 : 6); i++) {
     const b = el("div", "glitch-bar", null, fxEl);
-    b.style.height = R(20, 90, 1) + "px";
-    b.style.background = R([C.coral, C.sky, C.yellow, C.navy, C.white]);
+    b.style.height = R(14, 60, 1) + "px";
+    b.style.background = R([C.coral, C.sky, C.yellow, "#FFFFFF"]);
     gsap.set(b, { y: R(0, 1080), autoAlpha: 0 });
     bars.push(b);
   }
   const msg = "學長 電量剩 15%";
   const warn = el("div", "warn", `
-    <div class="warn-bar"><span class="dotbtn"></span><span class="dotbtn"></span><span class="dotbtn"></span><span>⚠️ 系統警告</span></div>
+    <div class="warn-bar"><span class="dotbtn"></span><span class="dotbtn"></span><span class="dotbtn"></span><span class="warn-ic">${ICON.warn}</span><span>系統警告</span></div>
     <div class="warn-main"><div class="layer l-coral">${msg}</div><div class="layer l-sky">${msg}</div><div class="layer l-main">${mark67(msg)}</div></div>
     <div class="warn-sub">學長去裝水兼上廁所，馬上回來……</div>
     <div class="battery">${'<div class="cell"></div>'.repeat(5)}</div>`, sceneEl);
@@ -794,26 +938,28 @@ function intermission() {
     ST.skip = null;
     gsap.killTweensOf([warn, lc, ls, lm, ...bars, ...cells]);
     gsap.timeline()
-      .to(warn, { scale: 1.15, duration: 0.12 })
-      .to(warn, { scale: 0, rotation: 25, autoAlpha: 0, duration: 0.3, ease: "power3.in", onStart: () => sfx("zip") })
-      .call(() => { burst(960, 540, 40, 1.2); shake(28); warn.remove(); bars.forEach(b => b.remove()); ST.locked = false; });
+      .to(warn, { scale: 1.03, duration: 0.12, ease: "out" })
+      .to(warn, { scale: 0.92, y: -20, autoAlpha: 0, duration: 0.3, ease: "out", onStart: () => sfx("zip") })
+      .call(() => { burst(960, 540, 30, 1); ripple(960, 540, { size: 420, scale: 4 }); shake(16); warn.remove(); bars.forEach(b => b.remove()); ST.locked = false; });
   };
 
   const tl = A(gsap.timeline({ onComplete: done }));
-  tl.to(bars, { autoAlpha: () => R([0, 1, 1]), y: () => R(0, 1080), x: () => R(-200, 200), duration: 0.06, repeat: 14, repeatRefresh: true, ease: "steps(1)" })
-    .call(() => { shake(30); sfx("glitch"); }, [], 0)
-    .fromTo(warn, { autoAlpha: 0, scale: 0.2, rotation: -12 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.45, ease: "back.out(2.2)", onStart: () => sfx("pop") }, 0.5)
-    .set(bars, { autoAlpha: 0 })
+  if (bars.length) {
+    tl.to(bars, { autoAlpha: () => R([0, 0.45, 0.6]), y: () => R(0, 1080), x: () => R(-160, 160), duration: 0.12, repeat: 2, repeatRefresh: true, ease: "steps(1)" }, 0)
+      .to(bars, { autoAlpha: 0, duration: 0.2, ease: "out" }, 0.36);
+  }
+  tl.call(() => { shake(24); sfx("glitch"); }, [], 0)
+    .fromTo(warn, { autoAlpha: 0, scale: 0.9, y: 30 }, { autoAlpha: 1, scale: 1, y: 0, ...SPRING.springPop, onStart: () => sfx("pop") }, 0.4)
     .fromTo([lc, ls], { autoAlpha: 0.9 }, { scrambleText: { text: msg, chars: "▓▒░#%", speed: 0.6 }, duration: 0.8 }, "<")
-    .to(lc, { x: -10, duration: 1.6, ease: "tremble" }, "<")
-    .to(ls, { x: 10, duration: 1.6, ease: "tremble" }, "<")
-    .fromTo(cells[0], { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.16, repeat: 4, yoyo: true, ease: "steps(1)", onStart: () => sfx("blip", 0.7) }, "<")
-    .to([lc, ls], { autoAlpha: 0, duration: 0.3 }, "+=0.2")
+    .to(lc, { x: -8, duration: 1.6, ease: "tremble" }, "<")
+    .to(ls, { x: 8, duration: 1.6, ease: "tremble" }, "<")
+    .fromTo(cells[0], { autoAlpha: 0.2 }, { autoAlpha: 1, duration: 0.3, repeat: 3, yoyo: true, ease: "sine.inOut", onStart: () => sfx("blip", 0.7) }, "<")
+    .to([lc, ls], { autoAlpha: 0, duration: 0.3, ease: "out" }, "+=0.2")
     /* 開始充電：紅格變正常，一格一格充上去，百分比跟著跳 */
     .call(() => { cells[0].classList.remove("low"); sfx("pop", 0.6); lm.textContent = "學長 充電中……"; }, [], "+=0.2");
   [40, 60, 80, 100].forEach((p, k) => {
     tl.fromTo(cells[k + 1], { autoAlpha: 0, scaleY: 0.3 }, {
-      autoAlpha: 1, scaleY: 1, duration: 0.35, ease: "back.out(3)",
+      autoAlpha: 1, scaleY: 1, ...SPRING.springPop, duration: 0.4,
       onStart: () => { sfx("blip"); lm.textContent = `學長 電量 ${p}%`; }
     }, "+=0.18");
   });
@@ -821,7 +967,7 @@ function intermission() {
     sfx("fanfare");
     lm.textContent = "滿血復活！繼續！";
     $(".warn-sub", warn).textContent = "學長回來了（有洗手）💧";
-    A(gsap.fromTo(lm, { scale: 1.6 }, { scale: 1, duration: 0.6, ease: "elastic.out(1,0.4)" }));
+    A(gsap.fromTo(lm, { scale: 1.3 }, { scale: 1, ...SPRING.springBouncy }));
     shake(16);
   })
     .to({}, { duration: 1.1 });
@@ -839,29 +985,33 @@ function unlockSequence() {
   const cards = $$(".qcard");
   gsap.killTweensOf(cards);
   const targets = cards.map(c => { const p = centerOf(c); return { dx: 960 - p.x, dy: 540 - p.y }; });
+  /* 中間慢慢聚起一團光，卡片越抖越厲害 → 全部被吸進去 → 一圈光波炸開，背景直接換成深藍（不再快速閃彩色，對眼睛比較友善） */
+  const core = el("div", "abs core", null, fxEl);
+  gsap.set(core, { x: 960 - 170, y: 540 - 170, autoAlpha: 0, scale: 0.3 });
   const tl = gsap.timeline();
-  tl.to(cards, { autoAlpha: 0.55, duration: 0.3 })
-    .to(".progress, .mn-title", { autoAlpha: 0, duration: 0.3 }, "<")
-    .to({}, { duration: 0.8 })
-    .call(() => { letterbox(true); sfx("glitch"); sfx("rumble"); });
-  [5, 12, 24].forEach(a => {
-    tl.to(cards, { x: () => R(-a, a), y: () => R(-a, a), rotation: () => R(-a / 3, a / 3), duration: 0.05, repeat: 9, repeatRefresh: true, ease: "none" });
+  tl.to(cards, { autoAlpha: 0.6, duration: 0.3, ease: "out" })
+    .to(".progress, .mn-title", { autoAlpha: 0, duration: 0.3, ease: "out" }, "<")
+    .to({}, { duration: 0.6 })
+    .call(() => { letterbox(true); sfx("glitch"); sfx("rumble"); })
+    .to(core, { autoAlpha: 1, scale: 1, duration: 1.5, ease: "inOut" }, "<");
+  if (!FX.reduced) [3, 6, 10].forEach(a => {
+    tl.to(cards, { x: () => R(-a, a), y: () => R(-a, a), rotation: () => R(-a / 4, a / 4), duration: 0.06, repeat: 7, repeatRefresh: true, ease: "none" });
   });
-  tl.to(cards, { x: (i) => targets[i].dx, y: (i) => targets[i].dy, scale: 0.1, rotation: 720, duration: 0.5, ease: "power4.in", onStart: () => sfx("zip") })
-    .to({}, { duration: 0.3 })
+  else tl.to({}, { duration: 1.4 });
+  tl.to(cards, { x: (i) => targets[i].dx, y: (i) => targets[i].dy, scale: 0.15, rotation: () => R(-180, 180), autoAlpha: 0.2, duration: 0.55, ease: "dive", stagger: { each: 0.02, from: "random" }, onStart: () => sfx("zip") })
+    .to(core, { scale: 1.35, duration: 0.55, ease: "dive" }, "<")
     .call(() => {
       flash(1);
-      shake(60);
+      shake(50);
       sfx("boom");
-      burst(960, 540, 60, 1.6);
+      burst(960, 540, 60, 1.5);
+      ripple(960, 540, { size: 360, scale: 7, dur: 1.3 });
       confetti(36);
-      const cols = [C.coral, C.sky, C.yellow, C.coral, C.sky, C.yellow, C.coral, C.sky, C.yellow];
-      const flick = gsap.timeline();
-      cols.forEach(c => flick.call(() => { setBg(c); sfx("tap", 0.5); }).to({}, { duration: 0.08 }));
-      flick.call(() => setBg(C.navy));
+      setBg(C.navy, 0.6);
       $$(".qcard").forEach(c => c.remove());
     })
-    .to({}, { duration: 0.9 })
+    .to(core, { scale: 3, autoAlpha: 0, duration: 0.8, ease: "out", onComplete: () => core.remove() })
+    .to({}, { duration: 0.2 })
     .call(() => { clearScene(); unlockScene(); });
 }
 
@@ -875,34 +1025,39 @@ function unlockScene() {
   const c1 = split(l1), c2 = split(l2);
   const tl = A(gsap.timeline());
   tl.call(() => sfx("slam", 0.8), [], 0.35)
-    .add(slam(c1, { stagger: 0.08 }), 0)
-    .call(() => { shake(30); burst(960, 330, 30); })
-    .add(slam(c2, { stagger: 0.06 }), "+=0.2")
-    .call(() => shake(20))
+    .add(slam(c1, { stagger: 0.07 }), 0)
+    .call(() => { shake(26); burst(960, 330, 30); })
+    .add(rise(c2, { stagger: 0.04, dist: 40, sound: "tap", vol: 0.5 }), "+=0.15")
     .call(() => {
       const s = sticker(UNLOCK.tag, 960, 680, { parent: sceneEl, stay: true, rot: -6 });
       s.style.fontSize = "66px";
       s.style.color = "#fff";
-      s.style.setProperty("--g-fill", "linear-gradient(155deg, rgba(255,150,140,.9), rgba(255,95,90,.62))");
-      shake(16);
-      wait(0.5, () => wiggle(s, -2, 2.2));
+      s.style.setProperty("--g-fill", "linear-gradient(180deg, rgba(255,120,110,.72), rgba(255,95,90,.56))");
+      shake(12);
+      wait(0.6, () => wiggle(s, -2, 2.2, 3));
     }, [], "+=0.3")
     .call(() => button("計時開始！", 960, 875, () => countdown([l1, l2]), { cls: "yellow" }), [], "+=0.5");
 }
 
 function countdown(old) {
-  $$(".sticker, .btn", sceneEl).forEach(e => gsap.to(e, { autoAlpha: 0, scale: 0.5, duration: 0.25 }));
-  gsap.to(old, { autoAlpha: 0, y: -80, duration: 0.35, stagger: 0.08, onStart: () => sfx("swish") });
+  $$(".sticker, .btn", sceneEl).forEach(e => gsap.to(e, { autoAlpha: 0, scale: 0.9, duration: 0.25, ease: "out" }));
+  A(fadeAway(old, { stagger: 0.06, onStart: () => sfx("swish") }));
   const label = el("div", "abs cd-label", phraseHTML(UNLOCK.countdownLabel), sceneEl);
-  /* 給觀眾 6.7 秒：大數字從 6.7 倒數到 0.0，每過一整秒跳一下 */
+  /* 給觀眾 6.7 秒：大數字從 6.7 倒數到 0.0，外面一圈光環跟著慢慢變短，最後 2 秒變紅 */
   const SEC = 6.7;
+  const ring = el("div", "abs cd-ring", `<svg viewBox="0 0 200 200"><circle class="trk" cx="100" cy="100" r="92"/><circle class="arc" cx="100" cy="100" r="92"/></svg>`, sceneEl);
+  const arc = $(".arc", ring);
   const num = el("div", "abs countdown", SEC.toFixed(1), sceneEl);
+  gsap.set([ring, label], { autoAlpha: 0 });
   const o = { v: SEC };
   let last = Math.ceil(SEC);
   const tl = A(gsap.timeline({ delay: 0.3 }));
-  tl.add(popIn(label))
-    .add(slam(num), "-=0.2")
-    .call(() => { shake(20); sfx("slam", 0.7); })
+  tl.add(rise(label, { sound: false }))
+    .add(slam(num), "-=0.4")
+    .fromTo(ring, { autoAlpha: 0, scale: 0.9 }, { autoAlpha: 1, scale: 1, duration: 0.7, ease: "expo" }, "<")
+    .call(() => { shake(16); sfx("slam", 0.7); })
+    .addLabel("run")
+    .fromTo(arc, { drawSVG: "0% 100%" }, { drawSVG: "0% 0%", duration: SEC, ease: "none" }, "run")
     .to(o, {
       v: 0, duration: SEC, ease: "none",
       onUpdate: () => {
@@ -910,46 +1065,54 @@ function countdown(old) {
         const whole = Math.ceil(o.v);
         if (whole !== last) {
           last = whole;
-          gsap.fromTo(num, { scale: 1.25 }, { scale: 1, duration: 0.4, ease: "back.out(3)" });
+          gsap.fromTo(num, { scale: 1.12 }, { scale: 1, ...SPRING.springPop });
           sfx(whole <= 2 ? "tickHi" : "tick");
-          if (whole <= 2) gsap.set(num, { color: C.coral });
+          if (whole <= 2) { gsap.to(num, { color: C.coral, duration: 0.3, ease: "out" }); ring.classList.add("hot"); }
         }
       }
-    })
+    }, "run")
     .call(() => {
       num.textContent = "時間到！";
-      num.style.fontSize = "260px";
+      Object.assign(num.style, { fontSize: "240px", top: "400px" });
       gsap.set(num, { color: C.yellow });
-      shake(40);
+      shake(36);
       sfx("slam");
       sfx("fanfare", 0.8);
-      burst(960, 500, 40);
+      burst(960, 520, 40);
+      ripple(960, 520, { size: 520, scale: 3.4 });
     })
-    .add(slam(num))
-    .to([label, num], { autoAlpha: 0, y: -100, duration: 0.35, delay: 0.9 })
+    .to(ring, { scale: 1.15, autoAlpha: 0, duration: 0.45, ease: "out" }, "<")
+    .add(slam(num), "<")
+    .add(fadeAway([label, num], { y: "-=60", duration: 0.35 }), "+=0.9")
     .call(fakeGuesses);
 }
 
 function fakeGuesses() {
   const tl = A(gsap.timeline());
-  /* 亂猜的答案用對話泡泡，像台下觀眾在喊 */
+  /* 亂猜的答案用對話泡泡，像台下觀眾在喊；被兩筆紅線劃掉 */
   UNLOCK.fakes.forEach((txt, i) => {
     const f = el("div", "abs fake", `<span class="fake-b${i % 2 ? " r" : ""}">${phraseHTML(txt)}</span>`, sceneEl);
     animate67(f);
-    const x = el("div", "abs xmark", "<i style=\"transform:rotate(45deg)\"></i><i style=\"transform:rotate(-45deg)\"></i>", sceneEl);
+    const x = el("div", "abs xmark", "<i></i><i></i>", sceneEl);
+    const bars = $$("i", x);
+    /* 兩筆紅線像用筆畫的：先左上→右下，再右上→左下 */
+    gsap.set(bars[0], { rotation: 45, clipPath: "inset(0% 100% 0% 0% round 35px)" });
+    gsap.set(bars[1], { rotation: -45, clipPath: "inset(0% 0% 0% 100% round 35px)" });
     gsap.set([f, x], { autoAlpha: 0 });
     tl.add(popIn(f))
-      .fromTo(x, { autoAlpha: 0, scale: 3, rotation: -40 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.28, ease: "power4.in" }, "+=0.9")
-      .call(() => { shake(28); sfx("stamp"); if (i === UNLOCK.fakes.length - 1) sfx("fail"); })
-      .to(f, { autoAlpha: 0.35, duration: 0.2 })
-      .to([f, x], { x: i % 2 ? 1600 : -1600, rotation: i % 2 ? 30 : -30, duration: 0.4, ease: "power3.in", delay: 0.6, onStart: () => sfx("swish") });
+      .set(x, { autoAlpha: 1 }, "+=0.8")
+      .to(bars[0], { clipPath: "inset(0% 0% 0% 0% round 35px)", duration: 0.16, ease: "out", onStart: () => sfx("stamp", 0.8) })
+      .to(bars[1], { clipPath: "inset(0% 0% 0% 0% round 35px)", duration: 0.16, ease: "out", onStart: () => sfx("stamp", 0.8) }, "+=0.06")
+      .call(() => { shake(18); if (i === UNLOCK.fakes.length - 1) sfx("fail"); })
+      .to(f, { autoAlpha: 0.4, duration: 0.2, ease: "out" })
+      .to([f, x], { x: i % 2 ? 1500 : -1500, rotation: i % 2 ? 12 : -12, duration: 0.4, ease: "exit", delay: 0.5, onStart: () => sfx("swish") });
   });
   const rv = el("div", "abs fake", `正確答案是${"<span class=\"dotc\">·</span>".repeat(6)}`, sceneEl);
   rv.style.color = C.yellow;
   const dots = $$(".dotc", rv);
   gsap.set([rv, ...dots], { autoAlpha: 0 });
   tl.add(popIn(rv))
-    .fromTo(dots, { autoAlpha: 0, y: -50 }, { autoAlpha: 1, y: 0, duration: 0.25, ease: "back.out(4)", stagger: { each: 0.3, onStart: () => sfx("blip") } })
+    .fromTo(dots, { autoAlpha: 0, y: -40 }, { autoAlpha: 1, y: 0, ...SPRING.springBouncy, stagger: { each: 0.28, onStart: () => sfx("blip") } })
     .call(() => button("快公布啦！", 960, 840, () => go(sceneQ11, "D"), { cls: "yellow" }));
 }
 
@@ -966,7 +1129,7 @@ function sceneQ11() {
     const s = makeShape(R(["star", "star4"]), R(36, 90, 1), C.yellow, decoEl);
     gsap.set(s, { x: R(20, 1860), y: R(120, 900), rotation: R(-30, 30), autoAlpha: 0.4, scale: 0.6 });
     stars.push(s);
-    if (!FX.low) A(gsap.to(s, { autoAlpha: R(0.6, 1), scale: R(0.8, 1.2), duration: R(0.8, 2), ease: "sine.inOut", yoyo: true, repeat: -1, delay: R(0, 2) }));
+    if (!FX.low && !FX.reduced) A(gsap.to(s, { autoAlpha: R(0.6, 1), scale: R(0.8, 1.2), duration: R(0.8, 2), ease: "sine.inOut", yoyo: true, repeat: -1, delay: R(0, 2) }));
   }
   const qt = el("div", "qtext", esc(Q11.q), sceneEl);
   const chars = split(qt);
@@ -974,11 +1137,11 @@ function sceneQ11() {
   gsap.set(chars, { autoAlpha: 0 });
   const tl = A(gsap.timeline({ delay: 1 }));
   chars.forEach((c, i) => {
-    tl.fromTo(c, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.4, ease: "power2.out" }, i * 0.12);
+    tl.fromTo(c, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: "out" }, i * 0.12);
     if (!/[，。？「」、]/.test(c.textContent)) tl.call(sfx, ["type", 0.8], i * 0.12);
     if (c.textContent === "穩") {
-      tl.to(c, { scale: 1.9, color: C.yellow, duration: 0.25, ease: "back.out(3)" }, i * 0.12 + 0.1)
-        .to(c, { scale: 1.15, duration: 0.6, ease: "elastic.out(1,0.4)" }, ">")
+      tl.to(c, { scale: 1.7, color: C.yellow, duration: 0.25, ease: "out" }, i * 0.12 + 0.1)
+        .to(c, { scale: 1.15, ...SPRING.springBouncy }, ">")
         .call(() => { const p = centerOf(c); burst(p.x, p.y, 18, 0.7); sfx("pop"); }, [], i * 0.12 + 0.3);
     }
   });
@@ -991,30 +1154,31 @@ function sceneQ11() {
 
 function golden(stars, view) {
   sfx("sparkle");
-  A(gsap.to(view, { autoAlpha: 0.25, duration: 0.6 }));
+  A(gsap.to(view, { autoAlpha: 0.25, duration: 0.6, ease: "out" }));
   const g = el("div", "golden", `${Q11.golden.map(l => `<div class="golden-line">${esc(l)}</div>`).join("")}<svg viewBox="0 0 1300 80"><path d="M10,40 C120,0 220,0 330,40 S540,80 650,40 S860,0 970,40 S1180,80 1290,40" fill="none" stroke="${C.coral}" stroke-width="16" stroke-linecap="round"/></svg>`, sceneEl);
   const lines = $$(".golden-line", g);
   const chars = lines.flatMap(l => split(l));
   const path = $("path", g);
   gsap.set(path, { drawSVG: "0%" });
+  gsap.set(chars, { autoAlpha: 0 });
   const tl = A(gsap.timeline());
-  tl.from(g, { autoAlpha: 0, duration: 0.6 })
-    .add(popIn(chars, { stagger: 0.06, duration: 0.5 }))
-    .to(path, { drawSVG: "100%", duration: 0.9, ease: "power2.inOut", onStart: () => sfx("draw") })
-    .call(() => { shake(18); sfx("fanfare", 0.7); confetti(24); })
-    .to(stars, { autoAlpha: 1, scale: 1.6, duration: 0.6, stagger: 0.02, ease: "back.out(3)" }, "<")
+  tl.fromTo(g, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.7, ease: "out" })
+    .add(rise(chars, { stagger: 0.05, dist: 30, sound: "tap", vol: 0.5 }), "-=0.3")
+    .to(path, { drawSVG: "100%", duration: 0.9, ease: "inOut", onStart: () => sfx("draw") })
+    .call(() => { shake(16); sfx("fanfare", 0.7); confetti(24); })
+    .to(stars, { autoAlpha: 1, scale: 1.4, duration: 0.6, stagger: 0.02, ease: "springPop" }, "<")
     /* 金句四周冒出閃閃的星星（放在金句的深色底上面，不會被蓋住） */
     .call(() => {
       [[250, 250], [1670, 270], [170, 720], [1750, 700], [500, 110], [1430, 120], [430, 900], [1500, 900]].forEach(([x, y], k) => {
         const s = makeShape(k % 2 ? "star4" : "star", R(70, 120, 1), k % 3 ? C.yellow : C.coral, g);
-        gsap.set(s, { x: x - 50, y: y - 50, scale: 0, rotation: R(-30, 30) });
-        A(gsap.to(s, { scale: 1, duration: 0.5, ease: "back.out(3)", delay: k * 0.07 }));
-        A(gsap.to(s, { rotation: "+=35", scale: 0.75, duration: R(0.9, 1.5), ease: "sine.inOut", yoyo: true, repeat: -1, delay: 0.6 + k * 0.07 }));
+        gsap.set(s, { x: x - 50, y: y - 50, scale: 0.4, autoAlpha: 0, rotation: R(-30, 30) });
+        A(gsap.to(s, { scale: 1, autoAlpha: 1, ...SPRING.springPop, delay: k * 0.07 }));
+        if (!FX.reduced) A(gsap.to(s, { rotation: "+=35", scale: 0.78, duration: R(1.1, 1.7), ease: "sine.inOut", yoyo: true, repeat: -1, delay: 0.8 + k * 0.07 }));
       });
     }, [], "<")
     .call(() => {
-      const b = button(`結束了<span class="q">？</span>`, 960, 975, () => go(sceneThanks, "D"), { cls: "small", z: 40 });
-      wiggle($(".q", b), 18, 1);
+      const b = button(`結束了<span class="q">？</span>`, 960, 975, () => go(sceneThanks, "C"), { cls: "small", z: 40 });
+      wiggle($(".q", b), 14, 1, 2.4);
     }, [], "+=0.6");
 }
 
@@ -1030,12 +1194,12 @@ function sceneThanks() {
   t.style.top = "300px";
   const chars = $$("div", t).flatMap(d => split(d));
   const tl = A(gsap.timeline({ delay: 0.3 }));
-  tl.add(slam(chars, { stagger: 0.08 }))
-    .call(() => { shake(30); sfx("slam"); sfx("sparkle"); confetti(36); })
+  tl.add(slam(chars, { stagger: 0.07 }))
+    .call(() => { shake(26); sfx("slam"); sfx("sparkle"); confetti(36); })
     /* 落地後字慢慢地一波一波晃，像在跟大家揮手 */
-    .call(() => A(gsap.to(chars, { y: -22, duration: 0.55, ease: "sine.inOut", stagger: { each: 0.07, repeat: -1, yoyo: true } })), [], "+=0.4")
-    .call(() => confetti(30), [], "+=1.1")
-    .call(() => button("真的嗎？👀", 1640, 985, () => go(sceneCredits, "B"), { cls: "small sky" }), [], "-=0.5");
+    .call(() => { if (!FX.reduced) A(gsap.to(chars, { y: -14, duration: 0.9, ease: "sine.inOut", stagger: { each: 0.08, repeat: -1, yoyo: true } })); }, [], "+=0.4")
+    .call(() => confetti(26), [], "+=1.1")
+    .call(() => button("真的嗎？", 1640, 985, () => go(sceneCredits, "E"), { cls: "small sky" }), [], "-=0.5");
 }
 
 function sceneCredits() {
@@ -1070,35 +1234,42 @@ function sceneNG() {
   setBg(C.cream);
   ambient(10);
   const title = el("div", "abs title ng-title", "NG 花絮：學長翻車實錄", sceneEl);
-  A(slam(split(title), { stagger: 0.1 }));
+  A(rise(split(title), { stagger: { amount: 0.5 }, dist: 40, sound: "tap", vol: 0.5 }));
   const photoCols = [C.sky, C.coral, C.yellow, C.sky, C.coral];
+  /* 拍立得「顯影」：一開始過曝、灰灰糊糊的，慢慢出現顏色 */
+  const DEV = blurOK() ? ["brightness(1.7) saturate(0) blur(6px)", "brightness(1) saturate(1) blur(0px)"] : ["brightness(1.6) saturate(0)", "brightness(1) saturate(1)"];
   let prev = null, prevCap = null;
 
   const show = (i) => {
     if (prev) {
       const p = prev, c = prevCap;
       sfx("swish");
-      A(gsap.to(p, { x: -1500, rotation: -50, duration: 0.5, ease: "power3.in", onComplete: () => p.remove() }));
-      A(gsap.to(c, { autoAlpha: 0, duration: 0.3, onComplete: () => c.remove() }));
+      A(gsap.to(p, { x: -1300, rotation: -24, duration: 0.5, ease: "exit", onComplete: () => p.remove() }));
+      A(gsap.to(c, { autoAlpha: 0, y: -16, duration: 0.3, ease: "out", onComplete: () => c.remove() }));
     }
     const ng = ENDING.ng[i];
     const pol = el("div", "polaroid", `<div class="photo"><div class="face">${ng.emoji}</div></div><div class="take">翻車 #${i + 1}</div>`, sceneEl);
     const photo = $(".photo", pol);
     photo.style.setProperty("--tint", photoCols[i]);
-    for (let k = 0; k < 5; k++) {
-      const s = makeShape(R(["circle", "tri", "star", "squiggle", "half"]), R(80, 150, 1), R(PALETTE.filter(c => c !== photoCols[i])), photo);
-      gsap.set(s, { x: R(-20, 440), y: R(-20, 380), rotation: R(-40, 40) });
+    /* 照片背景：失焦的光點（散景） */
+    for (let k = 0; k < 6; k++) {
+      const s = el("i", "bokeh", null, photo);
+      const sz = R(70, 180, 1);
+      Object.assign(s.style, { width: sz + "px", height: sz + "px" });
+      gsap.set(s, { x: R(-40, 470), y: R(-40, 420), opacity: R(0.3, 0.7) });
     }
     /* 學長說的話放在對話泡泡裡，泡泡尾巴指向拍立得 */
     const cap = el("div", "ng-cap", null, sceneEl);
     gsap.set(cap, { autoAlpha: 0 });
     const replacing = !!prev;
     prev = pol; prevCap = cap;
+    const face = $(".face", pol);
     A(gsap.timeline({ delay: replacing ? 0.2 : 0 })
-      .fromTo(pol, { x: 1600, y: -300, rotation: 50 }, { x: 0, y: 0, rotation: [-4, 3, -2, 4, -3][i % 5], duration: 0.7, ease: "back.out(1.4)", onStart: () => sfx("whoosh", 0.6) })
-      .call(() => { shake(16); sfx("stamp"); })
-      .fromTo($(".face", pol), { scale: 0 }, { scale: 1, duration: 0.5, ease: "back.out(3)", onStart: () => sfx("pop") })
-      .fromTo(cap, { autoAlpha: 0, scale: 0.3, rotation: -6, transformOrigin: "0% 50%" }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.45, ease: "back.out(2.2)", onStart: () => sfx("blip") }, "-=0.25")
+      .fromTo(pol, { x: 900, y: -160, rotation: 14 }, { x: 0, y: 0, rotation: [-4, 3, -2, 4, -3][i % 5], duration: 0.9, ease: "drawer", onStart: () => sfx("whoosh", 0.6) })
+      .call(() => { shake(10); sfx("stamp", 0.7); }, [], "-=0.35")
+      .fromTo(photo, { filter: DEV[0] }, { filter: DEV[1], duration: 1.4, ease: "out", clearProps: "filter" }, "-=0.5")
+      .fromTo(face, { scale: 0.6, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, ...SPRING.springBouncy, onStart: () => sfx("pop") }, "<0.25")
+      .fromTo(cap, { autoAlpha: 0, scale: 0.9, x: -20, transformOrigin: "0% 50%" }, { autoAlpha: 1, scale: 1, x: 0, ...SPRING.springPop, onStart: () => sfx("blip") }, "-=0.6")
       .call(() => {
         const typer = typewriter(cap, ng.text, { speed: 0.07 });
         ST.typer = typer;
@@ -1128,24 +1299,24 @@ function sceneFinale() {
   gsap.set([w, f67, ...askChars, ...ansChars], { autoAlpha: 0 });
 
   const tl = A(gsap.timeline({ delay: 2 }));
-  tl.fromTo(w, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.8, onStart: () => sfx("chime", 0.8) })
-    .fromTo(askChars, { autoAlpha: 0, y: 40, scale: 0.5 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.4, ease: "back.out(2)", stagger: { each: 0.14, onStart: () => sfx("tap") } }, "+=0.6")
+  tl.add(rise(w, { dist: 24, duration: 1.1, sound: "chime", vol: 0.8 }))
+    .fromTo(askChars, { autoAlpha: 0, y: 40, scale: 0.9 }, { autoAlpha: 1, y: 0, scale: 1, ...SPRING.springPop, stagger: { each: 0.12, onStart: () => sfx("tap") } }, "+=0.6")
     .call(() => {
       const a = rectOf(askChars[0]), b = rectOf(askChars[askChars.length - 1]);
       const svg = el("div", "abs", `<svg viewBox="0 0 1000 60" preserveAspectRatio="none" style="width:100%;height:100%;overflow:visible"><path d="M0,34 C250,20 600,44 1000,26" fill="none" stroke="${C.coral}" stroke-width="22" stroke-linecap="round"/></svg>`, sceneEl);
       Object.assign(svg.style, { left: a.x - 30 + "px", top: a.y + a.h * 0.38 + "px", width: (b.x + b.w - a.x + 60) + "px", height: "60px", zIndex: 3 });
       const p = $("path", svg);
       A(gsap.timeline()
-        .fromTo(p, { drawSVG: "0%" }, { drawSVG: "100%", duration: 0.45, ease: "power2.in", onStart: () => sfx("draw") })
-        .call(() => { shake(26); sfx("thud"); })
-        .to(askChars, { y: 700, rotation: () => R(-120, 120), autoAlpha: 0, duration: 0.8, ease: "power2.in", stagger: 0.04, onStart: () => sfx("drop") }, "+=0.5")
-        .to([svg, w], { autoAlpha: 0, duration: 0.4 }, "<")
-        .add(slam(ansChars, { stagger: 0.12 }), "+=0.3")
-        .call(() => { shake(34); sfx("slam"); sfx("sparkle"); confetti(30); flash(0.5); })
-        .fromTo(f67, { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: "back.out(3)", onStart: () => sfx("pop") }, "+=0.8")
+        .fromTo(p, { drawSVG: "0%" }, { drawSVG: "100%", duration: 0.45, ease: "inOut", onStart: () => sfx("draw") })
+        .call(() => { shake(22); sfx("thud"); })
+        .to(askChars, { y: 600, rotation: () => R(-90, 90), autoAlpha: 0, duration: 0.8, ease: "power2.in", stagger: 0.04, onStart: () => sfx("drop") }, "+=0.5")
+        .to([svg, w], { autoAlpha: 0, duration: 0.4, ease: "out" }, "<")
+        .add(slam(ansChars, { stagger: 0.1 }), "+=0.3")
+        .call(() => { shake(30); sfx("slam"); sfx("sparkle"); confetti(30); flash(0.5); })
+        .fromTo(f67, { autoAlpha: 0, scale: 0.5 }, { autoAlpha: 1, scale: 1, ...SPRING.springBouncy, onStart: () => sfx("pop") }, "+=0.8")
         .call(() => animate67(f67))
-        .to(f67, { scaleY: 0.1, duration: 0.1, yoyo: true, repeat: 1, onStart: () => sfx("blip") }, "+=3")
-        .to(f67, { scale: 0, rotation: 360, autoAlpha: 0, duration: 0.6, ease: "back.in(2)", onStart: () => sfx("zip", 0.7) }, "+=0.8")
+        .to(f67, { scaleY: 0.1, duration: 0.1, yoyo: true, repeat: 1, ease: "out", onStart: () => sfx("blip") }, "+=3")
+        .to(f67, { scale: 0.6, autoAlpha: 0, duration: 0.45, ease: "out", onStart: () => sfx("zip", 0.7) }, "+=0.8")
         /* 最後一個畫面停著也不會死掉：星星慢慢亮起來、字輕輕飄（不會一直出聲） */
         .call(() => finaleLinger(ansChars), [], "+=0.4"));
     }, [], "+=1.2");
@@ -1156,11 +1327,11 @@ function finaleLinger(chars) {
   const n = FX.low ? 10 : 22;
   for (let i = 0; i < n; i++) {
     const s = makeShape(R(["star", "star4"]), R(34, 80, 1), R([C.yellow, C.yellow, C.coral, C.sky]), decoEl);
-    gsap.set(s, { x: R(40, 1830), y: i % 2 ? R(150, 330) : R(700, 880), rotation: R(-30, 30), scale: 0, autoAlpha: 1 });
-    A(gsap.to(s, { scale: R(0.7, 1.1), duration: 0.6, ease: "back.out(3)", delay: i * 0.09 }));
-    A(gsap.to(s, { autoAlpha: 0.35, rotation: "+=25", duration: R(1.2, 2.2), ease: "sine.inOut", yoyo: true, repeat: -1, delay: 0.8 + R(0, 1.5) }));
+    gsap.set(s, { x: R(40, 1830), y: i % 2 ? R(150, 330) : R(700, 880), rotation: R(-30, 30), scale: 0.4, autoAlpha: 0 });
+    A(gsap.to(s, { scale: R(0.7, 1.1), autoAlpha: 1, ...SPRING.springPop, delay: i * 0.09 }));
+    if (!FX.reduced) A(gsap.to(s, { autoAlpha: 0.35, rotation: "+=25", duration: R(1.2, 2.2), ease: "sine.inOut", yoyo: true, repeat: -1, delay: 0.9 + R(0, 1.5) }));
   }
-  A(gsap.to(chars, { y: -16, duration: 1.4, ease: "sine.inOut", stagger: { each: 0.12, repeat: -1, yoyo: true } }));
+  if (!FX.reduced) A(gsap.to(chars, { y: -12, duration: 1.6, ease: "sine.inOut", stagger: { each: 0.12, repeat: -1, yoyo: true } }));
 }
 
 /* =========================================================
@@ -1199,6 +1370,7 @@ addEventListener("keydown", (e) => {
   }
   if (k === "m" || k === "M") { SFX.on = !SFX.on; if (!SFX.on) SFX.muteAll(); toast(SFX.on ? "音效：開" : "音效：關（靜音）"); return; }
   if (k === "l" || k === "L") { setLow(!FX.low); toast(FX.low ? "低效能模式：開" : "低效能模式：關"); return; }
+  if (k === "a" || k === "A") { setReduced(!FX.reduced); toast(FX.reduced ? "動畫：簡化（減少動態效果）" : "動畫：完整版"); return; }
   if (k === "r" || k === "R") {
     if (!rTimer) { rTimer = setTimeout(() => { reloading = true; location.reload(); }, 2000); toast("繼續按住 R 會從頭重播"); }
     return;
