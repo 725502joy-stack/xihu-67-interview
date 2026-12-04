@@ -703,13 +703,13 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 .ng-title { left: 170px; top: 50px; font-size: 100px; }
 .ng-cap {
   --g-fill: linear-gradient(155deg, rgba(255,255,255,.78), rgba(255,255,255,.5));
-  position: absolute; left: 880px; top: 360px;
-  width: 960px; height: 320px;
+  position: absolute; left: 880px; top: 330px;
+  width: 960px; height: 420px;
   padding: 44px 54px;
   border-radius: 60px;
 }
 .ng-cap::before {
-  content: ""; position: absolute; left: -30px; top: 112px;
+  content: ""; position: absolute; left: -30px; top: 160px;
   width: 58px; height: 58px;
   background: rgba(255,255,255,.65);
   border-left: 1.5px solid rgba(255,255,255,.9); border-bottom: 1.5px solid rgba(255,255,255,.9);

@@ -151,7 +151,7 @@ function scenePlay() {
   const btn = el("div", "play-btn", `<svg viewBox="0 0 100 100"><path class="tri" d="M29,16 L83,50 L29,84Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg>`, sceneEl);
   btn.addEventListener("mouseenter", () => { if (!ST.locked) { sfx("hover"); gsap.to($("svg", btn), { scale: 1.12, duration: 0.25, ease: "back.out(3)" }); } });
   btn.addEventListener("mouseleave", () => gsap.to($("svg", btn), { scale: 1, duration: 0.25 }));
-  const cap = el("div", "abs center-x play-cap", esc("按下去，準備好了嗎？"), sceneEl);
+  const cap = el("div", "abs center-x play-cap", esc("按下去啦，不會爆炸啦"), sceneEl);
   animate67(cap);
   A(popIn([ring, btn], { stagger: 0.12 }));
   A(gsap.from(cap, { y: 60, autoAlpha: 0, delay: 0.5, duration: 0.6, ease: "back.out(2)", onStart: () => sfx("swish", 0.6) }));
@@ -334,7 +334,7 @@ function sceneIntro() {
     .to(sq, { drawSVG: "100%", duration: 0.8, ease: "power2.inOut", stagger: 0.1, onStart: () => sfx("draw") }, "<")
     .add(popIn(sub), "-=0.4")
     .add(popIn(ps, { stagger: 0.45, ease: "back.out(2)" }), "+=0.1")
-    .call(() => button("進入採訪 ▶", 960, 975, (b) => go(sceneProfile, "D"), { cls: "yellow" }), [], "+=0.3");
+    .call(() => button("開始逼問 ▶", 960, 975, (b) => go(sceneProfile, "D"), { cls: "yellow" }), [], "+=0.3");
 }
 
 /* =========================================================
@@ -345,7 +345,7 @@ function sceneProfile() {
   letterbox(false);
   setBg(C.cream);
   ambient(10);
-  const title = el("div", "abs title pf-title", `今天的受訪者是${"<span class=\"dotc\">·</span>".repeat(6)}`, sceneEl);
+  const title = el("div", "abs title pf-title", `今天的倒楣鬼是${"<span class=\"dotc\">·</span>".repeat(6)}`, sceneEl);
   const tags = el("div", "tags", PROFILE.tags.map(t => `<div class="tag"><span class="ic">${t.icon}</span><span>${esc(t.text)}</span></div>`).join(""), sceneEl);
   const tagEls = $$(".tag", tags);
 
@@ -394,7 +394,7 @@ function sceneProfile() {
     /* 數字跳完，卡片下面的小字才安靜地解碼出來 */
     .fromTo(anon, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: "power2.out", onStart: () => sfx("blip", 0.4) }, "+=1.35")
     .to(anon, { scrambleText: { text: PROFILE.anon, chars: "▓▒░", speed: 0.5, revealDelay: 0.25 }, duration: 0.9, ease: "none" }, "<")
-    .call(() => button("下一頁 ▶", 1510, 990, (b) => go(sceneSchool, "A", centerOf(b)), { cls: "small" }), [], "-=0.3");
+    .call(() => button("然後咧 ▶", 1510, 990, (b) => go(sceneSchool, "A", centerOf(b)), { cls: "small" }), [], "-=0.3");
   wait(5, () => A(gsap.to(card, { y: -14, rotation: 1, duration: 1.8, ease: "sine.inOut", yoyo: true, repeat: -1 })));
 }
 
@@ -406,7 +406,7 @@ function sceneSchool() {
   letterbox(false);
   setBg(C.cream);
   ambient(10);
-  const title = el("div", "abs title sc-title", esc("溪湖高中是什麼樣的學校？"), sceneEl);
+  const title = el("div", "abs title sc-title", esc("溪湖高中到底是何方神聖？"), sceneEl);
   const cols = [C.yellow, C.sky, C.coral];
   const rots = [-3, 2, -2];
   const cards = SCHOOL.map((s, i) => {
@@ -426,7 +426,7 @@ function sceneSchool() {
   smalls.forEach(s => { s.style.fontSize = fs + "px"; });
   const icons = $$(".stat-icon", sceneEl);
   gsap.set(icons, { autoAlpha: 0 });
-  const note = el("div", "abs src-note", "資料來源：國立溪湖高級中學公開招生簡介", sceneEl);
+  const note = el("div", "abs src-note", "資料來源：溪湖高中招生簡介（不是我們亂掰的）", sceneEl);
   const chars = split(title);
   const tl = A(gsap.timeline({ delay: 0.2 }));
   tl.add(popIn(chars, { stagger: 0.04 }));
@@ -437,7 +437,7 @@ function sceneSchool() {
   });
   tl.call(() => icons.forEach((ic, i) => A(gsap.to(ic, { rotation: -6, y: -10, duration: 1.1 + i * 0.2, ease: "sine.inOut", yoyo: true, repeat: -1 }))));
   tl.from(note, { autoAlpha: 0, y: 30, duration: 0.4, onStart: () => sfx("swish", 0.5) })
-    .call(() => button("下一頁 ▶", 1640, 985, () => go(sceneKickoff, "B"), { cls: "small" }));
+    .call(() => button("然後咧 ▶", 1640, 985, () => go(sceneKickoff, "B"), { cls: "small" }));
 }
 
 /* =========================================================
@@ -530,7 +530,7 @@ function sceneMenu() {
 
   const left = 10 - ST.seen.size;
   const title = el("div", "abs title mn-title" + (first ? "" : " again"),
-    esc(first ? "我們選了這十題，想先看哪個？" : left > 0 ? `還剩 ${left} 題，下一題看哪個？` : "十題都看完了！"), sceneEl);
+    esc(first ? "十題任你點，先吃哪一題？" : left > 0 ? `還剩 ${left} 題，繼續點菜！` : "十題全破，你們好強！"), sceneEl);
   const grid = el("div", "grid", null, sceneEl);
   const cards = QUESTIONS.map((q, i) => {
     const row = Math.floor(i / 5), col = i % 5;
@@ -543,7 +543,7 @@ function sceneMenu() {
     c.dataset.color = CARD_COLORS[ci];
     c.dataset.id = q.id;
     if (ST.seen.has(q.id)) {
-      const st = el("div", "stamp", "已看 ✓", c);
+      const st = el("div", "stamp", "吃過了", c);
       /* 剛看完的這張先維持原本的顏色，等「已看」章蓋下去才變灰 */
       if (q.id === ST.justSeen) gsap.set(st, { autoAlpha: 0 });
       else c.classList.add("seen");
@@ -560,7 +560,7 @@ function sceneMenu() {
 
   /* 進度條：從看這題之前的數字開始，再長到現在的數字（重看舊題目不會多算） */
   const prevN = Math.max(0, ST.seen.size - (ST.justSeen && ST.newSeen ? 1 : 0));
-  const prog = el("div", "abs progress", `<span class="ptxt">已看 ${prevN} / 10</span><div class="pbar"><div class="pfill"></div></div>`, sceneEl);
+  const prog = el("div", "abs progress", `<span class="ptxt">已吃 ${prevN} / 10</span><div class="pbar"><div class="pfill"></div></div>`, sceneEl);
   const ptxt = $(".ptxt", prog);
   gsap.set($(".pfill", prog), { scaleX: prevN / 10 });
 
@@ -591,7 +591,7 @@ function sceneMenu() {
       scaleX: ST.seen.size / 10, duration: 0.6, ease: "power2.out", onStart: () => sfx("blip"),
       onComplete: () => {
         if (prevN === ST.seen.size) return;
-        ptxt.textContent = `已看 ${ST.seen.size} / 10`;
+        ptxt.textContent = `已吃 ${ST.seen.size} / 10`;
         sfx("pop", 0.5);
         A(gsap.fromTo(ptxt, { scale: 1.45, color: C.coral }, { scale: 1, color: C.navy, duration: 0.6, ease: "back.out(3)" }));
       }
@@ -714,7 +714,7 @@ function sceneQuestion(id, color) {
     .fromTo(icon, { autoAlpha: 0, scale: 0, rotation: -200 }, { autoAlpha: 1, scale: 1, rotation: -8, duration: 0.7, ease: "back.out(2.5)", onStart: () => sfx("pop") }, "-=0.2")
     .call(() => A(gsap.to(icon, { y: -24, rotation: 8, duration: 1.3, ease: "sine.inOut", yoyo: true, repeat: -1 })))
     .call(() => {
-      button("學長說了什麼？", 1000, 960, () => showAnswer(q, qt, dark), { cls: btnOn(color) });
+      button("學長快講！", 1000, 960, () => showAnswer(q, qt, dark), { cls: btnOn(color) });
       A(gsap.to(bubble, { autoAlpha: 1, duration: 0.2 }));
       sfx("blip", 0.6);
       A(gsap.to(bubble, { y: 880, duration: 0.4, ease: "power1.inOut", yoyo: true, repeat: -1 }));
@@ -761,7 +761,7 @@ function showAnswer(q, qt, dark, opts = {}) {
         A(gsap.timeline().to(avatar, { y: -46, scaleY: 1.08, duration: 0.18, ease: "power2.out", delay: 0.2 })
           .to(avatar, { y: 0, scaleY: 1, duration: 0.55, ease: "bounce.out" }));
         if (opts.onDone) return opts.onDone(panel, view);
-        button("看完了，下一個 ▶", 1560, 985, (b) => backToMenu(q.id, b), { cls: "small " + btnOn() });
+        button("好喔，下一題 ▶", 1560, 985, (b) => backToMenu(q.id, b), { cls: "small " + btnOn() });
       };
       typer.play();
     });
@@ -794,7 +794,7 @@ function intermission() {
   const warn = el("div", "warn", `
     <div class="warn-bar"><span class="dotbtn"></span><span class="dotbtn"></span><span class="dotbtn"></span><span>⚠️ 系統警告</span></div>
     <div class="warn-main"><div class="layer l-coral">${msg}</div><div class="layer l-sky">${msg}</div><div class="layer l-main">${mark67(msg)}</div></div>
-    <div class="warn-sub">學長去裝個水，馬上回來……</div>
+    <div class="warn-sub">學長去裝水兼上廁所，馬上回來……</div>
     <div class="battery">${'<div class="cell"></div>'.repeat(5)}</div>`, sceneEl);
   animate67(warn);
   const cells = $$(".cell", warn);
@@ -832,8 +832,8 @@ function intermission() {
   });
   tl.call(() => {
     sfx("fanfare");
-    lm.textContent = "充電完成！繼續！";
-    $(".warn-sub", warn).textContent = "學長裝完水回來了 💧";
+    lm.textContent = "滿血復活！繼續！";
+    $(".warn-sub", warn).textContent = "學長回來了（有洗手）💧";
     A(gsap.fromTo(lm, { scale: 1.6 }, { scale: 1, duration: 0.6, ease: "elastic.out(1,0.4)" }));
     shake(16);
   })
@@ -900,7 +900,7 @@ function unlockScene() {
       shake(16);
       wait(0.5, () => wiggle(s, -2, 2.2));
     }, [], "+=0.3")
-    .call(() => button("開始倒數", 960, 875, () => countdown([l1, l2]), { cls: "yellow" }), [], "+=0.5");
+    .call(() => button("計時開始！", 960, 875, () => countdown([l1, l2]), { cls: "yellow" }), [], "+=0.5");
 }
 
 function countdown(old) {
@@ -963,7 +963,7 @@ function fakeGuesses() {
   gsap.set([rv, ...dots], { autoAlpha: 0 });
   tl.add(popIn(rv))
     .fromTo(dots, { autoAlpha: 0, y: -50 }, { autoAlpha: 1, y: 0, duration: 0.25, ease: "back.out(4)", stagger: { each: 0.3, onStart: () => sfx("blip") } })
-    .call(() => button("公布答案！", 960, 840, () => go(sceneQ11, "D"), { cls: "yellow" }));
+    .call(() => button("快公布啦！", 960, 840, () => go(sceneQ11, "D"), { cls: "yellow" }));
 }
 
 /* =========================================================
@@ -995,7 +995,7 @@ function sceneQ11() {
         .call(() => { const p = centerOf(c); burst(p.x, p.y, 18, 0.7); sfx("pop"); }, [], i * 0.12 + 0.3);
     }
   });
-  tl.call(() => button("學長說了什麼？", 960, 885, () => showAnswer(Q11, qt, true, {
+  tl.call(() => button("學長快講！", 960, 885, () => showAnswer(Q11, qt, true, {
     speed: 0.11,
     beforeShow: () => letterbox(false),
     onDone: (panel, view) => golden(stars, view)
@@ -1082,9 +1082,9 @@ function sceneNG() {
   letterbox(false);
   setBg(C.cream);
   ambient(10);
-  const title = el("div", "abs title ng-title", "NG 花絮", sceneEl);
+  const title = el("div", "abs title ng-title", "NG 花絮：學長翻車實錄", sceneEl);
   A(slam(split(title), { stagger: 0.1 }));
-  const photoCols = [C.sky, C.coral, C.yellow];
+  const photoCols = [C.sky, C.coral, C.yellow, C.sky, C.coral];
   let prev = null, prevCap = null;
 
   const show = (i) => {
@@ -1095,7 +1095,7 @@ function sceneNG() {
       A(gsap.to(c, { autoAlpha: 0, duration: 0.3, onComplete: () => c.remove() }));
     }
     const ng = ENDING.ng[i];
-    const pol = el("div", "polaroid", `<div class="photo"><div class="face">${ng.emoji}</div></div><div class="take">NG #${i + 1}</div>`, sceneEl);
+    const pol = el("div", "polaroid", `<div class="photo"><div class="face">${ng.emoji}</div></div><div class="take">翻車 #${i + 1}</div>`, sceneEl);
     const photo = $(".photo", pol);
     photo.style.setProperty("--tint", photoCols[i]);
     for (let k = 0; k < 5; k++) {
@@ -1108,7 +1108,7 @@ function sceneNG() {
     const replacing = !!prev;
     prev = pol; prevCap = cap;
     A(gsap.timeline({ delay: replacing ? 0.2 : 0 })
-      .fromTo(pol, { x: 1600, y: -300, rotation: 50 }, { x: 0, y: 0, rotation: [-4, 3, -2][i], duration: 0.7, ease: "back.out(1.4)", onStart: () => sfx("whoosh", 0.6) })
+      .fromTo(pol, { x: 1600, y: -300, rotation: 50 }, { x: 0, y: 0, rotation: [-4, 3, -2, 4, -3][i % 5], duration: 0.7, ease: "back.out(1.4)", onStart: () => sfx("whoosh", 0.6) })
       .call(() => { shake(16); sfx("stamp"); })
       .fromTo($(".face", pol), { scale: 0 }, { scale: 1, duration: 0.5, ease: "back.out(3)", onStart: () => sfx("pop") })
       .fromTo(cap, { autoAlpha: 0, scale: 0.3, rotation: -6, transformOrigin: "0% 50%" }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.45, ease: "back.out(2.2)", onStart: () => sfx("blip") }, "-=0.25")
@@ -1118,7 +1118,7 @@ function sceneNG() {
         typer.onDone = () => {
           ST.typer = null;
           if (i < ENDING.ng.length - 1) wait(1.4, () => show(i + 1));
-          else wait(0.6, () => button("還有嗎？", 1640, 985, () => go(sceneFinale, "E"), { cls: "small yellow" }));
+          else wait(0.6, () => button("還有喔？", 1640, 985, () => go(sceneFinale, "E"), { cls: "small yellow" }));
         };
         typer.play();
       }));
