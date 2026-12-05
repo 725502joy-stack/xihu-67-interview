@@ -17,8 +17,8 @@
   <script>(function(){var q=location.search;if(/[?&]low\b/.test(q)||(matchMedia("(pointer: coarse)").matches&&!/[?&]hq\b/.test(q)))document.body.className+=" lowfx";})();</script>
   <div id="stage">
     <div id="world">
-      <!-- 桌布：四團會慢慢飄的光，顏色跟著每一幕換 -->
-      <div id="bg"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="blob b4"></i></div>
+      <!-- 桌布：深色煤渣磚牆（CSS），牆上四團噴漆的光畫在小畫布上、慢慢飄，顏色跟著每一幕換 -->
+      <div id="bg"><canvas id="bgGlow" width="384" height="240"></canvas></div>
       <div id="deco"></div>
       <div id="scene"></div>
       <div id="fxLayer"></div>
@@ -43,8 +43,5 @@
   <script src="js/answers.js"></script>
   <script src="js/main.js"></script>
   <script src="js/devpanel.js"></script>
-  <script src="js/liquidglass.js"></script>
-  <script src="js/vendor/shaders.min.js"></script>
-  <script src="js/shaderbg.js"></script>
 </body>
 </html>

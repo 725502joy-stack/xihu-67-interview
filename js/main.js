@@ -93,7 +93,7 @@ function go(fn, type, from) {
 }
 
 /* ---------- 按鈕 ----------
-   玻璃膠囊＋右邊一個箭頭（不再用「▶」這種字元當圖示）
+   黃色貼紙膠囊＋右邊一個箭頭（不再用「▶」這種字元當圖示）
    - 滑鼠移上去：放大一點點（彈簧、不回彈）＋一道反光掃過
    - 按下去的瞬間就縮（Apple：回饋要在按下去的那一刻，不是放開才有）
    - 閒著的時候：每 5～7.5 秒才提醒一次（反光掃過／輕輕呼吸／往上浮一下），不會一直亂跳 */
@@ -112,8 +112,8 @@ function attention(b, k = 0) {
   if (!FX.reduced && !b._hover) { const a = ATTN[k % ATTN.length](b); if (a) A(a); }
   wait(R(5, 7.5), () => attention(b, k + 1));
 }
-/* 按鈕顏色要跟背景不一樣：珊瑚／天藍／深藍底用黃色按鈕，其他用藍色 */
-function btnOn(bg = FX.bg) { return [C.coral, C.sky, C.navy].includes(bg) ? "yellow" : ""; }
+/* 按鈕是黃色貼紙；這一幕的牆是黃色的光時改用天藍色，才不會跟背景混在一起 */
+function btnOn(bg = FX.bg) { return bg === C.yellow ? "sky" : ""; }
 
 /* 受訪者圓形頭像裡的字（data.js 的 PROFILE.avatar，\n 的地方換行） */
 function avatarHTML() { return PROFILE.avatar.split("\n").map(esc).join("<br>"); }
@@ -271,13 +271,16 @@ function scenePlay() {
   ST.scene = "play";
   setBg(C.cream);
   ambient(14);
-  const ring = el("div", "play-ring", null, sceneEl);
-  /* 三角形的視覺中心：比外框置中再往右一點點、但不到重心置中那麼右（不然會看起來偏右） */
-  const btn = el("div", "play-btn", `<svg viewBox="0 0 100 100"><path class="tri" d="M29,16 L83,50 L29,84Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg>`, sceneEl);
+  /* 旁邊一圈天藍色的麥克筆，隨手畫的（繞一圈多一點、有點歪） */
+  const ring = el("div", "play-ring", `<svg viewBox="0 0 520 520"><path d="${scribbleLoop()}" fill="none" stroke="${C.sky}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg>`, sceneEl);
+  /* 播放鍵：一顆黃色的噴漆圓（黑框、往右下的桃紅色立體），下面有三條油漆流下來
+     三角形的視覺中心：比外框置中再往右一點點、但不到重心置中那麼右（不然會看起來偏右） */
+  const btn = el("div", "play-btn", `${PLAY_BODY}<svg class="pb-tri" viewBox="0 0 100 100"><path class="tri" d="M29,16 L83,50 L29,84Z" fill="#000" stroke="#000" stroke-width="6" stroke-linejoin="round"/></svg>`, sceneEl);
   btn.setAttribute("role", "button");
   btn.setAttribute("aria-label", "Play");
   btn.tabIndex = 0;
-  const svg = $("svg", btn);
+  const svg = $(".pb-tri", btn);
+  const drips = [0, 1, 2].map(k => $$(".d" + k, btn));
   if (FINE) {
     btn.addEventListener("pointerenter", () => { if (!ST.locked) { sfx("hover"); gsap.to(svg, { scale: 1.1, ...SPRING.springPop, overwrite: "auto" }); } });
     btn.addEventListener("pointerleave", () => { if (!ST.locked) gsap.to(svg, { scale: 1, ...SPRING.spring, overwrite: "auto" }); });
@@ -293,7 +296,10 @@ function scenePlay() {
 
   const tl = A(gsap.timeline({ delay: 0.15 }));
   tl.fromTo(btn, { autoAlpha: 0, scale: 0.86 }, { autoAlpha: 1, scale: 1, ...SPRING.springSlow, onStart: () => sfx("pop", 0.6) })
-    .fromTo(ring, { autoAlpha: 0, scale: 0.92, rotation: -70 }, { autoAlpha: 0.45, scale: 1, rotation: 0, duration: 1.4, ease: "expo" }, 0.06)
+    /* 油漆慢慢流下來（越流越慢），三條不同時間 */
+    .fromTo(drips.flat(), { scaleY: 0 }, { scaleY: 1, transformOrigin: "50% 0%", duration: (i) => [1.6, 2.2, 1.3][Math.floor(i / 2)], ease: "power2.out", stagger: (i) => [0.1, 0.35, 0.6][Math.floor(i / 2)] }, 0.2)
+    .set(ring, { autoAlpha: 1 }, 0.06)
+    .fromTo($("path", ring), { drawSVG: "0%" }, { drawSVG: "100%", duration: 0.9, ease: "inOut", onStart: () => sfx("draw", 0.5) }, 0.15)
     .add(rise(cap, { sound: "swish", vol: 0.5 }), 0.35)
     .add(rise(hint, { dist: 14, sound: false, duration: 1 }), 0.8);
   if (!FX.reduced) A(gsap.to(ring, { rotation: "+=360", duration: 24, ease: "none", repeat: -1, delay: 1.6 }));
@@ -335,7 +341,7 @@ function scenePlay() {
     const t = A(gsap.timeline());
     t.to(btn, { scaleX: 1.08, scaleY: 0.9, duration: 0.1, ease: "out" })
       .to(btn, { scale: 1.06, ...SPRING.springBouncy })
-      .to($(".tri", btn), { morphSVG: PATHS.star, fill: C.yellow, duration: 0.42, ease: "inOut" }, 0.1)
+      .to($(".tri", btn), { morphSVG: PATHS.star, fill: C.coral, duration: 0.42, ease: "inOut" }, 0.1)
       .to(svg, { scale: 1, rotation: 144, ...SPRING.springPop }, 0.1)
       .call(() => { burst(c.x, c.y, 44, 1.1); ripple(c.x, c.y, { size: 380, scale: 4 }); shake(26); sfx("pop"); }, [], 0.5)
       .to([btn, ring], { scale: 1.12, autoAlpha: 0, duration: 0.4, ease: "out" }, 0.62)
@@ -346,12 +352,34 @@ function scenePlay() {
   ST.primary = start;
 }
 
+/* 播放鍵的本體（圓、立體、流下來的油漆）：先畫黑色的部分再畫顏色，框才會連在一起（油漆跟圓之間沒有線） */
+const PLAY_DRIPS = [[112, 30, 404], [196, 38, 452], [262, 24, 392]];   /* [中心 x, 寬, 最下面 y] */
+const dripPath = ([x, w, y]) => `M${x - w / 2},240 V${y - w / 2} a${w / 2},${w / 2} 0 0 0 ${w},0 V240Z`;
+const PLAY_BODY = `<svg class="pb-body" viewBox="0 0 360 360">
+  <circle cx="198" cy="198" r="202" fill="#000"/><circle cx="198" cy="198" r="191" fill="${C.coral}"/>
+  ${PLAY_DRIPS.map((d, k) => `<path class="d${k}" d="${dripPath(d)}" fill="#000" stroke="#000" stroke-width="24" stroke-linejoin="round"/>`).join("")}
+  <circle cx="180" cy="180" r="192" fill="#000"/>
+  ${PLAY_DRIPS.map((d, k) => `<path class="d${k}" d="${dripPath(d)}" fill="${C.yellow}"/>`).join("")}
+  <circle cx="180" cy="180" r="180" fill="${C.yellow}"/>
+  <path d="M84,96 C110,62 150,46 192,46" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="16" stroke-linecap="round"/>
+</svg>`;
+/* 麥克筆亂畫的圈：繞 1.2 圈、半徑忽大忽小、頭尾不接在一起 */
+function scribbleLoop() {
+  let d = "";
+  for (let i = 0; i <= 150; i++) {
+    const t = i / 150, a = -2.1 + t * Math.PI * 2 * 1.2;
+    const r = 236 + 9 * Math.sin(a * 3 + 0.6) + 6 * Math.sin(a * 7) - 14 * t;
+    d += (i ? "L" : "M") + (260 + Math.cos(a) * r * 1.02).toFixed(1) + "," + (260 + Math.sin(a) * r * 0.97).toFixed(1);
+  }
+  return d;
+}
+
 function dvd() {
   if ($(".dvd67")) return;
   const d = el("div", "dvd67", mark67("67"), sceneEl);
   animate67(d);
   const w = d.offsetWidth, h = d.offsetHeight;
-  const cols = [C.yellow, C.coral, C.sky, C.white];
+  const cols = [C.yellow, C.coral, C.sky, C.lime];
   let ci = 0;
   const recolor = () => { sfx("tap", 0.6); gsap.set(d, { "--tint": cols[++ci % cols.length] }); };
   A(gsap.fromTo(d, { x: 0 }, { x: 1920 - w, duration: 5.3, ease: "none", repeat: -1, yoyo: true, onRepeat: recolor }));
@@ -507,7 +535,7 @@ function sceneMembers() {
   const tl = A(gsap.timeline({ paused: true, onUpdate: () => { const t = tl.time(); drawLights(t); motionBlur(t); } }));
   /* 從原本的桌布淡進黑畫面（原片開頭有 0.7 秒沒聲音），蓋住以後就把桌布停掉省顯卡 */
   tl.fromTo(root, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, ease: "none" }, 0);
-  if (typeof ShaderBG !== "undefined") tl.call(() => ShaderBG.pause(true), [], 0.6);
+  tl.call(() => WALL.pause(true), [], 0.6);
 
   /* 通緝星星一顆一顆加、一閃一閃 */
   GTA_WANTED.forEach(([t, n, on]) => tl.set(slots, { autoAlpha: (k) => (k >= 5 - n ? (on ? 1 : 0.28) : 0) }, t));
@@ -593,7 +621,7 @@ function sceneMembers() {
   const finish = () => {
     if (done) return;
     done = true;
-    if (typeof ShaderBG !== "undefined") ShaderBG.pause(false);
+    WALL.pause(false);
     ST.locked = false;
     go(sceneIntro, "E");
   };
@@ -608,7 +636,7 @@ function sceneMembers() {
   onLeave(() => {
     gsap.ticker.remove(tick);
     if (!done) clock.stop();   /* 中途跳走（開發面板）才把聲音關掉 */
-    if (typeof ShaderBG !== "undefined") ShaderBG.pause(false);
+    WALL.pause(false);
   });
   return tl;
 }
@@ -658,6 +686,7 @@ function sceneProfile() {
   const tagEls = $$(".tag", tags);
 
   const card = el("div", "card", `
+    <i class="card-tape"></i>
     <div class="card-avatar">${avatarHTML()}</div>
     <div class="card-rarity">SSR</div>
     <div class="card-stats">${PROFILE.stats.map(s => `<div class="row"><span class="k">${esc(s.k)}</span><span class="v">${s.count ? "0" : esc(s.v)}</span></div>`).join("")}</div>
@@ -781,8 +810,12 @@ function sceneKickoff() {
   ST.scene = "kickoff";
   letterbox(false);
   setBg(C.navy);
-  /* 字後面一團柔和的光暈：開拍時從中間綻開，之後慢慢呼吸（不用放射線，太像以前的綜藝節目） */
-  const glow = el("div", "abs ko-glow", `<i class="ko-glow-core"></i>`, sceneEl);
+  /* 字後面一團柔和的光暈：開拍時從中間綻開，之後慢慢呼吸（不用放射線，太像以前的綜藝節目）
+     光畫在小畫布上再放大（會從很小長到很大，用 CSS 漸層的話內顯會一直重畫） */
+  const glow = el("div", "abs ko-glow", `<canvas></canvas><canvas class="ko-glow-core"></canvas>`, sceneEl);
+  const [gMain, gCore] = $$("canvas", glow);
+  paintRadial(gMain, 256, [[0, "rgba(255,107,44,.55)"], [0.3, "rgba(255,61,154,.3)"], [0.62, "rgba(123,77,255,.1)"], [1, "rgba(123,77,255,0)"]]);
+  paintRadial(gCore, 256, [[0, "rgba(255,255,255,.9)"], [0.3, "rgba(255,226,140,.5)"], [0.7, "rgba(255,210,63,.12)"], [1, "rgba(255,210,63,0)"]]);
   gsap.set(glow, { x: 960 - 800, y: 560 - 800, autoAlpha: 0 });
 
   const leader = el("div", "abs leader", `<div class="ld-sweep"></div><i class="ld-ring r1"></i><i class="ld-ring r2"></i><i class="ld-h"></i><i class="ld-v"></i><div class="ld-num">3</div>`, sceneEl);
@@ -837,32 +870,26 @@ function sceneKickoff() {
     .call(finish, [], T1 + 2.3);
 }
 
-/* =========================================================
-   SCENE 04 十題選單
-   ========================================================= */
-const CARD_COLORS = [C.coral, C.sky, C.yellow, C.white, C.navy];
-/* 十張卡五種形狀：圓角方、拱門、斜對角、橢圓、水滴（[左上, 右上, 右下, 左下]，每個角是 [橫, 直]） */
-const CARD_W = 300, CARD_H = 340;
-const CARD_SHAPES = [
-  [[40, 40], [40, 40], [40, 40], [40, 40]],
-  [[150, 150], [150, 150], [30, 30], [30, 30]],
-  [[30, 30], [120, 120], [30, 30], [120, 120]],
-  [[150, 170], [150, 170], [150, 170], [150, 170]],
-  [[20, 20], [20, 20], [100, 100], [20, 20]]
-];
-const shapeCSS = (s) => {
-  const h = s.map(c => c[0] + "px").join(" "), v = s.map(c => c[1] + "px").join(" ");
-  return h === v ? h : `${h} / ${v}`;
-};
-/* 「已看」：每張卡一個不同形狀、不同顏色的玻璃章 */
-const SEEN_TINTS = ["#30D158", "#FF9F0A", "#0A84FF", "#FF5FA2", "#BF5AF2", "#2EC4D6", "#FF6A3D", "#5E5CE6", "#00B386", "#E040FB"];
-const SEEN_ROT = [-12, 8, -6, 10, -9, 6, -14, 9, -5, 12];
-/* 章蓋在卡片右上角那條弧線上（照卡片形狀算，橢圓卡也不會飄在空中） */
-function seenSpot(shape) {
-  /* 小圓角：章往卡片裡縮一點；大圓角（拱門、橢圓）：章就坐在弧線上，才不會蓋住 Q 的數字 */
-  const [rx, ry] = shape[1], k = 1 - Math.SQRT1_2, t = Math.max(0, 1 - rx / 150);
-  return { x: CARD_W - rx * k - 27 * t, y: ry * k + 23 * t };
+/* 小畫布畫一團圓形的光（再用 CSS 放大） */
+function paintRadial(cv, n, stops) {
+  cv.width = cv.height = n;
+  const g = cv.getContext("2d"), gr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+  stops.forEach(([o, c]) => gr.addColorStop(o, c));
+  g.fillStyle = gr;
+  g.fillRect(0, 0, n, n);
 }
+
+/* =========================================================
+   SCENE 04 十題選單：十張用膠帶貼在牆上的海報
+   ========================================================= */
+const CARD_COLORS = [C.coral, C.sky, C.yellow, C.white, C.orange];
+const CARD_W = 300;
+/* 每張海報貼得有點歪 */
+const CARD_ROT = [-3, 2, -1.5, 3, -2.5, 1.5, -3, 2.5, -1, 3];
+/* 「已看」：噴在海報右上角的泡泡字，每張的立體顏色不一樣 */
+const SEEN_TINTS = [C.coral, C.sky, C.lime, C.orange, C.yellow, C.blue, C.coral, C.lime, C.sky, C.orange];
+const SEEN_ROT = [-12, 8, -6, 10, -9, 6, -14, 9, -5, 12];
+const SEEN_SPOT = { x: CARD_W - 34, y: 22 };
 
 /* 題目卡：滑鼠在卡片上移動 → 卡片朝滑鼠的方向微微傾斜（像拿在手上的實體卡） */
 function tiltOnHover(c) {
@@ -904,21 +931,19 @@ function sceneMenu() {
   const cards = QUESTIONS.map((q, i) => {
     const row = Math.floor(i / 5), col = i % 5;
     const ci = (i + row * 2) % 5;
-    const c = el("div", "qcard" + (CARD_COLORS[ci] === C.navy ? " dark" : ""), `<div class="qn">Q${q.id}</div><div class="qs">${esc(q.short).replace(/\n/g, "<br>")}</div>`, grid);
+    const c = el("div", "qcard", `<div class="qn">Q${q.id}</div><div class="qs">${esc(q.short).replace(/\n/g, "<br>")}</div>`, grid);
     c.style.left = col * 340 + "px";
     c.style.top = row * 380 + "px";
     c.style.setProperty("--tint", CARD_COLORS[ci]);
-    const shape = CARD_SHAPES[(i + row) % 5];
-    c.style.borderRadius = shapeCSS(shape);
+    gsap.set(c, { rotation: CARD_ROT[i] });
     c.dataset.color = CARD_COLORS[ci];
     c.dataset.id = q.id;
     c.setAttribute("role", "button");
     if (ST.seen.has(q.id)) {
-      /* 看過的題目：右上角蓋一個「已看」玻璃章 */
-      const st = el("div", "seen-tag sh" + ((i * 3 + 1) % 5), "<b>已看</b>", c);
-      const p = seenSpot(shape);
-      st.style.left = p.x + "px";
-      st.style.top = p.y + "px";
+      /* 看過的題目：右上角噴一個「已看」 */
+      const st = el("div", "seen-tag", "<b>已看</b>", c);
+      st.style.left = SEEN_SPOT.x + "px";
+      st.style.top = SEEN_SPOT.y + "px";
       st.style.setProperty("--tint", SEEN_TINTS[i]);
       st.dataset.rot = SEEN_ROT[i];
       gsap.set(st, { xPercent: -50, yPercent: -50, rotation: SEEN_ROT[i] });
@@ -977,7 +1002,7 @@ function sceneMenu() {
         ptxt.textContent = `已看 ${ST.seen.size} / 10`;
         sfx("pop", 0.5);
         A(gsap.fromTo(ptxt, { scale: 1.3 }, { scale: 1, ...SPRING.springBouncy }));
-        A(gsap.fromTo(ptxt, { color: C.coral }, { color: "#1D1D1F", duration: 0.8, ease: "out" }));
+        A(gsap.fromTo(ptxt, { color: C.coral }, { color: "#fff", duration: 0.8, ease: "out" }));
       }
     })
     .call(() => {
@@ -1026,7 +1051,7 @@ function openQuestion(id) {
     .call(() => setBg(color, 0.6), [], v === 0 ? 0.2 : 0.3)
     .call(() => { clearScene(); sceneQuestion(id, color); L.el.style.clipPath = "none"; })
     .to(L.el, { autoAlpha: 0, duration: 0.6, ease: "out", onComplete: () => { L.el.remove(); ST.locked = false; } })
-    .fromTo([sceneEl, decoEl], { scale: 1.04 }, { scale: 1, duration: 0.9, ease: "expo", immediateRender: false, clearProps: "transform" }, "<");
+    .fromTo([sceneEl, decoEl], { scale: 1.04, willChange: "transform" }, { scale: 1, duration: 0.9, ease: "expo", immediateRender: false, clearProps: "transform,willChange" }, "<");
 }
 
 /* =========================================================
@@ -1079,7 +1104,7 @@ const Q_INTRO = [
       A(gsap.fromTo($("path", u), { drawSVG: "0%" }, { drawSVG: "100%", duration: 0.7, ease: "inOut" }));
     }, [], "-=0.3")
 ];
-/* 每一題角落的主題小圖示（放在一個玻璃圓框裡） */
+/* 每一題角落的主題小圖示（放在一個白色的圓貼紙裡） */
 const Q_ICON = ["🏫", "📏", "🥄", "📚", "🤔", "😵", "📝", "🧭", "🎸", "💬"];
 
 function sceneQuestion(id, color) {
@@ -1124,6 +1149,8 @@ function showAnswer(q, qt, dark, opts = {}) {
   if (opts.beforeShow) opts.beforeShow();
   const small = el("div", "qtext small", phraseHTML(q.q), sceneEl);
   const panel = el("div", "ans-panel" + (dark ? " dark-panel" : ""), null, sceneEl);
+  /* 回答框外面那圈噴漆的框：跟這一題海報的顏色一樣（第 11 題的暗牆用黃色） */
+  panel.style.setProperty("--tint", FX.bg === C.navy || FX.bg === C.cream ? C.yellow : FX.bg);
   const view = el("div", "tw-view", null, panel);
   const avatar = el("div", "abs avatar-mini", `<div>${avatarHTML()}</div>`, sceneEl);
   animate67(avatar);
@@ -1227,7 +1254,7 @@ function mouthStats() {
     const out = [title, sub, ...cards, tag].filter(Boolean);
     gsap.killTweensOf([scrim, ...behind, ...out, ...icons]);
     gsap.timeline()
-      /* 只淡出、不縮放：四張玻璃卡一起縮放，內顯每一格都要重算模糊，會卡一下 */
+      /* 只淡出、不縮放：四張卡一起縮放，內顯每一格都要重畫，會卡一下 */
       .to(out, { autoAlpha: 0, duration: 0.3, ease: "out", onStart: () => sfx("zip", 0.6) })
       .to(scrim, { autoAlpha: 0, duration: 0.4, ease: "out" }, 0.15)
       .set(behind, { display: "" }, 0.15)
@@ -1237,7 +1264,7 @@ function mouthStats() {
 
   const tl = A(gsap.timeline({ onComplete: done }));
   tl.to(scrim, { autoAlpha: 1, duration: 0.5, ease: "out" }, 0)
-    /* 淡完直接 display: none（只設 visibility 的話，內顯還是會為了後面那十張玻璃卡卡一下） */
+    /* 淡完直接 display: none（只設 visibility 的話，內顯還是會為了後面那十張卡卡一下） */
     .to(behind, { scale: 0.92, autoAlpha: 0, duration: 0.5, ease: "out" }, 0)
     .set(behind, { display: "none" }, 0.5)
     .to(fade, { autoAlpha: 0, duration: 0.3, ease: "out" }, 0)
@@ -1280,7 +1307,7 @@ function intermission() {
   if (!FX.reduced) for (let i = 0; i < (FX.low ? 3 : 6); i++) {
     const b = el("div", "glitch-bar", null, fxEl);
     b.style.height = R(14, 60, 1) + "px";
-    b.style.background = R([C.coral, C.sky, C.yellow, "#FFFFFF"]);
+    b.style.background = R([C.coral, C.sky, C.yellow, C.lime]);
     gsap.set(b, { y: R(0, 1080), autoAlpha: 0 });
     bars.push(b);
   }
@@ -1295,7 +1322,7 @@ function intermission() {
   cells[0].classList.add("low");   /* 15%：只剩一格紅色在閃 */
   const lc = $(".l-coral", warn), ls = $(".l-sky", warn), lm = $(".l-main", warn);
   gsap.set(warn, { autoAlpha: 0 });
-  /* 警告視窗出來時：後面的選單暗下去、往後退一點（不用透明度，題目卡是玻璃，父層透明會讓玻璃失效） */
+  /* 警告視窗出來時：後面的選單暗下去、往後退一點 */
   const scrim = el("div", "warn-scrim", null, sceneEl);
   const behind = $$(".grid, .mn-title, .progress", sceneEl);
   gsap.set(scrim, { autoAlpha: 0 });
@@ -1407,8 +1434,7 @@ function unlockScene() {
     .call(() => {
       const s = sticker(UNLOCK.tag, 960, 680, { parent: sceneEl, stay: true, rot: -6 });
       s.style.fontSize = "66px";
-      s.style.color = "#fff";
-      s.style.setProperty("--g-fill", "linear-gradient(180deg, rgba(255,120,110,.72), rgba(255,95,90,.56))");
+      s.classList.add("mag");
       shake(12);
       wait(0.6, () => wiggle(s, -2, 2.2, 3));
     }, [], "+=0.3")
@@ -1568,10 +1594,8 @@ function sceneQ11() {
 
 function golden(stars, view) {
   sfx("sparkle");
-  /* 完整版：後面淡到 25%、再被金句的毛玻璃糊掉
-     省電版：金句不做全螢幕模糊（內顯很貴），所以後面的題目、回答框、頭像直接淡到幾乎看不見，才不會跟金句搶 */
-  if (FX.lite) A(gsap.to([view, ...$$(".qtext.small, .ans-panel, .avatar-mini", sceneEl)], { autoAlpha: 0.05, duration: 0.6, ease: "out" }));
-  else A(gsap.to(view, { autoAlpha: 0.25, duration: 0.6, ease: "out" }));
+  /* 後面的回答幾乎淡光，金句蓋一整片很暗的底（不做全螢幕模糊，內顯很貴）：只剩金句，不會被後面的字干擾 */
+  A(gsap.to(view, { autoAlpha: 0.05, duration: 0.6, ease: "out" }));
   const g = el("div", "golden", `${Q11.golden.map(l => `<div class="golden-line">${esc(l)}</div>`).join("")}<svg viewBox="0 0 1300 80"><path d="M10,40 C120,0 220,0 330,40 S540,80 650,40 S860,0 970,40 S1180,80 1290,40" fill="none" stroke="${C.coral}" stroke-width="16" stroke-linecap="round"/></svg>`, sceneEl);
   const lines = $$(".golden-line", g);
   const chars = lines.flatMap(l => split(l));
@@ -1763,7 +1787,7 @@ addEventListener("mousemove", () => {
 });
 
 /* =========================================================
-   預熱：瀏覽器第一次畫某種東西（大字的字形、emoji、玻璃折射圖、模糊和陰影的著色器）
+   預熱：瀏覽器第一次畫某種東西（大字的字形、emoji、泡泡字的框和立體、模糊和陰影的著色器）
    會在 GPU 上卡一下；第二次就很順。所以開網頁時先用 1% 的透明度把每一幕、每種回答框、
    每種轉場偷偷畫過一遍（靜音、背景不換色、不震動），畫完才出現 Play 按鈕。
    網址加 ?nowarm 可以跳過（測試用）
@@ -1806,8 +1830,8 @@ async function warmUp() {
   /* 預熱的這幾秒畫面上只有背景：放一行淡淡的「準備中」，不然會以為壞掉了（CSS 讓它晚一點才淡入，快的電腦看不到） */
   const note = el("div", "abs center-x warm-note", "準備中……", stage);
   try {
-    /* 兩種字都要先載好，不然預熱時字還沒出來，等於沒畫到（JOYSTUDIO 第一次畫大字會頓） */
-    await Promise.race([Promise.all([document.fonts.load('80px "Huninn"', "高中生了沒"), document.fonts.load('200px "JoyHeavy"', JOY)])
+    /* 三種字都要先載好，不然預熱時字還沒出來，等於沒畫到（JOYSTUDIO 第一次畫大字會頓） */
+    await Promise.race([Promise.all([document.fonts.load('80px "Huninn"', "高中生了沒"), document.fonts.load('200px "JoyHeavy"', JOY), document.fonts.load('100px "StreetLat"', "Q10 LOADING 67%")])
       .then(() => document.fonts.ready), sleepMs(4000)]);
     SFX.on = false;
     FX.warming = true;
@@ -1831,6 +1855,8 @@ async function warmUp() {
     gsap.set([sceneEl, decoEl, world], { clearProps: "transform,opacity,visibility,filter" });
     $$(".pt, .cf", fxEl).forEach(e => gsap.set(e, { autoAlpha: 0 }));
     gsap.set("#flash", { opacity: 0 });
+    WALL.pause(false);
+    startWallpaper();   /* 預熱時把所有動畫都清掉了，牆上的光要重新開始飄 */
     Object.assign(ST, { seen: new Set(), justSeen: null, newSeen: false, intermission: false, unlocked: false, mouthShown: false, resume: null,
       menuShown: false, menuReached: false, transI: 0, primary: null, skip: null, locked: false, typer: null, scene: "" });
     SFX.on = was;

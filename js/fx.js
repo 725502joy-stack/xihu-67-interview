@@ -1,5 +1,5 @@
 /* =========================================================
-   fx.js ｜ 共用動畫函式庫（Liquid Glass 版）
+   fx.js ｜ 共用動畫函式庫（塗鴉牆版）
    只動 transform / opacity（＋少量 blur）；粒子用物件池
    ========================================================= */
 gsap.registerPlugin(
@@ -20,8 +20,8 @@ CustomWiggle.create("tremble", { wiggles: 30, type: "uniform" });
    ========================================================= */
 CustomEase.create("out", "0.23, 1, 0.32, 1");       /* 一般進場、小東西 */
 CustomEase.create("expo", "0.16, 1, 0.3, 1");       /* 主角登場、鏡頭推近：一下就到、慢慢停穩 */
-CustomEase.create("inOut", "0.77, 0, 0.175, 1");    /* 在畫面上移動、轉場的玻璃 */
-CustomEase.create("drawer", "0.32, 0.72, 0, 1");    /* 大片玻璃滑進來（iOS 抽屜的曲線） */
+CustomEase.create("inOut", "0.77, 0, 0.175, 1");    /* 在畫面上移動、轉場 */
+CustomEase.create("drawer", "0.32, 0.72, 0, 1");    /* 大片的東西滑進來（iOS 抽屜的曲線） */
 CustomEase.create("exit", "0.55, 0, 0.9, 0.35");    /* 飛出畫面：越走越快（時間要短） */
 CustomEase.create("dive", "0.7, 0, 0.84, 0");       /* 鏡頭衝進去：先慢後猛 */
 
@@ -48,12 +48,14 @@ makeSpring("springSlow", 1, 0.72);    /* 大東西：比較重、比較慢 */
 makeSpring("springPop", 0.74, 0.4);   /* 小東西冒出來：只回彈一點點 */
 makeSpring("springBouncy", 0.52, 0.5);/* 好笑的地方才用：明顯 Q 一下 */
 
-/* 顏色：用 Apple 系統色。cream＝白天桌布、navy＝夜晚桌布（也當深色線條用） */
+/* 顏色：噴漆罐的顏色。cream＝一般的牆、navy＝比較暗的牆（晚上、結尾；也當深色線條用）
+   名字沿用舊版（coral 現在是桃紅、white 是海報紙的米白），程式裡其他地方不用改 */
 const C = {
-  cream: "#EEF1FA", navy: "#1C1C2E", coral: "#FF6961",
-  sky: "#64D2FF", yellow: "#FFD60A", white: "#FFFFFF", red: "#FF3B30"
+  cream: "#1D1C21", navy: "#0F0E14", coral: "#FF3D9A",
+  sky: "#2FD3FF", yellow: "#FFD23F", white: "#ECEAE4", red: "#FF4136",
+  orange: "#FF6B2C", lime: "#9BF04A", blue: "#2A7BFF"
 };
-const PALETTE = [C.coral, C.sky, C.yellow, C.white];
+const PALETTE = [C.coral, C.sky, C.yellow, C.lime, C.orange];
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -108,12 +110,11 @@ const IGPU = /Intel|Radeon\(TM\) Graphics|Radeon Vega|Vega \d+ Graphics|Microsof
 function setLow(on) {
   FX.low = on;
   document.body.classList.toggle("lowfx", on);
-  if (on && typeof ShaderBG !== "undefined") ShaderBG.off();   /* 卡了就換回 CSS 桌布 */
-  startWallpaper();
+  if (FX.wallReady) startWallpaper();   /* 一開始（牆還沒準備好）不用，下面會自己開始 */
 }
-/* 省電版（內顯自動開，?lite 強制開，?hq 強制完整）：看起來幾乎一樣，Intel 內顯快將近一倍
-   - 背景的流動漸層用一半解析度畫、再放大兩倍（漸層本來就很柔，放大看不出來）
-   - 卡片、按鈕不做折射，只留毛玻璃和玻璃邊光（折射要每一格重算位移圖，是內顯第二貴的東西） */
+/* 省電版（內顯自動開，?lite 強制開，?hq 強制完整）：看起來幾乎一樣
+   - 牆上的光 3 格才重畫一次（完整版 2 格一次）
+   - 猜錯時整個畫面不做灰階（只蓋一層暗色） */
 function setLite(on) {
   FX.lite = on;
   document.body.classList.toggle("litefx", on);
@@ -216,8 +217,8 @@ function withSound(targets, vars, name, at, vol) {
   }
   return v;
 }
-/* 玻璃（有 backdrop-filter 的東西，或裡面包著玻璃的東西）不做模糊進場：
-   模糊會讓裡面的玻璃暫時看不到後面的畫面，模糊結束時會「跳」一下，而且很吃效能 */
+/* 有 backdrop-filter 的東西（或裡面包著的）不做模糊進場：模糊結束時會「跳」一下，而且很吃效能
+   （塗鴉牆版只剩猜錯時的灰階用到，其他都是一般的東西） */
 function noGlass(e) {
   if (e.nodeType !== 1 || getComputedStyle(e).backdropFilter !== "none") return false;
   const kids = e.getElementsByTagName("*");
@@ -549,44 +550,142 @@ function letterbox(on) {
   gsap.to("#letterbox .lb-top", { yPercent: on ? 100 : 0, duration: 0.8, ease: "inOut" });
   gsap.to("#letterbox .lb-bot", { yPercent: on ? -100 : 0, duration: 0.8, ease: "inOut" });
 }
-/* 桌布：每一種底色對應一組光的顏色，換幕時慢慢流過去 */
+/* ---------- 桌布：深色煤渣磚牆（CSS，不會動）＋牆上四團噴漆的光（小畫布，慢慢飄） ----------
+   光畫在 384×240 的小畫布上，再用 CSS 放大到整個畫面：光本來就是糊的，放大看不出來，內顯只要畫很小一張
+   （以前用 CSS 大漸層，從很小長到很大會一直重畫；小畫布＋放大只要上傳一張小圖）
+   每一種底色對應一組光的顏色（a = 光的亮度），換幕時慢慢流過去 */
 const MOODS = {
-  [C.cream]:  { base: "#DCE4FF", c: ["#6F9BFF", "#FF9CC6", "#A98BFF", "#6FDCC8"] },
-  [C.navy]:   { base: "#090C22", c: ["#4A2FA8", "#0F5BA8", "#B0357A", "#138E9C"] },
-  [C.coral]:  { base: "#FF8E7E", c: ["#FF5C7C", "#FFB46A", "#FF8FB6", "#FF6A4A"] },
-  [C.sky]:    { base: "#62B6FF", c: ["#3C7DFF", "#5EE6FF", "#8D8BFF", "#46D3E6"] },
-  [C.yellow]: { base: "#FFD872", c: ["#FFB040", "#FFE880", "#FF9A6A", "#FFF1A6"] },
-  [C.white]:  { base: "#F3F5FB", c: ["#CFE0FF", "#E6D6FF", "#CFF3E8", "#FFDDEA"] }
+  [C.cream]:  { base: "#1D1C21", c: ["#FF3D9A", "#2FD3FF", "#FFD23F", "#7B4DFF"], a: 0.3 },
+  [C.navy]:   { base: "#0F0E14", c: ["#6A2FD8", "#1E5BFF", "#C2337E", "#138E9C"], a: 0.26 },
+  [C.coral]:  { base: "#221A21", c: ["#FF3D9A", "#FF6B2C", "#FF8FC8", "#A93CFF"], a: 0.34 },
+  [C.sky]:    { base: "#171D25", c: ["#2FD3FF", "#2A7BFF", "#7CF0FF", "#7B4DFF"], a: 0.32 },
+  [C.yellow]: { base: "#211F1A", c: ["#FFD23F", "#FF6B2C", "#FFE98A", "#9BF04A"], a: 0.3 },
+  [C.white]:  { base: "#1F1E23", c: ["#ECEAE4", "#2FD3FF", "#FF3D9A", "#FFD23F"], a: 0.2 },
+  [C.orange]: { base: "#221B18", c: ["#FF6B2C", "#FFD23F", "#FF3D9A", "#FF9A5C"], a: 0.32 },
+  [C.lime]:   { base: "#191F19", c: ["#9BF04A", "#2FD3FF", "#FFD23F", "#4BE08A"], a: 0.3 }
 };
+function rgbOf(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+/* 一組顏色攤平成數字（r0 g0 b0 是牆的底色、1～4 是四團光），GSAP 才能一個一個數字慢慢補過去 */
+function moodVals(m) {
+  const o = { a: m.a };
+  [m.base, ...m.c].forEach((h, i) => { const [r, g, b] = rgbOf(h); o["r" + i] = r; o["g" + i] = g; o["b" + i] = b; });
+  return o;
+}
+const WALL = {
+  cv: $("#bgGlow"), ctx: null, dirty: true, paused: false, n: 0,
+  col: moodVals(MOODS[C.cream]),
+  /* 四團光的位置（0～1）、大小（畫布寬的幾倍）；dx dy k 是飄來飄去的量 */
+  spots: [
+    { x: 0.1, y: 0.14, r: 0.62, dx: 0, dy: 0, k: 1 },
+    { x: 0.92, y: 0.88, r: 0.6, dx: 0, dy: 0, k: 1 },
+    { x: 0.86, y: 0.1, r: 0.42, dx: 0, dy: 0, k: 1 },
+    { x: 0.16, y: 0.9, r: 0.46, dx: 0, dy: 0, k: 1 }
+  ],
+  touch() { WALL.dirty = true; },
+  draw() {
+    const ctx = this.ctx || (this.ctx = this.cv && this.cv.getContext("2d"));
+    if (!ctx) return;
+    const W = this.cv.width, H = this.cv.height, m = this.col;
+    const c = (i, a) => `rgba(${m["r" + i] | 0},${m["g" + i] | 0},${m["b" + i] | 0},${a.toFixed(3)})`;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = c(0, 1);
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "lighter";   /* 光疊在一起會更亮，像噴漆的螢光 */
+    this.spots.forEach((s, i) => {
+      const x = (s.x + s.dx) * W, y = (s.y + s.dy) * H, r = s.r * s.k * W;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, c(i + 1, m.a));
+      g.addColorStop(0.35, c(i + 1, m.a * 0.55));
+      g.addColorStop(0.7, c(i + 1, m.a * 0.15));
+      g.addColorStop(1, c(i + 1, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    });
+    ctx.globalCompositeOperation = "source-over";
+  },
+  /* 成員介紹（全黑的 GTA 開頭）的時候不畫，也不顯示 */
+  pause(on) {
+    this.paused = on;
+    const bg = $("#bg");
+    if (bg) bg.style.visibility = on ? "hidden" : "";
+    if (!on) this.dirty = true;
+  }
+};
+/* 有動到才重畫，而且 2 格（省電版 3 格）才畫一次：光飄得很慢，看不出來 */
+gsap.ticker.add(() => {
+  if (!WALL.dirty || WALL.paused) return;
+  if (++WALL.n % (FX.lite ? 3 : 2)) return;
+  WALL.dirty = false;
+  WALL.draw();
+});
 function setBg(color, dur = 0.9) {
   FX.bg = color;
   const m = MOODS[color] || MOODS[C.cream];
-  gsap.to("#bg", { "--base": m.base, "--c1": m.c[0], "--c2": m.c[1], "--c3": m.c[2], "--c4": m.c[3], duration: dur, ease: "sine.inOut", overwrite: true });
-  if (typeof ShaderBG !== "undefined") ShaderBG.mood(m, dur);
+  gsap.to(WALL.col, { ...moodVals(m), duration: dur, ease: "sine.inOut", overwrite: true, onUpdate: WALL.touch });
 }
-/* 桌布上的四團光一直慢慢飄（換場時不會被停掉） */
+/* 牆上的四團光一直慢慢飄（換場時不會被停掉）；手機、減少動態效果時不飄 */
 function startWallpaper() {
-  if (typeof ShaderBG !== "undefined") ShaderBG.drift();
-  $$("#bg .blob").forEach((b, i) => {
-    gsap.killTweensOf(b);
-    if (FX.low) return;   /* 手機不跑光球（CSS 也會把它們藏起來） */
-    gsap.to(b, { x: () => R(-360, 360), y: () => R(-240, 240), scale: () => R(0.85, 1.25), duration: () => R(10, 15), ease: "sine.inOut", repeat: -1, yoyo: true, repeatRefresh: true, delay: -i * 2.5 });
+  WALL.spots.forEach((s, i) => {
+    gsap.killTweensOf(s);
+    s.dx = s.dy = 0; s.k = 1;
+    if (FX.low || FX.reduced) return;
+    gsap.to(s, { dx: () => R(-0.14, 0.14), dy: () => R(-0.14, 0.14), k: () => R(0.82, 1.22), duration: () => R(9, 14), ease: "sine.inOut", repeat: -1, yoyo: true, repeatRefresh: true, delay: -i * 2.5, onUpdate: WALL.touch });
   });
+  WALL.dirty = true;
+  WALL.draw();
 }
+FX.wallReady = true;
 startWallpaper();
 
-/* 玻璃鏡片：一個蓋滿全畫面的毛玻璃，用圓形裁切控制大小（轉場、開題目用） */
+/* 噴漆：一大團油漆從按的地方噴開、蓋滿畫面（轉場、開題目用）
+   畫在 512px 的小畫布上（一團歪歪的油漆＋往外噴的細條和小點），用 transform 放大：只動 transform，內顯很省
+   用法跟以前的玻璃鏡片一樣：把 L.r 從 0 補到 L.far()，每一格呼叫 L.draw */
+const SPLAT_COLS = [C.coral, C.sky, C.yellow, C.lime, C.orange];
+let splatN = 0;
 function makeLens(x, y, tint) {
-  const g = el("div", "trans-full tr-glass tr-lens", null, transEl);
-  if (tint) g.style.setProperty("--tint", tint);
-  const L = { el: g, r: 0, x, y };
-  L.far = (px = L.x, py = L.y) => Math.hypot(Math.max(px, 1920 - px), Math.max(py, 1080 - py)) + 60;
-  L.draw = () => {
-    g.style.clipPath = `circle(${L.r}px at ${L.x}px ${L.y}px)`;
-    g.style.setProperty("--lx", L.x + "px");
-    g.style.setProperty("--ly", L.y + "px");
-    g.style.setProperty("--lr", L.r + "px");
-  };
+  const color = tint || SPLAT_COLS[splatN++ % SPLAT_COLS.length];
+  const cv = el("canvas", "tr-splat", null, transEl);
+  cv.width = cv.height = 512;
+  const ctx = cv.getContext("2d");
+  const O = 256, R0 = 196;
+  ctx.fillStyle = color;
+  /* 噴出去的細條（像油漆濺出去的指痕）和小點：先畫，主體蓋在上面 */
+  for (let i = 0; i < 9; i++) {
+    const a = R(0, Math.PI * 2), len = R(215, 246), w = R(7, 15);
+    ctx.save();
+    ctx.translate(O, O);
+    ctx.rotate(a);
+    ctx.beginPath();
+    ctx.moveTo(R0 * 0.6, -w);
+    ctx.quadraticCurveTo(len - w, -w * 0.5, len - w, 0);
+    ctx.arc(len - w, 0, w * 0.9, -Math.PI / 2, Math.PI / 2);
+    ctx.quadraticCurveTo(len - w, w * 0.5, R0 * 0.6, w);
+    ctx.fill();
+    ctx.restore();
+  }
+  for (let i = 0; i < 16; i++) {
+    const a = R(0, Math.PI * 2), d = R(212, 248), r = R(2.5, 9);
+    ctx.beginPath();
+    ctx.arc(O + Math.cos(a) * d, O + Math.sin(a) * d, Math.min(r, 252 - d), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  /* 主體：14 個點、每個離中心遠近不一樣，用曲線連起來 */
+  const N = 14, pts = [];
+  for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2, r = R0 * R(0.9, 1.08);
+    pts.push([O + Math.cos(a) * r, O + Math.sin(a) * r]);
+  }
+  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  ctx.beginPath();
+  let m0 = mid(pts[N - 1], pts[0]);
+  ctx.moveTo(m0[0], m0[1]);
+  for (let i = 0; i < N; i++) { const q = mid(pts[i], pts[(i + 1) % N]); ctx.quadraticCurveTo(pts[i][0], pts[i][1], q[0], q[1]); }
+  ctx.fill();
+  const rot = R(0, 360);
+  const L = { el: cv, r: 0, x, y };
+  /* 主體最凹的地方大約是 R0 × 0.86：放大到這裡也蓋得到最遠的角落，才算整個蓋滿 */
+  L.far = (px = L.x, py = L.y) => (Math.hypot(Math.max(px, 1920 - px), Math.max(py, 1080 - py)) + 60);
+  L.draw = () => { cv.style.transform = `translate(${L.x - O}px,${L.y - O}px) scale(${(L.r / (R0 * 0.86)).toFixed(4)}) rotate(${rot}deg)`; };
   L.draw();
   return L;
 }
@@ -608,40 +707,39 @@ const PATHS = {
   star4: starPath(50, 50, 48, 14, 4),
   half: "M2,70 A48,48 0 0,1 98,70Z",
   squiggle: "M4,50 C17,10 30,10 42,50 S67,90 80,50 S96,20 98,40",
-  zigzag: "M2,70 L18,30 L34,70 L50,30 L66,70 L82,30 L98,70"
+  zigzag: "M2,70 L18,30 L34,70 L50,30 L66,70 L82,30 L98,70",
+  crown: "M6,82 L12,26 L32,50 L50,14 L68,50 L88,26 L94,82Z",
+  arrow: "M4,38 H54 V14 L96,50 L54,86 V62 H4Z"
 };
-const SHAPE_TYPES = ["circle", "tri", "star", "star4", "half", "squiggle", "zigzag", "pill", "ring", "dots"];
+const SHAPE_TYPES = ["circle", "tri", "star", "star4", "half", "squiggle", "zigzag", "pill", "ring", "dots", "crown", "arrow"];
 
-let shapeId = 0;
-const GLASS_SHAPE = { circle: "sh-orb", pill: "sh-pill", ring: "sh-ring", half: "sh-half", tri: "sh-drop", dots: "sh-dots" };
+/* 牆上的塗鴉小圖：全部是 SVG，三層——往右下錯開的黑色硬影子、黑框、顏色（跟貼紙、按鈕一樣的畫法） */
+function shapeBody(type) {
+  if (type === "pill") return `<rect x="4" y="30" width="92" height="40" rx="20"/>`;
+  if (type === "ring") return `<circle cx="50" cy="50" r="38"/>`;
+  if (type === "dots") return [20, 50, 80].flatMap(x => [30, 70].map(y => `<circle cx="${x}" cy="${y}" r="10"/>`)).join("");
+  return `<path d="${PATHS[type] || PATHS.circle}"/>`;
+}
 function makeShape(type, size, color, parent = decoEl) {
-  let e;
-  const cls = GLASS_SHAPE[type];
-  if (cls) {
-    e = el("div", "sh " + cls, null, parent);
-    const h = type === "pill" ? size * 0.42 : type === "half" ? size * 0.5 : type === "dots" ? size * 0.7 : size;
-    Object.assign(e.style, { width: size + "px", height: h + "px" });
-    if (type === "ring") e.style.borderWidth = Math.max(10, size * 0.14) + "px";
-    e.style.setProperty("--tint", color);
-  } else {
-    /* 星星、波浪線：SVG，填滿白→顏色的漸層，再描一圈白色亮邊 */
-    const id = "lgs" + (++shapeId);
-    const line = type === "squiggle" || type === "zigzag";
-    e = el("div", "sh sh-star", null, parent);
-    Object.assign(e.style, { width: size + "px", height: size + "px" });
-    const grad = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".78"/><stop offset="1" stop-color="${color}" stop-opacity=".52"/></linearGradient></defs>`;
-    e.innerHTML = line
-      ? `<svg viewBox="0 0 100 100">${grad}<path class="main" d="${PATHS[type]}" fill="none" stroke="url(#${id})" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="${PATHS[type]}" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(-2 -3)"/></svg>`
-      : `<svg viewBox="0 0 100 100">${grad}<path class="main" d="${PATHS[type]}" fill="url(#${id})" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
-  }
+  const line = type === "squiggle" || type === "zigzag" || type === "ring";
+  const body = shapeBody(type);
+  const e = el("div", "sh", null, parent);
+  Object.assign(e.style, { width: size + "px", height: size + "px" });
+  const ink = line
+    ? (c, w) => `fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`
+    : (c, w) => `fill="${c}" stroke="${c === "#000" ? "#000" : "none"}" stroke-width="${w}" stroke-linejoin="round"`;
+  e.innerHTML = `<svg viewBox="0 0 100 100">`
+    + `<g transform="translate(6 7)" ${ink("#000", line ? 24 : 11)}>${body}</g>`
+    + `<g ${ink("#000", line ? 24 : 11)}>${body}</g>`
+    + `<g class="main" ${ink(color, 13)}>${body}</g></svg>`;
   e.dataset.type = type;
   return e;
 }
 
-/* 背景漂浮裝飾：一顆顆玻璃珠、膠囊、圈圈、小星光，只放在畫面四周、從邊緣探出頭來
-   有遠有近：遠的小一點、糊一點、飄得慢（像相機的景深），近的清楚、大一點
-   上方中間是標題的位置，不放；數量比以前少，畫面比較乾淨，也比較省效能 */
-const AMBIENT_TYPES = ["circle", "circle", "pill", "ring", "star4"];
+/* 背景的塗鴉：星星、皇冠、圈圈、波浪線……只放在畫面四周、從邊緣探出頭來
+   有遠有近：遠的小一點、淡一點、飄得慢，近的清楚、大一點
+   上方中間是標題的位置，不放 */
+const AMBIENT_TYPES = ["star", "crown", "circle", "squiggle", "star4", "zigzag", "ring", "dots", "arrow"];
 function ambient(n = 12, opts = {}) {
   const colors = opts.colors || PALETTE;
   n = Math.max(3, Math.round(n * (FX.low ? 0.4 : 0.62)));
@@ -653,8 +751,8 @@ function ambient(n = 12, opts = {}) {
     if (far) s.classList.add("far");
     let x, y;
     const side = i % 4;
-    if (side === 0) { x = R([R(-50, 230), R(1620, 1860)]); y = R(-size * 0.6, 10); }
-    else if (side === 1) { x = R(-40, 1860); y = R(1080 - size * 0.75, 1080 - size * 0.3); }
+    if (side === 0) { x = R([R(-60, 90), R(1740 - size * 0.3, 1880)]); y = R(-size * 0.62, -size * 0.2); }   /* 上面：只放兩個角落，不要壓到標題 */
+    else if (side === 1) { x = R([R(-40, 500), R(1420, 1860)]); y = R(1080 - size * 0.75, 1080 - size * 0.3); }   /* 下面：中間是按鈕和提示字，不放 */
     else if (side === 2) { x = R(-size * 0.55, 20); y = R(160, 900); }
     else { x = R(1900 - size, 1920 - size * 0.45); y = R(160, 900); }
     gsap.set(s, { x, y, rotation: R(-30, 30) });
@@ -667,7 +765,7 @@ function ambient(n = 12, opts = {}) {
       }));
     }
   }
-  A(gsap.fromTo(shapes, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: (i, t) => t.classList.contains("far") ? 0.62 : 1, scale: 1, duration: 1.1, ease: "expo", stagger: { amount: 0.6, from: "random" } }));
+  A(gsap.fromTo(shapes, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: (i, t) => t.classList.contains("far") ? 0.5 : 1, scale: 1, duration: 1.1, ease: "expo", stagger: { amount: 0.6, from: "random" } }));
   return shapes;
 }
 
@@ -683,7 +781,7 @@ const POOL = { pts: [], cfs: [], i: 0, j: 0 };
   }
 })();
 
-const SPARK_COLS = ["#FFFFFF", "#FFFFFF", C.yellow, C.sky, "#FFB4AE", "#C9B8FF"];
+const SPARK_COLS = ["#FFFFFF", "#FFFFFF", C.yellow, C.sky, C.coral, C.lime];
 /* 一團火花從 (x, y) 炸開：一開始很快、被空氣拖慢、慢慢淡掉（不是一大把彩色紙屑） */
 function burst(x, y, n = 30, power = 1) {
   if (FX.reduced) return;
@@ -710,7 +808,7 @@ function confetti(n = 30, paperOnly = false) {
     gsap.set(p, {
       x: R(0, 1880), y: R(-220, -60), xPercent: 0, autoAlpha: 1, transformPerspective: 500,
       rotation: R(0, 360), rotationX: R(0, 360), rotationY: R(0, 360), scale: R(0.75, 1.15),
-      color: R([C.coral, C.sky, C.yellow, "#FFFFFF", "#B49CFF"])
+      color: R([C.coral, C.sky, C.yellow, C.lime, C.orange, "#FFFFFF"])
     });
     gsap.to(p, {
       physics2D: { velocity: R(140, 320), angle: R(70, 110), gravity: 300, friction: 0.012 },
@@ -721,7 +819,7 @@ function confetti(n = 30, paperOnly = false) {
     gsap.to(p, { xPercent: R(-180, 180), duration: R(0.7, 1.2), ease: "sine.inOut", yoyo: true, repeat: 5, delay });
   }
 }
-/* 貼紙：小玻璃標籤「啪」一聲貼上去（從 1.5 倍大、糊糊的，一下收到定位，再用小回彈轉正） */
+/* 貼紙：黃色小貼紙「啪」一聲貼上去（從 1.5 倍大、糊糊的，一下收到定位，再用小回彈轉正） */
 function sticker(content, x, y, opts = {}) {
   const s = el("div", "sticker" + (opts.emoji ? " emoji" : ""), mark67(content), opts.parent || fxEl);
   sfx("pop", 0.8);
@@ -762,9 +860,9 @@ function ripple(x, y, opts = {}) {
 
 /* ---------- 回答裡的關鍵字特效 ---------- */
 /* 小圖示一律自己用 SVG 畫（不用字型裡的 ★ ♪：每台電腦的字型長得不一樣，看起來會很廉價）
-   畫法：先畫一層白色粗邊，再畫顏色，所以放在什麼背景上都看得清楚 */
+   畫法跟牆上的塗鴉一樣：黑色硬影子、黑色粗框，再畫顏色 */
 function outlined(shapes, color, vb, w = 1, h = 1) {
-  return `<svg viewBox="${vb}" width="${w}em" height="${h}em" style="overflow:visible;display:block"><g fill="#fff" stroke="#fff" stroke-width="9" stroke-linejoin="round">${shapes}</g><g fill="${color}">${shapes}</g></svg>`;
+  return `<svg viewBox="${vb}" width="${w}em" height="${h}em" style="overflow:visible;display:block"><g fill="#000" stroke="#000" stroke-width="10" stroke-linejoin="round" transform="translate(5 6)">${shapes}</g><g fill="#000" stroke="#000" stroke-width="10" stroke-linejoin="round">${shapes}</g><g fill="${color}">${shapes}</g></svg>`;
 }
 const ICON = {
   spark: (c) => outlined(`<path d="${PATHS.star4}"/>`, c, "0 0 100 100"),
@@ -812,7 +910,7 @@ const SEG_FX = {
     /* 貼在學長頭像的右上角（是學長本人的榮譽掉了）；沒有頭像就貼在字的上面 */
     const av = document.querySelector("#scene .avatar-mini");
     const r = rectOf(av || seg);
-    const h = el("div", "sticker honour", `榮譽<svg viewBox="0 0 40 52" width="0.72em" height="0.94em"><path d="M14 4 H26 V28 H37 L20 48 L3 28 H14 Z" fill="${C.red}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>`, fxEl);
+    const h = el("div", "sticker honour", `榮譽<svg viewBox="0 0 40 52" width="0.72em" height="0.94em"><path d="M14 4 H26 V28 H37 L20 48 L3 28 H14 Z" fill="${C.red}" stroke="#000" stroke-width="3" stroke-linejoin="round"/></svg>`, fxEl);
     gsap.set(h, av ? { x: r.x + r.w + 10, y: r.y + r.h * 0.62, xPercent: 0, yPercent: -50, rotation: -6 }
                    : { x: Math.min(r.x + r.w + 40, 1760), y: Math.max(r.y - 56, 60), xPercent: -50, yPercent: -50, rotation: -6 });
     const arr = h.querySelector("svg");
@@ -908,7 +1006,7 @@ const SEG_FX = {
   zzzCross(seg) {
     sfx("snore");
     const r = rectOf(seg);
-    const z = el("div", "abs spr", `<span style="font-size:90px;color:${C.sky};-webkit-text-stroke:3px rgba(255,255,255,.92);paint-order:stroke fill">Zzz</span><svg viewBox="0 0 100 100" style="position:absolute;inset:-10px;width:200px;height:120px;overflow:visible"><path class="x1" d="M5,5 L95,95" stroke="${C.red}" stroke-width="12" stroke-linecap="round"/><path class="x2" d="M95,5 L5,95" stroke="${C.red}" stroke-width="12" stroke-linecap="round"/></svg>`, fxEl);
+    const z = el("div", "abs spr", `<span style="font-size:90px;color:${C.sky};font-family:var(--lat);-webkit-text-stroke:12px #000;paint-order:stroke fill;text-shadow:6px 6px 0 #000">Zzz</span><svg viewBox="0 0 100 100" style="position:absolute;inset:-10px;width:200px;height:120px;overflow:visible"><path class="x1" d="M5,5 L95,95" stroke="${C.red}" stroke-width="12" stroke-linecap="round"/><path class="x2" d="M95,5 L5,95" stroke="${C.red}" stroke-width="12" stroke-linecap="round"/></svg>`, fxEl);
     gsap.set(z, { x: Math.min(r.x + r.w + 30, 1700), y: r.y - 120 });
     gsap.timeline({ onComplete: () => z.remove() })
       .fromTo(z, { scale: 0.6, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, ...SPRING.springPop })
@@ -1136,18 +1234,20 @@ function typewriter(view, text, opts = {}) {
 }
 
 /* ---------- 轉場 ----------
-   全部只用「玻璃」和「鏡頭」：不再有一大堆形狀飛來飛去
-   A 鏡片：從按的地方長出一片毛玻璃蓋住畫面 → 換場 → 玻璃慢慢退霧、新畫面輕輕往後退到定位
-   B 玻璃板：四片斜斜的透明玻璃從左邊滑過去（像 iOS 的抽屜）
-   C 快門：上下兩片毛玻璃合起來再打開
-   D 起霧：舊畫面輕輕往後退、蓋上一層霧 → 新畫面從前面退回定位（舊畫面不再往前衝，看起來才不會「先放大一下才跳」）
+   全部是不透明的東西（不用毛玻璃、不用模糊）：
+   A 噴漆：一大團油漆從按的地方噴開蓋住畫面 → 換場 → 油漆淡掉、新畫面輕輕往後退到定位
+   B 海報：五張彩色的直海報從左邊一張一張貼過去（上面寫 X I H U !），再一起被扯走
+   C 鐵捲門：店家晚上拉下來的鐵捲門（上面被噴了「溪湖67」）砰一聲拉下來，再捲上去
+   D 起霧：舊畫面輕輕往後退、蓋上一層暗色 → 新畫面從前面退回定位
    E 黑場：淡出成黑色再淡入（電影換段落）
    F 減少動態效果：只有淡入淡出
    注意：新畫面「從大一點退回定位」的 fromTo 一定要 immediateRender: false
-   不然 GSAP 會在轉場一開始（還沒換場）就把舊畫面設成 1.03 倍 → 舊畫面突然放大一下才跳 */
+   不然 GSAP 會在轉場一開始（還沒換場）就把舊畫面設成 1.03 倍 → 舊畫面突然放大一下才跳
+   整個畫面在縮放的那一下先加 will-change：瀏覽器就只把畫好的圖放大縮小，不會每一格重畫一整面泡泡字（內顯會掉到 40 幾格）；
+   停好才拿掉，字再重畫一次變清楚 */
 const SCENE_LAYERS = () => [sceneEl, decoEl];
 function settle(tl, from = 1.035, dur = 0.9) {
-  return tl.fromTo(SCENE_LAYERS(), { scale: from }, { scale: 1, duration: dur, ease: "expo", immediateRender: false, clearProps: "transform" }, "<");
+  return tl.fromTo(SCENE_LAYERS(), { scale: from, willChange: "transform" }, { scale: 1, duration: dur, ease: "expo", immediateRender: false, clearProps: "transform,willChange" }, "<");
 }
 const TRANS = {
   A(mid, from = { x: 960, y: 540 }) {
@@ -1160,40 +1260,42 @@ const TRANS = {
     return tl;
   },
   B(mid) {
-    const panes = [];
-    for (let i = 0; i < 5; i++) {
-      const p = el("div", "trans-shape tr-glass tr-pane", null, transEl);
-      gsap.set(p, { x: -900, y: -210, skewX: -14 });
-      panes.push(p);
-    }
+    const cols = [C.yellow, C.coral, C.sky, C.lime, C.orange];
+    const posters = Array.from("XIHU!", (ch, i) => {
+      const p = el("div", "trans-shape tr-poster", ch, transEl);
+      p.style.setProperty("--tint", cols[i]);
+      gsap.set(p, { x: -760, y: -210, rotation: i % 2 ? 2.2 : -2.2, force3D: true });
+      return p;
+    });
     const tl = gsap.timeline();
-    tl.to(panes, { x: (i) => i * 500 - 250, duration: 0.55, ease: "drawer", stagger: 0.05 })
+    tl.to(posters, { x: (i) => i * 380 - 50, duration: 0.55, ease: "drawer", stagger: 0.05 })
+      .call(() => sfx("flip", 0.6), [], 0.25)
       .call(mid)
-      .to(panes, { x: 2500, duration: 0.45, ease: "exit", stagger: 0.05, onComplete: () => panes.forEach(p => p.remove()) }, "+=0.04");
+      .to(posters, { x: 2500, rotation: (i) => (i % 2 ? 7 : -5), duration: 0.45, ease: "exit", stagger: 0.05, onComplete: () => posters.forEach(p => p.remove()) }, "+=0.04");
     settle(tl, 1.02, 0.8);
     return tl;
   },
   C(mid) {
-    const top = el("div", "trans-shape tr-glass tr-shutter", null, transEl);
-    const bot = el("div", "trans-shape tr-glass tr-shutter bot", null, transEl);
-    gsap.set(top, { y: -640 });
-    gsap.set(bot, { y: 1120 });
+    const door = el("div", "trans-shape tr-shutter", `<b>${mark67("溪湖67")}</b>`, transEl);
+    gsap.set(door, { y: -1180, force3D: true });
     const tl = gsap.timeline();
-    tl.to(top, { y: -60, duration: 0.5, ease: "drawer" })
-      .to(bot, { y: 540, duration: 0.5, ease: "drawer" }, "<")
+    tl.to(door, { y: -30, duration: 0.46, ease: "power3.in" })
+      .call(() => { sfx("slam", 0.7); shake(18); })
+      .to(door, { y: -62, duration: 0.09, ease: "out" })
+      .to(door, { y: -30, duration: 0.14, ease: "power2.in" })
       .call(mid)
-      .to(top, { y: -680, duration: 0.6, ease: "inOut" }, "+=0.06")
-      .to(bot, { y: 1140, duration: 0.6, ease: "inOut", onComplete: () => { top.remove(); bot.remove(); } }, "<");
+      .to(door, { y: -1200, duration: 0.62, ease: "inOut", onComplete: () => door.remove() }, "+=0.12");
     settle(tl, 1.025, 0.9);
     return tl;
   },
   D(mid) {
-    const veil = el("div", "trans-full tr-glass tr-veil", null, transEl);
+    const veil = el("div", "trans-full tr-veil", null, transEl);
     const tl = gsap.timeline();
     tl.fromTo(veil, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.42, ease: "dive" })
+      .set(SCENE_LAYERS(), { willChange: "transform" }, 0)
       .to(SCENE_LAYERS(), { scale: 0.97, duration: 0.42, ease: "inOut" }, 0)
       .call(mid)
-      .fromTo(SCENE_LAYERS(), { scale: 1.06 }, { scale: 1, duration: 0.95, ease: "expo", immediateRender: false, clearProps: "transform" })
+      .fromTo(SCENE_LAYERS(), { scale: 1.06, willChange: "transform" }, { scale: 1, duration: 0.95, ease: "expo", immediateRender: false, clearProps: "transform,willChange" })
       .to(veil, { autoAlpha: 0, duration: 0.55, ease: "out", onComplete: () => veil.remove() }, "<0.04");
     return tl;
   },

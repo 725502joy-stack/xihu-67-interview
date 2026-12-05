@@ -1,6 +1,6 @@
 # 高中生了沒？｜溪湖高中 阿呈學長訪談
 
-輔導課生涯訪談報告：一部可以互動的「訪談電影」網頁，Apple Liquid Glass（液態玻璃）風格。
+輔導課生涯訪談報告：一部可以互動的「訪談電影」網頁，深色塗鴉牆風格（美國街頭感）。
 
 - 線上看：https://725502joy-stack.github.io/xihu-67-interview/
 - 離線看：直接雙擊 `index.html` 就能播，不用網路
@@ -25,7 +25,7 @@
 
 滑鼠 3 秒不動會自動隱藏游標。
 
-電腦版的背景是用 WebGPU 即時畫的（流動漸層＋會折射的玻璃透鏡），按鈕和卡片的玻璃邊緣也會把後面的畫面折射彎曲，這些都只有 Chrome／Edge 看得到；其他瀏覽器、手機、低效能模式會自動換成比較省的 CSS 毛玻璃。
+背景是一面深色的煤渣磚牆，牆上有幾團噴漆的光慢慢飄（畫在很小的畫布上再放大，學校的內顯也跑得動）；字是噴漆的泡泡字、卡片是用膠帶貼在牆上的海報、按鈕是貼紙。全部不用毛玻璃和模糊，任何瀏覽器看起來都一樣。
 
 ## 改文字
 
@@ -57,13 +57,12 @@ css/style.css         畫面樣式
 js/data.js            所有文字內容
 js/fx.js              特效、轉場、打字機
 js/main.js            每一幕的流程
-js/shaderbg.js        電腦版的 WebGPU 背景
-js/liquidglass.js     玻璃邊緣的折射（Chrome／Edge）
-js/vendor/            GSAP、Shaders 函式庫
-fonts/                粉圓字型（只留有用到的字）
+js/vendor/            GSAP 函式庫
+fonts/                粉圓（中文）、Archivo（英文數字、JOYSTUDIO），都只留有用到的字
 assets/sfx/           音效（WAV）
 sfx/                  音效的原始設定檔
-tools/subset_font.py  重新產生字型的小工具
+tools/subset_font.py  重新產生粉圓字型的小工具
+tools/build_street_font.py  重新產生英文數字字型的小工具
 ```
 
 ## 音效
@@ -75,6 +74,5 @@ tools/subset_font.py  重新產生字型的小工具
 ## 使用的素材
 
 - 動畫：[GSAP](https://gsap.com/)（含 SplitText、MorphSVG、DrawSVG 等外掛，皆免費）
-- 背景：[Shaders](https://shaders.com/)（MIT License）
-- 玻璃折射：改寫自 [liquid-glass-js](https://github.com/dashersw/liquid-glass-js)（MIT License，© 2025 Armagan Amcalar）
 - 字型：[jf open 粉圓](https://github.com/justfont/open-huninn-font)（SIL Open Font License 1.1）
+- 英文、數字字型：[Archivo](https://github.com/google/fonts/tree/main/ofl/archivo)（SIL Open Font License 1.1）

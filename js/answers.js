@@ -8,7 +8,7 @@
    ========================================================= */
 
 /* 背景元素用的顏色：不要跟背景同色 */
-function aCols() { return [C.coral, C.sky, C.yellow, C.white, C.navy].filter(c => c !== FX.bg); }
+function aCols() { return [C.coral, C.sky, C.yellow, C.lime, C.orange].filter(c => c !== FX.bg); }
 /* 每隔 min～max 秒做一次 fn（換場時會自動停）；低效能模式頻率變一半 */
 function every(min, max, fn) {
   const k = FX.low ? 1.9 : 1;
