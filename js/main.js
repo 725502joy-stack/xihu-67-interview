@@ -618,13 +618,9 @@ function sceneKickoff() {
   ST.scene = "kickoff";
   letterbox(false);
   setBg(C.navy);
-  /* 背後慢慢轉的放射線 */
-  const n = 24, wedge = 360 / n;
-  const rays = el("div", "abs ko-rays", `<svg viewBox="-100 -100 200 200" width="2300" height="2300">${Array.from({ length: n }, (_, i) => {
-    const a1 = (i * wedge) * Math.PI / 180, a2 = ((i + 0.5) * wedge) * Math.PI / 180;
-    return `<path d="M0,0 L${(Math.cos(a1) * 150).toFixed(1)},${(Math.sin(a1) * 150).toFixed(1)} L${(Math.cos(a2) * 150).toFixed(1)},${(Math.sin(a2) * 150).toFixed(1)}Z" fill="#fff" fill-opacity="${i % 2 ? 0.04 : 0.12}"/>`;
-  }).join("")}</svg>`, sceneEl);
-  gsap.set(rays, { x: 960 - 1150, y: 540 - 1150, autoAlpha: 0 });
+  /* 字後面一團柔和的光暈：開拍時從中間綻開，之後慢慢呼吸（不用放射線，太像以前的綜藝節目） */
+  const glow = el("div", "abs ko-glow", `<i class="ko-glow-core"></i>`, sceneEl);
+  gsap.set(glow, { x: 960 - 800, y: 560 - 800, autoAlpha: 0 });
 
   const leader = el("div", "abs leader", `<div class="ld-sweep"></div><i class="ld-ring r1"></i><i class="ld-ring r2"></i><i class="ld-h"></i><i class="ld-v"></i><div class="ld-num">3</div>`, sceneEl);
   const num = $(".ld-num", leader);
@@ -651,10 +647,10 @@ function sceneKickoff() {
   /* 2. 片頭往鏡頭衝過來散掉 → 一圈光波 → 放射線轉開、REC 亮起來 */
   tl.to(leader, { scale: 1.7, autoAlpha: 0, duration: 0.34, ease: "dive" }, T1)
     .call(() => { sfx("boom", 0.6); flash(0.45); ripple(960, 540, { size: 420, scale: 5 }); }, [], T1 + 0.28)
-    .fromTo(rays, { autoAlpha: 0, scale: 0.6, rotation: -40 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 1, ease: "expo" }, T1 + 0.28)
+    .fromTo(glow, { autoAlpha: 0, scale: 0.35 }, { autoAlpha: 1, scale: 1, duration: 1.2, ease: "expo" }, T1 + 0.28)
     .fromTo(rec, { autoAlpha: 0, x: -40 }, { autoAlpha: 1, x: 0, duration: 0.6, ease: "expo", onStart: () => sfx("swish", 0.5) }, T1 + 0.32)
     .call(() => {
-      if (!FX.reduced) A(gsap.to($("svg", rays), { rotation: 360, duration: 26, ease: "none", repeat: -1 }));
+      if (!FX.reduced) A(gsap.to(glow, { scale: 1.07, autoAlpha: 0.82, duration: 2.4, ease: "sine.inOut", yoyo: true, repeat: -1, delay: 1.2 }));
       A(gsap.to($("i", rec), { autoAlpha: 0.2, duration: 0.5, repeat: -1, yoyo: true, ease: "steps(1)" }));
     }, [], T1 + 0.32)
   /* 3. 開始採訪囉：一個字一個字浮上來 */
@@ -666,6 +662,9 @@ function sceneKickoff() {
     const c = { x: centerOf(bang).x, y: centerOf(line1).y };
     burst(c.x, c.y, 30, 1.1);
     confetti(30, true);
+    /* 「！」砸下來那一下，光暈跟著亮一下 */
+    const core = $(".ko-glow-core", glow);
+    if (core) A(gsap.fromTo(core, { autoAlpha: 1, scale: 0.9 }, { autoAlpha: 0, scale: 1.25, duration: 0.9, ease: "out" }));
     shake(24);
   }, [], T1 + 0.72 + 0.46)
     .to(chars, { y: -30, duration: 0.14, ease: "out", yoyo: true, repeat: 1, stagger: { each: 0.035, from: "end" } }, T1 + 0.72 + 0.46)

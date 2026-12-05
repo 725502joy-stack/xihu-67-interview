@@ -993,11 +993,18 @@ kbd {
 .dev-s { grid-template-columns: repeat(3, 1fr); }
 
 /* ---------- 大轉場：開始採訪囉 67！ ---------- */
-.ko-rays { left: 0; top: 0; width: 2300px; height: 2300px;
-  /* 放射線中間和外圈都淡掉：像一圈光從字後面散出來，不是整面螢幕的老式風車 */
-  -webkit-mask-image: radial-gradient(circle closest-side, transparent 6%, #000 22%, rgba(0,0,0,.55) 42%, transparent 62%);
-  mask-image: radial-gradient(circle closest-side, transparent 6%, #000 22%, rgba(0,0,0,.55) 42%, transparent 62%); }
-.ko-rays svg { display: block; will-change: transform; }
+.ko-glow {
+  left: 0; top: 0; width: 1600px; height: 1600px; border-radius: 50%;
+  /* 粉→紫→藍、一圈一圈淡出去的光（只用漸層，不用模糊濾鏡，內顯也跑得動） */
+  background: radial-gradient(closest-side,
+    rgba(255, 120, 190, .62) 0%, rgba(255, 105, 180, .42) 18%,
+    rgba(150, 110, 255, .30) 38%, rgba(100, 200, 255, .14) 60%, rgba(100, 200, 255, 0) 100%);
+  will-change: transform, opacity;
+}
+.ko-glow-core {
+  position: absolute; inset: 22%; border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, rgba(255,255,255,.5), rgba(255,200,235,.22) 45%, rgba(255,255,255,0) 100%);
+}
 .ko-count { left: 0; right: 0; top: 300px; text-align: center; font-size: 420px; line-height: 1; font-weight: 800; }
 .ko-rec {
   --g-fill: linear-gradient(155deg, rgba(255,255,255,.3), rgba(255,255,255,.08));
