@@ -407,9 +407,9 @@ kbd {
   width: 2720px; height: 1280px;
   background:
     linear-gradient(100deg, rgba(255,255,255,.45), rgba(255,255,255,0) 30%, rgba(255,255,255,0) 70%, rgba(255,255,255,.3)),
-    linear-gradient(160deg, color-mix(in srgb, var(--tint) 80%, rgba(255,255,255,.2)), color-mix(in srgb, var(--tint) 60%, rgba(255,255,255,.05)));
-  -webkit-backdrop-filter: blur(34px) saturate(170%);
-  backdrop-filter: blur(34px) saturate(170%);
+    linear-gradient(160deg, color-mix(in srgb, var(--tint) 90%, rgba(255,255,255,.2)), color-mix(in srgb, var(--tint) 76%, rgba(255,255,255,.05)));
+  /* 不用 backdrop-filter：後面的桌布本來就是同色、很柔的漸層，模糊看不出差別，
+     卻是整支片最吃顯卡的地方（兩個螢幕寬、還一直在移動）。改成顏色再實一點 */
   border-left: 3px solid rgba(255,255,255,.8);
   border-right: 3px solid rgba(255,255,255,.8);
   box-shadow: inset 14px 0 30px rgba(255,255,255,.3), inset -14px 0 30px rgba(255,255,255,.2), 0 0 80px rgba(18,20,64,.25);
@@ -993,8 +993,11 @@ kbd {
 .dev-s { grid-template-columns: repeat(3, 1fr); }
 
 /* ---------- 大轉場：開始採訪囉 67！ ---------- */
-.ko-rays { left: 0; top: 0; width: 2300px; height: 2300px; }
-.ko-rays svg { display: block; }
+.ko-rays { left: 0; top: 0; width: 2300px; height: 2300px;
+  /* 放射線中間和外圈都淡掉：像一圈光從字後面散出來，不是整面螢幕的老式風車 */
+  -webkit-mask-image: radial-gradient(circle closest-side, transparent 6%, #000 22%, rgba(0,0,0,.55) 42%, transparent 62%);
+  mask-image: radial-gradient(circle closest-side, transparent 6%, #000 22%, rgba(0,0,0,.55) 42%, transparent 62%); }
+.ko-rays svg { display: block; will-change: transform; }
 .ko-count { left: 0; right: 0; top: 300px; text-align: center; font-size: 420px; line-height: 1; font-weight: 800; }
 .ko-rec {
   --g-fill: linear-gradient(155deg, rgba(255,255,255,.3), rgba(255,255,255,.08));

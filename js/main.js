@@ -1293,7 +1293,8 @@ function golden(stars, view) {
   tl.fromTo(g, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.7, ease: "out" })
     .add(rise(chars, { stagger: 0.05, dist: 30, sound: "tap", vol: 0.5 }), "-=0.3")
     .to(path, { drawSVG: "100%", duration: 0.9, ease: "inOut", onStart: () => sfx("draw") })
-    .call(() => { shake(16); sfx("fanfare", 0.7); confetti(24); })
+    /* 金句是走心的一句：只冒星星、不噴彩帶（彩帶留給最後「下一站，換你了。」） */
+    .call(() => { shake(16); sfx("fanfare", 0.7); })
     .to(stars, { autoAlpha: 1, scale: 1.4, duration: 0.6, stagger: 0.02, ease: "springPop" }, "<")
     /* 金句四周冒出閃閃的星星（放在金句的深色底上面，不會被蓋住） */
     .call(() => {
@@ -1327,8 +1328,7 @@ function sceneThanks() {
     .call(() => { shake(26); sfx("slam"); confetti(36); })
     /* 落地後字慢慢地一波一波晃，像在跟大家揮手 */
     .call(() => { if (!FX.reduced) A(gsap.to(chars, { y: -14, duration: 0.9, ease: "sine.inOut", stagger: { each: 0.08, repeat: -1, yoyo: true } })); }, [], "+=0.4")
-    .call(() => confetti(26), [], "+=1.1")
-    .call(() => button("真的嗎？", 1640, 985, () => go(sceneCredits, "E"), { cls: "small sky" }), [], "-=0.5");
+    .call(() => button("真的嗎？", 1640, 985, () => go(sceneCredits, "E"), { cls: "small sky" }), [], "+=0.6");
 }
 
 function sceneCredits() {
@@ -1351,7 +1351,7 @@ function sceneCredits() {
   const h = cr.offsetHeight;
   sfx("chime");
   const roll = A(gsap.fromTo(cr, { y: 1080 }, {
-    y: -h, duration: (1080 + h) / 150, ease: "none",
+    y: -h, duration: (1080 + h) / 185, ease: "none",
     onComplete: () => { ST.skip = null; go(sceneFinale, "E"); }
   }));
   ST.skip = () => { roll.timeScale(roll.timeScale() > 1 ? 1 : 5); };
