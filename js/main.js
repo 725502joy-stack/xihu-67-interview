@@ -1074,7 +1074,7 @@ function countdown(old) {
       }
     }, "run")
     .call(() => {
-      num.textContent = "時間到！";
+      num.innerHTML = `時間到<span class="fw-bang">！</span>`;
       Object.assign(num.style, { fontSize: "240px", top: "400px" });
       gsap.set(num, { color: C.yellow });
       shake(36);

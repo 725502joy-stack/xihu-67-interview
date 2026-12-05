@@ -718,7 +718,8 @@ kbd {
 .ul-line { left: 0; right: 0; text-align: center; font-weight: 800; letter-spacing: -.02em; }
 .ul-1 { top: 250px; font-size: 150px; }
 .ul-2 { top: 470px; font-size: 100px; color: #fff; text-shadow: 0 14px 44px rgba(0,0,0,.35); }
-.countdown { left: 0; right: 0; top: 350px; text-align: center; font-size: 340px; line-height: 1; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+/* 粉圓的數字筆畫偏在字框下半部：往上移 28px，數字才會在光環正中間 */
+.countdown { left: 0; right: 0; top: 322px; text-align: center; font-size: 340px; line-height: 1; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .cd-label { left: 0; right: 0; top: 116px; text-align: center; font-size: 66px; font-weight: 700; color: #fff; }
 .cd-ring { left: 650px; top: 210px; width: 620px; height: 620px; }
 .cd-ring svg { display: block; width: 100%; height: 100%; overflow: visible; transform: rotate(-90deg); }
@@ -978,7 +979,9 @@ kbd {
 .ko-rec i { width: 36px; height: 36px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FF8A80, #FF3B30 60%); box-shadow: 0 0 18px rgba(255,59,48,.8); display: inline-block; }
 .ko-line1 { top: 370px; font-size: 270px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
 .ko-big { top: 360px; font-size: 470px; line-height: 1; font-weight: 800; letter-spacing: -.04em; }
-.ko-bang { display: inline-block; }
+/* 全形「！」只有左半邊有筆畫、右半邊是空白：用負邊距抵掉，整行才會看起來置中 */
+.ko-bang { display: inline-block; margin: 0 -.32em 0 -.25em; }
+.fw-bang { margin: 0 -.3em 0 -.25em; }
 /* 倒數片頭：兩個圓圈＋十字線，一道光（--a 的角度）掃一圈換一個數字 */
 .leader { left: 560px; top: 140px; width: 800px; height: 800px; border-radius: 50%; --a: 0deg; }
 .ld-sweep { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(255,255,255,.17) var(--a), rgba(255,255,255,.035) var(--a)); }
@@ -988,7 +991,7 @@ kbd {
 .ld-h, .ld-v { position: absolute; background: rgba(255,255,255,.32); }
 .ld-h { left: -70px; right: -70px; top: 50%; height: 2px; margin-top: -1px; }
 .ld-v { top: -70px; bottom: -70px; left: 50%; width: 2px; margin-left: -1px; }
-.ld-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 440px; line-height: 1; font-weight: 800; letter-spacing: -.04em; }
+.ld-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 440px; line-height: 1; font-weight: 800; letter-spacing: -.04em; padding-bottom: .16em; }  /* 數字筆畫偏下：底下多留一點，看起來才在圓心 */
 /* 大合照的觀景窗：四個角 */
 .vf { left: 300px; top: 90px; width: 1320px; height: 900px; pointer-events: none; z-index: 6; }
 .vf i { position: absolute; width: 110px; height: 110px; border: 0 solid #fff; filter: drop-shadow(0 4px 12px rgba(20,22,60,.25)); }
