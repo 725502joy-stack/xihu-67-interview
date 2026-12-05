@@ -376,7 +376,6 @@ function loading() {
       pct.innerHTML = `${mark67("67")}%`;
       animate67(pct);
       sfx("wobble");
-      sfx("crickets");   /* 卡住了……（尷尬的蟋蟀聲） */
       A(gsap.fromTo(pct, { scale: 1.3 }, { scale: 1, ...SPRING.springBouncy }));
       if (!FX.reduced) A(gsap.fromTo(fill, { x: 0 }, { x: 4, duration: 1, ease: "tremble" }));
     })

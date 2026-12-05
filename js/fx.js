@@ -333,7 +333,6 @@ const SOUNDS = {
   missionPassed: { files: ["m_mission_passed"], vol: 1 },
   amongUs:    { files: ["m_among_us"], vol: 1 },
   toBeContinued: { files: ["m_to_be_continued"], vol: 1 },
-  crickets:   { files: ["m_crickets"], vol: 0.8 },
   sadViolin:  { files: ["m_sad_violin"], vol: 1 },
   ohNo:       { files: ["m_oh_no"], vol: 1 },
   stamp:   { files: ["stamp"], vol: 1 },
