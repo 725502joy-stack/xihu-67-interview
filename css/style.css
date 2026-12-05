@@ -108,6 +108,12 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 /* 電腦版：桌布改由 shaderbg.js 用 WebGPU 畫在最底下的 canvas */
 /* Shaders 一開始會把畫布大小寫死成當時的視窗大小，按 F 全螢幕後下面會露出深色底，所以用 !important 讓它永遠填滿畫面 */
 #bgShader { position: fixed; left: 0; top: 0; width: 100vw !important; height: 100vh !important; display: block; }
+/* 省電版（內顯）：背景漸層用一半解析度畫，再放大兩倍 */
+.litefx #bgShader { width: 50vw !important; height: 50vh !important; transform: scale(2); transform-origin: 0 0; }
+/* 省電版：卡片、按鈕不做折射，只留毛玻璃（折射濾鏡寫在行內樣式，要用 !important 才蓋得掉；低效能模式還是優先） */
+body.litefx:not(.lowfx) :is(.btn, .play-btn, .qcard, .stat-card, .card, .qbadge, .avatar-mini, .mb-nick, .mb-bio, .dvd67) {
+  -webkit-backdrop-filter: var(--g-blur) !important; backdrop-filter: var(--g-blur) !important;
+}
 .shaderbg, .shaderbg #stage, .shaderbg #bg { background: transparent; }
 .shaderbg #bg .blob { display: none; }
 /* 手機（低特效）：四顆會動的大光球很吃記憶體（iPhone 會直接當掉），
@@ -795,6 +801,8 @@ kbd {
   z-index: 25;
 }
 .lowfx .golden { background: rgba(14, 16, 40, .92); }
+/* 省電版：金句不做全螢幕模糊（內顯很貴），底色調深一點，後面的回答框本來就淡到 25%，蓋住就看不到了 */
+.litefx .golden { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10, 12, 34, .66); }
 .golden-line {
   font-size: 116px; line-height: 1.35; font-weight: 800; letter-spacing: -.02em;
   color: var(--yellow); text-align: center; position: relative;

@@ -82,7 +82,7 @@
   const lowBtn = $(".dev-low", root);
   const muteBtn = $(".dev-mute", root);
   const refresh = () => {
-    lowBtn.textContent = FX.low ? "🐢 低效能：開" : "🐇 低效能：關";
+    lowBtn.textContent = (FX.low ? "🐢 " : FX.lite ? "🔋 " : "🐇 ") + fxModeName();
     muteBtn.textContent = SFX.on ? "🔊 音效開" : "🔇 靜音";
     $$(".dev-speed button", root).forEach(b => b.classList.toggle("on", +b.dataset.v === speed));
     openBtn.textContent = speed === 1 ? "☰" : speed + "x";
@@ -97,7 +97,7 @@
   tap(".dev-q button", (b) => { close(); jump(() => question(+b.dataset.q)); });
   tap(".dev-s button", (b) => { close(); jump(SCENES[+b.dataset.s][1]); });
   tap(".dev-mute", () => { SFX.on = !SFX.on; if (!SFX.on) SFX.muteAll(); });
-  tap(".dev-low", () => setLow(!FX.low));
+  tap(".dev-low", () => cycleFx());
   tap(".dev-fs", () => {
     if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
     else document.exitFullscreen();

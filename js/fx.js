@@ -68,6 +68,7 @@ const R = gsap.utils.random;
 const FX = {
   scale: 1,
   low: false,
+  lite: false,   /* 省電版：內顯自動開（見下面 setLite） */
   /* 系統設定「減少動態效果」：不晃、不噴粒子、移動改成淡入淡出
      學校電腦常被設成「最佳效能」（Windows 動畫關掉），Chrome 也會當成「減少動態效果」
      → 網址加 ?motion 或按 A 鍵，換回完整動畫 */
@@ -87,6 +88,22 @@ function onLeave(fn) { FX.leave.push(fn); }
 /* 滑鼠真的能 hover 的裝置（觸控螢幕點一下也會觸發 hover，所以要分開） */
 const FINE = matchMedia("(hover: hover) and (pointer: fine)").matches;
 
+/* 顯示晶片的名字（例："ANGLE (Intel, Intel(R) UHD Graphics 630 …)"）
+   學校電腦是 i5-8500、沒有獨顯 → 玻璃、模糊、背景漸層全都是 Intel 內顯在算，要先知道才能先省 */
+const GPU_NAME = (() => {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl");
+    if (!gl) return "";
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || "");
+    const lose = gl.getExtension("WEBGL_lose_context");
+    if (lose) lose.loseContext();
+    return name;
+  } catch (e) { return ""; }
+})();
+/* 內建顯示（Intel 內顯、AMD 內建的 Radeon Graphics）或軟體繪圖；Intel Arc 是獨顯，不算 */
+const IGPU = /Intel|Radeon\(TM\) Graphics|Radeon Vega|Vega \d+ Graphics|Microsoft Basic|SwiftShader|llvmpipe/i.test(GPU_NAME) && !/\bArc\b/i.test(GPU_NAME);
+
 /* 低效能模式：手機自動打開；電腦一律全特效，真的卡了才自動降（網址加 ?hq 強制全特效、加 ?low 強制低效能，L 鍵切換） */
 function setLow(on) {
   FX.low = on;
@@ -94,10 +111,26 @@ function setLow(on) {
   if (on && typeof ShaderBG !== "undefined") ShaderBG.off();   /* 卡了就換回 CSS 桌布 */
   startWallpaper();
 }
+/* 省電版（內顯自動開，?lite 強制開，?hq 強制完整）：看起來幾乎一樣，Intel 內顯快將近一倍
+   - 背景的流動漸層用一半解析度畫、再放大兩倍（漸層本來就很柔，放大看不出來）
+   - 卡片、按鈕不做折射，只留毛玻璃和玻璃邊光（折射要每一格重算位移圖，是內顯第二貴的東西） */
+function setLite(on) {
+  FX.lite = on;
+  document.body.classList.toggle("litefx", on);
+}
+/* 開發面板、L 鍵：完整特效 → 省電版 → 低效能模式 → 完整特效 */
+function fxModeName() { return FX.low ? "低效能模式" : FX.lite ? "省電版" : "完整特效"; }
+function cycleFx() {
+  if (FX.low) { setLow(false); setLite(false); }
+  else if (FX.lite) setLow(true);
+  else setLite(true);
+  return fxModeName();
+}
 (function () {
   const q = location.search;
   const weak = matchMedia("(pointer: coarse)").matches;
   setLow(/[?&]low\b/.test(q) || (weak && !/[?&]hq\b/.test(q)));
+  setLite(!/[?&]hq\b/.test(q) && (/[?&]lite\b/.test(q) || IGPU));
 })();
 
 /* 追蹤動畫，換場時清掉 */

@@ -26,7 +26,7 @@ function fit() {
 addEventListener("resize", fit);
 fit();
 
-/* 播放時一直量 FPS：連續 3 秒低於 40 就自動切到低效能模式（切到別的分頁時不算） */
+/* 播放時一直量 FPS：連續 3 秒低於 40 就自動降一級（完整 → 省電版 → 低效能模式；切到別的分頁時不算） */
 (function watchFps() {
   if (/[?&]hq\b/.test(location.search)) return;
   let frames = 0, t0 = 0, slow = 0, prev = 0;
@@ -40,7 +40,8 @@ fit();
     const fps = frames / (time - t0);
     t0 = time; frames = 0;
     slow = fps < 40 ? slow + 1 : 0;
-    if (slow >= 3) setLow(true);
+    /* 先換省電版（看起來幾乎一樣）；省電版還是卡，才換低效能模式 */
+    if (slow >= 3) { slow = 0; if (FX.lite) setLow(true); else setLite(true); }
   });
 })();
 
@@ -1280,7 +1281,10 @@ function sceneQ11() {
 
 function golden(stars, view) {
   sfx("sparkle");
-  A(gsap.to(view, { autoAlpha: 0.25, duration: 0.6, ease: "out" }));
+  /* 完整版：後面淡到 25%、再被金句的毛玻璃糊掉
+     省電版：金句不做全螢幕模糊（內顯很貴），所以後面的題目、回答框、頭像直接淡到幾乎看不見，才不會跟金句搶 */
+  if (FX.lite) A(gsap.to([view, ...$$(".qtext.small, .ans-panel, .avatar-mini", sceneEl)], { autoAlpha: 0.05, duration: 0.6, ease: "out" }));
+  else A(gsap.to(view, { autoAlpha: 0.25, duration: 0.6, ease: "out" }));
   const g = el("div", "golden", `${Q11.golden.map(l => `<div class="golden-line">${esc(l)}</div>`).join("")}<svg viewBox="0 0 1300 80"><path d="M10,40 C120,0 220,0 330,40 S540,80 650,40 S860,0 970,40 S1180,80 1290,40" fill="none" stroke="${C.coral}" stroke-width="16" stroke-linecap="round"/></svg>`, sceneEl);
   const lines = $$(".golden-line", g);
   const chars = lines.flatMap(l => split(l));
@@ -1442,7 +1446,7 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (k === "m" || k === "M") { SFX.on = !SFX.on; if (!SFX.on) SFX.muteAll(); toast(SFX.on ? "音效：開" : "音效：關（靜音）"); return; }
-  if (k === "l" || k === "L") { setLow(!FX.low); toast(FX.low ? "低效能模式：開" : "低效能模式：關"); return; }
+  if (k === "l" || k === "L") { toast("畫面：" + cycleFx()); return; }
   if (k === "a" || k === "A") { setReduced(!FX.reduced); toast(FX.reduced ? "動畫：簡化（減少動態效果）" : "動畫：完整版"); return; }
   if (k === "r" || k === "R") {
     if (!rTimer) { rTimer = setTimeout(() => { reloading = true; location.reload(); }, 2000); toast("繼續按住 R 會從頭重播"); }

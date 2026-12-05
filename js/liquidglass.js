@@ -9,7 +9,7 @@
  *
  * 做法：每種大小的玻璃算一張「位移貼圖」，做成 SVG 濾鏡，
  * 再用 backdrop-filter: url(#…) 套在玻璃後面的畫面上。
- * 只有 Chrome／Edge 畫得出來；其他瀏覽器、手機、低效能模式維持 CSS 的毛玻璃。
+ * 只有 Chrome／Edge 畫得出來；其他瀏覽器、手機、省電版（內顯）、低效能模式維持 CSS 的毛玻璃。
  */
 const LiquidGlass = (() => {
   /* 會折射的玻璃（大的、少量的）；小標籤、貼紙這種大量又小的不做，只用 CSS 毛玻璃 */
@@ -254,11 +254,11 @@ const LiquidGlass = (() => {
     mo = new MutationObserver(muts => {
       for (const m of muts) {
         m.removedNodes.forEach(n => scan(n, remove));
-        if (!FX.low) m.addedNodes.forEach(n => scan(n, add));
+        if (!FX.low && !FX.lite) m.addedNodes.forEach(n => scan(n, add));
       }
     });
     mo.observe(root, { childList: true, subtree: true });
-    scan(root, add);
+    if (!FX.lite) scan(root, add);
   }
 
   return { ok, start, filters, live };
