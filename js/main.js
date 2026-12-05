@@ -1017,7 +1017,9 @@ function unlockSequence() {
   ST.scene = "unlock";
   const cards = $$(".qcard");
   gsap.killTweensOf(cards);
-  const targets = cards.map(c => { const p = centerOf(c); return { dx: 960 - p.x, dy: 540 - p.y }; });
+  /* 黑邊進來後，格子往上挪 40px，讓上下黑邊到卡片的距離一樣（110→70、30→70） */
+  const LIFT = 40;
+  const targets = cards.map(c => { const p = centerOf(c); return { dx: 960 - p.x, dy: 540 - (p.y - LIFT) }; });
   /* 中間慢慢聚起一團光，卡片越抖越厲害 → 全部被吸進去 → 一圈光波炸開，背景直接換成深藍（不再快速閃彩色，對眼睛比較友善） */
   const core = el("div", "abs core", null, fxEl);
   gsap.set(core, { x: 960 - 170, y: 540 - 170, autoAlpha: 0, scale: 0.3 });
@@ -1026,6 +1028,7 @@ function unlockSequence() {
     .to(".progress, .mn-title", { autoAlpha: 0, duration: 0.3, ease: "out" }, "<")
     .to({}, { duration: 0.6 })
     .call(() => { letterbox(true); sfx("glitch"); sfx("rumble"); })
+    .to(".grid", { y: -LIFT, duration: 0.8, ease: "inOut" }, "<")
     .to(core, { autoAlpha: 1, scale: 1, duration: 1.5, ease: "inOut" }, "<");
   if (!FX.reduced) [3, 6, 10].forEach(a => {
     tl.to(cards, { x: () => R(-a, a), y: () => R(-a, a), rotation: () => R(-a / 4, a / 4), duration: 0.06, repeat: 7, repeatRefresh: true, ease: "none" });
