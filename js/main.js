@@ -1340,7 +1340,7 @@ function countdown(old) {
     .call(guessQuiz);
 }
 
-/* 時間到 → 四選一：四張卡片只差幾個字。選錯 → 畫面變灰、「猜錯了！」（字對在音效重擊那一拍）→ 那張卡劃掉，可以再選
+/* 時間到 → 四選一：四張卡片只差幾個字。選錯 → 畫面變灰、WASTED（字對在音效重擊那一拍，字在 data.js 的 UNLOCK.wrong）→ 那張卡劃掉，可以再選
    選對 → 卡片變黃、火花 → 進第 11 題。簡報筆／空白鍵 = 直接選正確答案 */
 function guessQuiz() {
   const title = el("div", "abs ch-title", phraseHTML(UNLOCK.pick), sceneEl);

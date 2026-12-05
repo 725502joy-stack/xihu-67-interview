@@ -838,7 +838,7 @@ kbd {
   -webkit-backdrop-filter: grayscale(1); backdrop-filter: grayscale(1);
 }
 :is(.litefx, .lowfx) .wasted { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(28,28,34,.72); }
-.w-txt { font-size: 190px; font-weight: 800; letter-spacing: .02em; color: #FF453A; text-shadow: 0 4px 0 rgba(0,0,0,.45), 0 20px 60px rgba(0,0,0,.6); }
+.w-txt { font-size: 190px; font-weight: 800; letter-spacing: .08em; color: #FF453A; text-shadow: 0 4px 0 rgba(0,0,0,.45), 0 20px 60px rgba(0,0,0,.6); }
 
 /* ---------- 第 11 題 ---------- */
 .golden {

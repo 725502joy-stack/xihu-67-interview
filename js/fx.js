@@ -703,8 +703,9 @@ const SEG_FX = {
     sfx("sparkle", 0.8);
     spray(seg, ICON.spark(C.yellow), 6, { size: 64, fromTop: true });
   },
-  redShake(seg, chars) {
-    sfx("fail");
+  /* 寫成 [[紅字|redShake:honour]]：不響 fail，改成榮譽下降（音效＋「榮譽 ↓」） */
+  redShake(seg, chars, arg) {
+    if (arg === "honour") SEG_FX.honour(seg); else sfx("fail");
     chars.forEach(c => c.classList.add("red"));
     if (FX.reduced) return;
     gsap.fromTo(chars, { x: 0 }, { x: 8, duration: 0.6, ease: "shakeX" });
@@ -724,7 +725,7 @@ const SEG_FX = {
     const av = document.querySelector("#scene .avatar-mini");
     const r = rectOf(av || seg);
     const h = el("div", "sticker honour", `榮譽<svg viewBox="0 0 40 52" width="0.72em" height="0.94em"><path d="M14 4 H26 V28 H37 L20 48 L3 28 H14 Z" fill="${C.red}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>`, fxEl);
-    gsap.set(h, av ? { x: r.x + r.w + 10, y: r.y + 6, xPercent: 0, yPercent: -50, rotation: -6 }
+    gsap.set(h, av ? { x: r.x + r.w + 10, y: r.y + r.h * 0.62, xPercent: 0, yPercent: -50, rotation: -6 }
                    : { x: Math.min(r.x + r.w + 40, 1760), y: Math.max(r.y - 56, 60), xPercent: -50, yPercent: -50, rotation: -6 });
     const arr = h.querySelector("svg");
     gsap.timeline({ onComplete: () => h.remove() })
