@@ -318,6 +318,26 @@ const SOUNDS = {
   fail:    { files: ["fail"], vol: 1 },
   wasted:  { files: ["wasted"], vol: 1 },
   honour:  { files: ["honour"], vol: 1 },
+  /* 迷因音效（Myinstants，剪短、音量壓到跟上面一樣）：回答裡寫 [[字|特效@音效名]] 就會把那個特效原本的聲音換成這個 */
+  vineBoom:   { files: ["m_vine_boom"], vol: 1 },
+  huh:        { files: ["m_huh_cat"], vol: 1 },
+  scratch:    { files: ["m_record_scratch"], vol: 1 },
+  smokeAlarm: { files: ["m_smoke_detector"], vol: 1 },
+  bruh:       { files: ["m_bruh"], vol: 1 },
+  emoDamage:  { files: ["m_emotional_damage"], vol: 1 },
+  pipe:       { files: ["m_metal_pipe"], vol: 1 },
+  dunDun:     { files: ["m_dun_dun_dun"], vol: 1 },
+  animeWow:   { files: ["m_anime_wow"], vol: 1 },
+  losingHorn: { files: ["m_losing_horn"], vol: 1 },
+  xpError:    { files: ["m_xp_error"], vol: 1 },
+  airhorn:    { files: ["m_airhorn"], vol: 1 },
+  missionPassed: { files: ["m_mission_passed"], vol: 1 },
+  amongUs:    { files: ["m_among_us"], vol: 1 },
+  toBeContinued: { files: ["m_to_be_continued"], vol: 1 },
+  crickets:   { files: ["m_crickets"], vol: 0.8 },
+  sadViolin:  { files: ["m_sad_violin"], vol: 1 },
+  applause:   { files: ["m_applause"], vol: 1 },
+  ohNo:       { files: ["m_oh_no"], vol: 1 },
   stamp:   { files: ["stamp"], vol: 1 },
   tick:    { files: ["tick"], vol: 1 },
   tickHi:  { files: ["tick_hi"], vol: 1 },
@@ -403,7 +423,7 @@ const SFX = {
     }
   },
   play(name, vol = 1) {
-    if (!this.on || !SOUNDS[name]) return;
+    if (!this.on || this.hush || !SOUNDS[name]) return;
     this.prime();
     const now = performance.now();
     if (now - (this.last[name] || 0) < (SOUNDS[name].gap || 0.035) * 1000) return;   /* 跳過打字時不會一次爆一堆聲音；有些音效（gap）隔久一點才能再響 */
@@ -736,6 +756,14 @@ const SEG_FX = {
       .fromTo(arr, { y: -6 }, { y: 6, duration: 0.22, ease: "power2.in", repeat: 3, yoyo: true }, 0.1)
       .to(h, { autoAlpha: 0, y: "+=14", duration: 0.3, ease: "out" }, 1.35);
   },
+  /* 難過：字垂下去、變灰藍色，過一下再慢慢抬起來 */
+  sad(seg, chars) {
+    sfx("sadViolin");
+    if (FX.reduced) return;
+    gsap.timeline()
+      .to(chars, { y: 10, rotation: (i) => (i % 2 ? 4 : -4), color: "#7A86A8", duration: 0.5, ease: "out", stagger: 0.05 })
+      .to(chars, { y: 0, rotation: 0, color: "", duration: 0.6, ease: "inOut", stagger: 0.04, clearProps: "color" }, "+=1.2");
+  },
   chefHat(seg) {
     sfx("drop", 0.7);
     const r = rectOf(seg);
@@ -997,9 +1025,15 @@ function typewriter(view, text, opts = {}) {
     if (m) {
       const seg = el("span", "seg", null, inner);
       const chars = addPlain(m[1], seg);
-      const [name, arg] = m[2].split(":");
+      /* [[字|特效:參數@音效]]：有 @音效 就把特效原本的聲音關掉，改放這個音效 */
+      const [fxPart, meme] = m[2].split("@");
+      const [name, arg] = fxPart.split(":");
       segs.push({ name, seg, chars });
-      tl.call(() => SEG_FX[name] && SEG_FX[name](seg, chars, arg), [], t);
+      tl.call(() => {
+        if (meme) SFX.hush = true;
+        try { SEG_FX[name] && SEG_FX[name](seg, chars, arg); } finally { SFX.hush = false; }
+        if (meme) sfx(meme);
+      }, [], t);
       t += 0.25;
       if (seg.lastElementChild) glue(top, pi, seg.lastElementChild, []);
     } else {

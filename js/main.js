@@ -376,6 +376,7 @@ function loading() {
       pct.innerHTML = `${mark67("67")}%`;
       animate67(pct);
       sfx("wobble");
+      sfx("crickets");   /* 卡住了……（尷尬的蟋蟀聲） */
       A(gsap.fromTo(pct, { scale: 1.3 }, { scale: 1, ...SPRING.springBouncy }));
       if (!FX.reduced) A(gsap.fromTo(fill, { x: 0 }, { x: 4, duration: 1, ease: "tremble" }));
     })
@@ -708,7 +709,7 @@ function sceneKickoff() {
     shake(24);
   }, [], T1 + 0.72 + 0.46)
     .to(chars, { y: -30, duration: 0.14, ease: "out", yoyo: true, repeat: 1, stagger: { each: 0.035, from: "end" } }, T1 + 0.72 + 0.46)
-    .call(() => sfx("fanfare", 0.8), [], T1 + 0.72 + 0.5)
+    .call(() => sfx("airhorn"), [], T1 + 0.72 + 0.5)
   /* 5. 收掉 → 十題選單 */
     .to([line1, rec], { autoAlpha: 0, scale: 0.97, duration: 0.35, ease: "out" }, T1 + 2.25)
     .call(finish, [], T1 + 2.3);
@@ -1135,6 +1136,7 @@ function mouthStats() {
     A(gsap.fromTo(c, { scale: 1.08 }, { scale: 1, ...SPRING.springBouncy }));
     burst(p.x, p.y - 120, 24, 0.9);
     shake(12);
+    sfx("amongUs");
     tag = sticker(MOUTH.top, p.x, p.y + rectOf(c).h / 2 + 10, { parent: sceneEl, stay: true, rot: -6 });
     tag.style.zIndex = 62;
     tag.style.fontSize = "44px";
@@ -1193,7 +1195,7 @@ function intermission() {
     tl.to(bars, { autoAlpha: () => R([0, 0.45, 0.6]), y: () => R(0, 1080), x: () => R(-160, 160), duration: 0.12, repeat: 2, repeatRefresh: true, ease: "steps(1)" }, 0)
       .to(bars, { autoAlpha: 0, duration: 0.2, ease: "out" }, 0.36);
   }
-  tl.call(() => { shake(24); sfx("glitch"); }, [], 0)
+  tl.call(() => { shake(24); sfx("xpError"); }, [], 0)
     .to(scrim, { autoAlpha: 1, duration: 0.5, ease: "out" }, 0.3)
     .to(behind, { scale: 0.95, duration: 0.7, ease: "expo" }, 0.3)
     .fromTo(warn, { autoAlpha: 0, scale: 0.9, y: 30 }, { autoAlpha: 1, scale: 1, y: 0, ...SPRING.springPop, onStart: () => sfx("pop") }, 0.4)
@@ -1330,7 +1332,7 @@ function countdown(old) {
       gsap.set(num, { color: C.yellow });
       shake(36);
       sfx("slam");
-      sfx("fanfare", 0.8);
+      sfx("ohNo");
       burst(960, 520, 40);
       ripple(960, 520, { size: 520, scale: 3.4 });
     })
@@ -1379,10 +1381,10 @@ function guessQuiz() {
       .to(c, { scale: 0.97, duration: 0.09, ease: "out" })
       .to(c, { scale: 1, ...SPRING.spring })
       .to(cards.filter(x => x !== c).concat(title), { autoAlpha: 0.25, duration: 0.4, ease: "out" }, 0)
-      .call(() => { sfx("fanfare", 0.8); burst(p.x, p.y, 34, 0.9); shake(16); }, [], 0.12)
-      .call(() => go(sceneQ11, "D"), [], 1.5));
+      .call(() => { sfx("missionPassed"); burst(p.x, p.y, 34, 0.9); shake(16); }, [], 0.12)
+      .call(() => go(sceneQ11, "D"), [], 3.2));
     /* go() 會檢查 ST.locked，所以換場前要先放開 */
-    wait(1.48, () => { ST.locked = false; });
+    wait(3.18, () => { ST.locked = false; });
   }
   function wrong(c) {
     sfx("wasted");
@@ -1491,7 +1493,7 @@ function sceneThanks() {
   optical($$(":scope > div", t));
   const tl = A(gsap.timeline({ delay: 0.3 }));
   tl.add(slam(chars, { stagger: 0.07 }))
-    .call(() => { shake(26); sfx("slam"); confetti(36); })
+    .call(() => { shake(26); sfx("slam"); sfx("applause"); confetti(36); })
     /* 落地後字慢慢地一波一波晃，像在跟大家揮手 */
     .call(() => { if (!FX.reduced) A(gsap.to(chars, { y: -14, duration: 0.9, ease: "sine.inOut", stagger: { each: 0.08, repeat: -1, yoyo: true } })); }, [], "+=0.4")
     .call(() => button("真的嗎？", 1640, 985, () => go(sceneCredits, "E"), { cls: "small sky" }), [], "+=0.6");
@@ -1564,7 +1566,7 @@ function sceneFinale() {
 }
 
 function finaleLinger(chars) {
-  sfx("chime", 0.6);
+  sfx("toBeContinued");
   const n = FX.low ? 10 : 22;
   for (let i = 0; i < n; i++) {
     const s = makeShape(R(["star", "star4"]), R(34, 80, 1), R([C.yellow, C.yellow, C.coral, C.sky]), decoEl);
