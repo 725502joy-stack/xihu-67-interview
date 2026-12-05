@@ -112,7 +112,7 @@ body.nocursor, body.nocursor * { cursor: none !important; }
 /* 省電版（內顯）：背景漸層用一半解析度畫，再放大兩倍 */
 .litefx #bgShader { width: 50vw !important; height: 50vh !important; transform: scale(2); transform-origin: 0 0; }
 /* 省電版：卡片、按鈕不做折射，只留毛玻璃（折射濾鏡寫在行內樣式，要用 !important 才蓋得掉；低效能模式還是優先） */
-body.litefx:not(.lowfx) :is(.btn, .play-btn, .qcard, .stat-card, .card, .qbadge, .avatar-mini, .mb-nick, .mb-bio, .dvd67) {
+body.litefx:not(.lowfx) :is(.btn, .play-btn, .qcard, .stat-card, .card, .qbadge, .avatar-mini, .dvd67) {
   -webkit-backdrop-filter: var(--g-blur) !important; backdrop-filter: var(--g-blur) !important;
 }
 .shaderbg, .shaderbg #stage, .shaderbg #bg { background: transparent; }
@@ -142,8 +142,8 @@ body.litefx:not(.lowfx) :is(.btn, .play-btn, .qcard, .stat-card, .card, .qbadge,
 
 /* ---------- 玻璃（所有卡片、按鈕、框框共用） ---------- */
 .btn, .play-btn, .sticker, .tag, .card, .stat-card, .qcard, .qbadge, .ans-panel,
-.avatar-mini, .bubble, .warn, .fake-b, .choice, .mb-nick, .mb-bio,
-.mb-line span, .hero-sub span, .loader-bar, .pbar, .dvd67, .laugh, .card-rarity,
+.avatar-mini, .bubble, .warn, .fake-b, .choice,
+.hero-sub span, .loader-bar, .pbar, .dvd67, .laugh, .card-rarity,
 .card-avatar, .cr-s, .ko-rec, .q-icon, .a-score, .battery, .tr-glass, #toast {
   background: var(--g-fill);
   -webkit-backdrop-filter: var(--g-blur);
@@ -152,17 +152,17 @@ body.litefx:not(.lowfx) :is(.btn, .play-btn, .qcard, .stat-card, .card, .qbadge,
   box-shadow: var(--g-shadow);
 }
 /* 有顏色的玻璃：--tint 由 JS 或 class 決定 */
-.tinted, .btn, .qcard, .stat-card, .mb-nick, .mb-bio, .dvd67, .card, .card-rarity,
-.card-avatar, .avatar-mini, .laugh, .hero-sub span, .cr-s, .mb-line span, .xmark i {
+.tinted, .btn, .qcard, .stat-card, .dvd67, .card, .card-rarity,
+.card-avatar, .avatar-mini, .laugh, .hero-sub span, .cr-s, .xmark i {
   --tint: rgba(255,255,255,.4);
   background: var(--g-fill);
   background:
     linear-gradient(155deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 48%),
     linear-gradient(155deg, color-mix(in srgb, var(--tint) 62%, rgba(255,255,255,.18)), color-mix(in srgb, var(--tint) 40%, rgba(255,255,255,.04)));
 }
-.lowfx .tinted, .lowfx .btn, .lowfx .qcard, .lowfx .stat-card, .lowfx .mb-nick, .lowfx .mb-bio, .lowfx .dvd67,
+.lowfx .tinted, .lowfx .btn, .lowfx .qcard, .lowfx .stat-card, .lowfx .dvd67,
 .lowfx .card, .lowfx .card-rarity, .lowfx .card-avatar, .lowfx .avatar-mini, .lowfx .laugh,
-.lowfx .hero-sub span, .lowfx .cr-s, .lowfx .mb-line span {
+.lowfx .hero-sub span, .lowfx .cr-s {
   background:
     linear-gradient(155deg, rgba(255,255,255,.6) 0%, rgba(255,255,255,0) 50%),
     linear-gradient(155deg, color-mix(in srgb, var(--tint) 80%, #fff), color-mix(in srgb, var(--tint) 70%, #fff));
@@ -409,41 +409,42 @@ kbd {
   z-index: 40;
 }
 
-/* ---------- SCENE 01 成員 ---------- */
-.mb-card { position: absolute; inset: 0; }
-.mb-block {
-  --tint: #fff;
-  position: absolute; left: -400px; top: -100px;
-  width: 2720px; height: 1280px;
-  background:
-    linear-gradient(100deg, rgba(255,255,255,.45), rgba(255,255,255,0) 30%, rgba(255,255,255,0) 70%, rgba(255,255,255,.3)),
-    linear-gradient(160deg, color-mix(in srgb, var(--tint) 90%, rgba(255,255,255,.2)), color-mix(in srgb, var(--tint) 76%, rgba(255,255,255,.05)));
-  /* 不用 backdrop-filter：後面的桌布本來就是同色、很柔的漸層，模糊看不出差別，
-     卻是整支片最吃顯卡的地方（兩個螢幕寬、還一直在移動）。改成顏色再實一點 */
-  border-left: 3px solid rgba(255,255,255,.8);
-  border-right: 3px solid rgba(255,255,255,.8);
-  box-shadow: inset 14px 0 30px rgba(255,255,255,.3), inset -14px 0 30px rgba(255,255,255,.2), 0 0 80px rgba(18,20,64,.25);
+/* ---------- SCENE 01 成員（GTA V 開頭） ---------- */
+.gta { position: absolute; inset: 0; background: #000; overflow: hidden; }
+/* 警車燈光：64×36 的小畫布放大到整個畫面（瀏覽器放大時會自己抹平，跟原片一樣糊） */
+.gta-lights { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.gta svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* 右上角的通緝星星：位置、大小、間距都照原片（靠右排） */
+.gta-hud { position: absolute; right: 105px; top: 72px; display: flex; gap: 5.5px; }
+.gta-hud i, .gta-fx { display: block; width: 32px; height: 32px; }
+.gta-fx { position: absolute; left: 0; top: 0; }
+.gta-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+/* 名牌：照 Rockstar 的 logo（有顏色的圓角方塊、黑色斜體大字、右下角一顆白星星壓在字上） */
+.gta-card { position: absolute; left: 0; top: 0; }
+.gta-badge {
+  --c: #FCAF17;
+  position: relative; display: block;
+  padding: 26px 104px 34px 64px;
+  border-radius: 46px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 90%, #fff), var(--c) 55%);
+  box-shadow: 0 0 0 4px #111, inset 0 3px 0 rgba(255,255,255,.3), 0 22px 60px rgba(0,0,0,.55);
+  font-size: 158px; line-height: 1.12; white-space: nowrap;
 }
-/* 手機：色塊外面那圈 80px 的大陰影會讓這一層變得更大、更吃記憶體，拿掉 */
-.lowfx .mb-block { box-shadow: none; }
-.lowfx .mb-block { background: linear-gradient(100deg, rgba(255,255,255,.3), rgba(255,255,255,0) 30%), linear-gradient(160deg, color-mix(in srgb, var(--tint) 94%, #fff), color-mix(in srgb, var(--tint) 84%, #fff)); }
-.mb-wrap { position: absolute; left: 0; right: 0; top: 300px; text-align: center; }
-.mb-name { font-size: 230px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }   /* 顏色和陰影在 main.js 的 MB_LOOKS */
-.mb-meta { margin-top: 46px; display: flex; justify-content: center; align-items: center; gap: 40px; }
-.mb-nick, .mb-bio { line-height: 1; color: var(--ink); font-weight: 700; }
-.mb-nick { --tint: #fff; font-size: 90px; padding: 20px 54px; border-radius: 999px; }
-.mb-bio { --tint: var(--yellow); font-size: 78px; padding: 20px 40px; border-radius: 30px; }
-.mb-line {
-  font-size: 122px; line-height: 1; white-space: nowrap; font-weight: 800; letter-spacing: -.02em;
-  color: var(--ink); text-shadow: 0 12px 40px rgba(255,255,255,.6);
+.gta-name { position: relative; display: inline-block; color: #111; -webkit-text-stroke: 5px #111; transform: skewX(-9deg); letter-spacing: .03em; }
+/* 深色的牌子：黑字外面多一圈白邊（原片藍色 logo 的 R 就是這樣） */
+.gta-badge.rim .gta-name::before { content: attr(data-t); position: absolute; left: 0; top: 0; z-index: -1; color: #fff; -webkit-text-stroke: 20px #fff; }
+.gta-bstar { position: absolute; right: 22px; bottom: 4px; width: 112px; height: 112px; }
+.gta-cap {
+  position: absolute; left: 50%; top: calc(100% + 36px);
+  transform: translateX(-50%);
+  display: flex; align-items: center; gap: 26px;
+  padding: 12px 38px 14px; border-radius: 18px;
+  background: rgba(0,0,0,.62);   /* 名牌落地那一下後面是整片白光，白字一定要有深色底才看得到（像 GTA 的提示框） */
+  white-space: nowrap; font-size: 62px; line-height: 1.15; color: #fff;
+  text-shadow: 0 2px 0 rgba(0,0,0,.6);
 }
-.mb-line span {
-  --tint: var(--yellow);
-  display: inline-block; vertical-align: middle;
-  margin-left: 30px; padding: 10px 30px;
-  font-size: 52px; font-weight: 700; text-shadow: none;
-  border-radius: 999px;
-}
+.gta-cap i { display: block; width: 36px; height: 36px; }
+.lowfx .gta-badge { box-shadow: 0 0 0 4px #111, inset 0 3px 0 rgba(255,255,255,.3); }
 
 /* ---------- SCENE 02 開場 ---------- */
 .hero { top: 96px; font-size: 250px; line-height: 1.05; font-weight: 800; letter-spacing: -.03em; }
@@ -1086,13 +1087,6 @@ kbd {
 .ld-h { left: -70px; right: -70px; top: 50%; height: 2px; margin-top: -1px; }
 .ld-v { top: -70px; bottom: -70px; left: 50%; width: 2px; margin-left: -1px; }
 .ld-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 440px; line-height: 1; font-weight: 800; letter-spacing: -.04em; padding-bottom: .16em; }  /* 數字筆畫偏下：底下多留一點，看起來才在圓心 */
-/* 大合照的觀景窗：四個角 */
-.vf { left: 300px; top: 90px; width: 1320px; height: 900px; pointer-events: none; z-index: 6; }
-.vf i { position: absolute; width: 110px; height: 110px; border: 0 solid #fff; filter: drop-shadow(0 4px 12px rgba(20,22,60,.25)); }
-.vf i:nth-child(1) { left: 0; top: 0; border-left-width: 8px; border-top-width: 8px; border-top-left-radius: 26px; }
-.vf i:nth-child(2) { right: 0; top: 0; border-right-width: 8px; border-top-width: 8px; border-top-right-radius: 26px; }
-.vf i:nth-child(3) { right: 0; bottom: 0; border-right-width: 8px; border-bottom-width: 8px; border-bottom-right-radius: 26px; }
-.vf i:nth-child(4) { left: 0; bottom: 0; border-left-width: 8px; border-bottom-width: 8px; border-bottom-left-radius: 26px; }
 
 /* =========================================================
    Liquid Glass 的分級（照 Apple 的做法）
@@ -1104,8 +1098,8 @@ kbd {
    ========================================================= */
 
 /* ---- 2. 有顏色的玻璃 ---- */
-.tinted, .btn, .qcard, .stat-card, .mb-nick, .mb-bio, .dvd67, .avatar-mini,
-.hero-sub span, .cr-s, .mb-line span, .xmark i {
+.tinted, .btn, .qcard, .stat-card, .dvd67, .avatar-mini,
+.hero-sub span, .cr-s, .xmark i {
   background: linear-gradient(180deg,
     color-mix(in srgb, var(--tint) 52%, transparent),
     color-mix(in srgb, var(--tint) 40%, transparent));
@@ -1244,13 +1238,6 @@ kbd {
     0 22px 44px -24px rgba(20,22,48,.3);
 }
 .sh-dots { filter: none; background-image: radial-gradient(rgba(255,255,255,.72) 22%, transparent 25%); }
-
-/* 成員介紹的大色塊：邊光改細 */
-.mb-block {
-  border-left: 1.5px solid rgba(255,255,255,.55);
-  border-right: 1.5px solid rgba(255,255,255,.55);
-  box-shadow: inset 2px 0 0 rgba(255,255,255,.35), 0 0 80px rgba(20,22,48,.22);
-}
 
 .cf { text-shadow: 0 6px 16px rgba(20,22,48,.18); }
 

@@ -35,6 +35,10 @@ const ShaderBG = {
       });
     });
   },
+  /* 整個畫面被蓋住的時候（成員介紹的 GTA 開頭）先停掉，不要讓內顯白白一直畫看不到的桌布 */
+  pause(on) {
+    try { this.inst && (on ? this.inst.pause() : this.inst.resume()); } catch (e) { /* 停不了就算了 */ }
+  },
   off() {
     document.body.classList.remove("shaderbg");
     try { this.inst && this.inst.destroy(); } catch (e) { /* 已經壞掉就算了 */ }

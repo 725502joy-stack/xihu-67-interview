@@ -16,7 +16,7 @@ const LiquidGlass = (() => {
   /* 要讀字的大面板（回答框、警告視窗…）上面有一層霧，折射看不出來又很貴，所以不做 */
   const SELECTOR = [
     ".btn", ".play-btn", ".qcard", ".stat-card", ".card", ".qbadge",
-    ".avatar-mini", ".mb-nick", ".mb-bio", ".dvd67"
+    ".avatar-mini", ".dvd67"
   ].join(",");
 
   const PRESET = {

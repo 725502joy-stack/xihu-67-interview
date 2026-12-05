@@ -380,7 +380,9 @@ const SOUNDS = {
   bubble: { files: ["d_bubble_01", "d_bubble_02", "d_bubble_03"], vol: 1 },
   idea: { files: ["d_idea"], vol: 1 },
   spot: { files: ["d_spot"], vol: 1 },
-  rain: { files: ["d_rain_01", "d_rain_02", "d_rain_03"], vol: 1 }
+  rain: { files: ["d_rain_01", "d_rain_02", "d_rain_03"], vol: 1 },
+  /* 成員介紹的 GTA V 開頭（整段 21 秒，用 SFX.track 播，畫面跟著它走；音量本來就跟上面的一樣大，不用調） */
+  gtaIntro: { files: ["gta_intro"], vol: 1 }
 };
 const SFX = {
   on: true, master: 0.8, ready: false, pool: {}, last: {},
@@ -460,6 +462,72 @@ const SFX = {
     this.live.forEach(s => { try { s.stop(); } catch (e) {} });
     this.live.clear();
     for (const k in this.pool) this.pool[k].forEach(a => a.pause());
+  },
+  /* 長音軌（成員介紹的 GTA 開頭）：畫面要跟著聲音走，所以回傳一個時鐘，問它「聲音現在播到第幾秒」
+     - 放在網路上（Web Audio）：直接看音效卡的時間，最準，播再久都不會跑掉
+     - 直接雙擊 html 開（<audio>）：看 currentTime；還沒真的開始播之前時間停在 0，畫面會等聲音
+     - 靜音、檔案還沒載好、瀏覽器擋播放、開發面板開快轉：改用一般的時間接著走，畫面照樣播完
+       （檔案晚一點才載好的話，會從目前播到的地方接著放） */
+  track(name) {
+    const S = this, f = SOUNDS[name].files[0], ctx = this.ctx;
+    const vol = Math.min(1, SOUNDS[name].vol * this.master);
+    const born = performance.now();
+    let src = null, startAt = 0, a = null, started = false, last = 0, lastAt = born, off = false;
+    const playAt = (t) => {
+      if (!S.on || off || !ctx || !S.buf[f] || t > S.buf[f].duration - 0.5) return;
+      src = ctx.createBufferSource();
+      const g = ctx.createGain();
+      g.gain.value = vol;
+      src.buffer = S.buf[f];
+      src.connect(g);
+      g.connect(S.out);
+      startAt = ctx.currentTime + 0.05 - t;
+      src.start(ctx.currentTime + 0.05, t);
+      S.live.add(src);
+      const me = src;
+      src.onended = () => S.live.delete(me);
+    };
+    const stop = () => {
+      off = true;
+      if (src) { try { src.stop(); } catch (e) {} S.live.delete(src); }
+      if (a) a.pause();
+      src = null; a = null;
+    };
+    if (ctx) playAt(0);
+    else if (this.on) {
+      this.prime();
+      a = this.pool[name] && this.pool[name][0];
+      if (a) {
+        a.volume = vol;
+        try { a.currentTime = 0; } catch (e) {}
+        const p = a.play();
+        if (p) p.catch(() => { a = null; });
+      }
+    }
+    return {
+      time() {
+        const now = performance.now();
+        const k = gsap.globalTimeline.timeScale();
+        if (k !== 1 && !off) stop();   /* 快轉的時候聲音一定對不上，乾脆關掉 */
+        let t = null;
+        if (src && ctx.state === "running") t = ctx.currentTime - startAt - (ctx.outputLatency || 0);
+        else if (a && !a.ended) {
+          if (!a.paused && a.currentTime > 0) started = true;
+          if (started) t = a.paused ? null : a.currentTime;
+          else if (now - born < 1500) t = 0;   /* 還在等 <audio> 開始播 */
+          else { a.pause(); a = null; }         /* 等太久：不等了 */
+        }
+        if (t === null) {
+          t = last + (now - lastAt) / 1000 * k;
+          if (!src && !a && ctx) playAt(t);
+        }
+        t = Math.max(t, last);
+        last = t;
+        lastAt = now;
+        return t;
+      },
+      stop
+    };
   }
 };
 SFX.init();

@@ -400,95 +400,150 @@ function loading() {
 }
 
 /* =========================================================
-   SCENE 01 成員登場
+   SCENE 01 成員登場：照 GTA V 的開頭做
+   - 聲音直接用原片：開頭警車燈＋通緝星星 → 第 1 個人（原片的黃色 logo）→ 後面 4 個人一個一個滑進來（原片的藍色 logo 那段複製 4 次）
+     → 最後一個人消失、燈光淡掉。剪接用 tools/build_gta_intro.py 做的，接點都在沒聲音的地方、波形是連續的，不會斷
+   - 背景的警車燈光也是原片：縮成 64×36 一格一格排在 assets/gta_lights.jpg，畫的時候再放大（本來就很糊，放大看不出來）
+     原片的 logo、右上角的星星、中間那顆星星都已經挖掉，換成下面自己畫的
+   - 整幕跟著「聲音播到第幾秒」走（SFX.track），不會越播越不同步
+   下面寫的時間都是「原片」的秒數；GTA.A 之後那段每重複一次就往後加 GTA.L
    ========================================================= */
-/* 每個人一種底色；名字、陰影、兩旁圖形、外號／介紹標籤都配不同顏色，不會跟底色撞色 */
-const MB_LOOKS = [
-  { bg: C.coral, name: "#fff", shadow: "0 18px 60px rgba(150,20,30,.35)", sides: [C.yellow, C.white], nick: C.white, tag: C.yellow },
-  { bg: C.sky, name: "#fff", shadow: "0 18px 60px rgba(0,60,140,.35)", sides: [C.yellow, C.coral], nick: C.white, tag: C.yellow },
-  { bg: C.yellow, name: "#1D1D1F", shadow: "0 14px 50px rgba(255,255,255,.7)", sides: [C.coral, C.sky], nick: C.white, tag: C.coral },
-  { bg: C.navy, name: "#fff", shadow: "0 18px 60px rgba(0,0,0,.45)", sides: [C.yellow, C.coral], nick: C.white, tag: C.sky },
-  { bg: C.white, name: "#1D1D1F", shadow: "0 14px 50px rgba(255,255,255,.8)", sides: [C.sky, C.yellow], nick: C.yellow, tag: C.coral }
-];
+const GTA = { dur: 21.4212, A: 11.6724, L: 1.9856, fps: 30, frames: 643, cols: 32, w: 64, h: 36, cw: 64, ch: 40 };
+const GTA_IMG = new Image();
+GTA_IMG.src = "assets/gta_lights.jpg";
+/* 右上角的通緝星星，原片逐格量出來的：[時間, 幾顆（靠右排）, 1 亮／0 暗] */
+const GTA_WANTED = [[3.333, 2, 1], [3.733, 2, 0], [4.133, 3, 1], [4.467, 3, 0], [4.8, 3, 1], [5.133, 3, 0],
+  [5.467, 4, 1], [5.733, 4, 0], [6.0, 4, 1], [6.267, 4, 0], [6.533, 4, 1], [6.8, 4, 0],
+  [7.067, 5, 1], [7.267, 5, 0], [7.467, 5, 1], [7.667, 5, 0], [7.867, 5, 1]];
+/* 每個人的牌子：第 1 個照原片的黃色 logo（黑字）、第 2 個照藍色 logo（黑字加白邊），後面三個同樣做法換顏色 */
+const GTA_LOOKS = [{ bg: "#FCAF17" }, { bg: "#1453AB", rim: true }, { bg: "#D8262C", rim: true }, { bg: "#1F9A4C", rim: true }, { bg: "#7E3BD0", rim: true }];
+const GTA_STAR = `<svg viewBox="0 0 100 100"><path d="${starPath(50, 53, 45, 19)}" fill="#fff" stroke="#111" stroke-width="7"/></svg>`;
 
 function sceneMembers() {
   ST.scene = "members";
   ST.locked = true;
-  /* 每個人：從某一個角柔和滑進來 → 在中間停一下 → 往對角柔和滑走 → 換下一個（不震、不跳）
-     卡片快停下來時，名字才對焦浮上來、標籤才冒出來；兩旁的形狀比較「近」，會晚一點點才停（視差） */
-  const IN = 1.0, HOLD = 1.65, OUT = 0.75;
-  const STEP = IN + HOLD + OUT;
-  const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-  const SIDE_POS = [[170, 335], [1570, 355]];
-  const tl = A(gsap.timeline());
-  let lastCorner = -1;
+  const root = el("div", "gta", null, sceneEl);
 
-  MEMBERS.forEach((m, i) => {
-    const look = MB_LOOKS[i % MB_LOOKS.length];
-    /* 整張卡（色塊＋名字＋兩旁形狀）包在一起，一起移動 */
-    const card = el("div", "mb-card", null, sceneEl);
-    const block = el("div", "mb-block", null, card);
-    block.style.setProperty("--tint", look.bg);
-    gsap.set(block, { skewX: -12 });
-    const sides = [makeShape(R(["circle", "star4"]), 190, look.sides[0], card),
-      makeShape(R(["ring", "pill", "circle"]), 170, look.sides[1], card)];
-    const wrap = el("div", "mb-wrap", `<div class="mb-name">${esc(m.name)}</div><div class="mb-meta"><span class="mb-nick">${esc(m.nick)}</span><span class="mb-bio">${mark67(m.bio)}</span></div>`, card);
-    const nameEl = $(".mb-name", wrap);
-    Object.assign(nameEl.style, { color: look.name, textShadow: look.shadow });
-    const chips = [$(".mb-nick", wrap), $(".mb-bio", wrap)];
-    chips[0].style.setProperty("--tint", look.nick);
-    chips[1].style.setProperty("--tint", look.tag);
-    gsap.set([nameEl, ...chips], { autoAlpha: 0 });
+  /* 警車燈光：64×36 的小畫布，CSS 放大到整個畫面（瀏覽器放大時會自己抹平） */
+  const cv = el("canvas", "gta-lights", null, root);
+  cv.width = GTA.w;
+  cv.height = GTA.h;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#000";
+  g.fillRect(0, 0, GTA.w, GTA.h);
+  let shown = -1;
+  const drawLights = (t) => {
+    const i = Math.min(GTA.frames - 1, Math.max(0, Math.floor(t * GTA.fps)));
+    if (i === shown || !GTA_IMG.complete || !GTA_IMG.naturalWidth) return;
+    shown = i;
+    g.drawImage(GTA_IMG, (i % GTA.cols) * GTA.cw, Math.floor(i / GTA.cols) * GTA.ch, GTA.w, GTA.h, 0, 0, GTA.w, GTA.h);
+  };
 
-    /* 隨機挑一個角（跟上一個人不同），滑出去就往對角走 */
-    let c;
-    do { c = Math.floor(R(0, 4)); } while (c === lastCorner);
-    lastCorner = c;
-    const [cx, cy] = CORNERS[c];
-    /* 不用透明度淡入：父層透明度 < 1 時裡面的毛玻璃會失效，到 1 的瞬間才突然變回玻璃（會跳一下）。卡片本來就從畫面外滑進來，直接顯示就好
-       輪到才顯示（display: none 的時候完全不佔記憶體）、滑走就整張刪掉：五張超大色塊不會同時留在記憶體裡（iPhone 會當掉） */
-    gsap.set(card, { x: cx * 2300, y: cy * 1350, display: "none" });
+  /* 通緝星星（靠右排，跟原片同樣位置、同樣大小）、飛出去的那顆、中間那顆 */
+  const hud = el("div", "gta-hud", `<i>${GTA_STAR}</i>`.repeat(5), root);
+  const slots = $$("i", hud);
+  const flyer = el("div", "gta-fx", GTA_STAR, root);
+  const mid = el("div", "gta-fx", GTA_STAR, root);
+  gsap.set(slots, { autoAlpha: 0 });
+  gsap.set([flyer, mid], { xPercent: -50, yPercent: -50, autoAlpha: 0 });
 
-    const t0 = i * STEP;
-    tl.call(() => { setBg(look.bg, IN); sfx("whoosh", 0.4); }, [], t0)
-      .set(card, { display: "block" }, t0)
-      .to(card, { x: 0, y: 0, duration: IN, ease: "drawer" }, t0)
-      .fromTo(sides, { x: (k) => SIDE_POS[k][0] + cx * 240, y: (k) => SIDE_POS[k][1] + cy * 150 },
-        { x: (k) => SIDE_POS[k][0], y: (k) => SIDE_POS[k][1], duration: IN + 0.3, ease: "drawer" }, t0)
-      .add(rise(nameEl, { dist: 36, duration: 0.85, sound: false }), t0 + IN * 0.42)
-      .fromTo(chips, { autoAlpha: 0, y: 20, scale: 0.94 }, { autoAlpha: 1, y: 0, scale: 1, ...SPRING.spring, stagger: 0.08 }, t0 + IN * 0.6)
-      .call(() => sfx("swish", 0.4), [], t0 + IN + HOLD)
-      .to(card, { x: -cx * 2300, y: -cy * 1350, duration: OUT, ease: "power2.in" }, t0 + IN + HOLD)
-      .call(() => card.remove(), [], t0 + STEP);
+  /* 五張名牌：原片 logo 的位置（畫面正中間），外號和介紹在下面 */
+  const cards = MEMBERS.map((m, i) => {
+    const look = GTA_LOOKS[i % GTA_LOOKS.length];
+    const c = el("div", "gta-card", `
+      <div class="gta-badge${look.rim ? " rim" : ""}"><span class="gta-name" data-t="${esc(m.name)}">${esc(m.name)}</span><i class="gta-bstar">${GTA_STAR}</i></div>
+      <div class="gta-cap"><span>${esc(m.nick)}</span><i>${GTA_STAR}</i><span>${mark67(m.bio)}</span></div>`, root);
+    $(".gta-badge", c).style.setProperty("--c", look.bg);
+    gsap.set(c, { x: 960, y: 500, xPercent: -50, yPercent: -50, autoAlpha: 0 });
+    animate67(c);
+    return c;
   });
-
-  /* 大合照：五個名字從左右兩邊滑進來排好 → 觀景窗對焦 → 「喀嚓」拍一張 → 全部被吸進中間 */
-  tl.call(() => {
-    const rows = MEMBERS.map((m, i) => {
-      const n = el("div", "abs mb-line", `${esc(m.name)}<span>${esc(m.nick)}</span>`, sceneEl);
-      gsap.set(n, { x: 960, y: 540 + (i - 2) * 168, xPercent: -50, yPercent: -50 });
-      return n;
+  /* 滑動時的動態模糊：只往左右糊（SVG 濾鏡），停下來就拿掉 */
+  const blurOK = !FX.low && !FX.reduced;
+  el("div", "gta-defs", `<svg width="0" height="0">${cards.map((_, i) =>
+    `<filter id="gtaMB${i}" x="-60%" y="-10%" width="220%" height="120%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="0 0"/></filter>`).join("")}</svg>`, root);
+  const fe = cards.map((_, i) => $(`#gtaMB${i} feGaussianBlur`, root));
+  let prevT = 0;
+  const motionBlur = (t) => {
+    const dt = t - prevT;
+    prevT = t;
+    cards.forEach((c, i) => {
+      const x = gsap.getProperty(c, "x");
+      const v = dt > 0 && c._x !== undefined ? Math.abs(x - c._x) / dt : 0;
+      c._x = x;
+      const px = blurOK ? Math.min(70, v * 0.0055) : 0;
+      if (px >= 1) {
+        fe[i].setAttribute("stdDeviation", px.toFixed(1) + " 0");
+        if (!c._mb) { c.style.filter = `url(#gtaMB${i})`; c._mb = true; }
+      } else if (c._mb) { c.style.filter = ""; c._mb = false; }
     });
-    const vf = el("div", "abs vf", "<i></i><i></i><i></i><i></i>", sceneEl);
-    gsap.set(vf, { autoAlpha: 0 });
-    A(gsap.timeline()
-      .fromTo(rows, { x: (k) => 960 + (k % 2 ? 1500 : -1500), rotation: (k) => (k % 2 ? 6 : -6) },
-        { x: 960, rotation: (k) => (k % 2 ? 1.5 : -1.5), duration: 0.9, ease: "drawer", stagger: { each: 0.12, onStart: () => sfx("swish", 0.5) } })
-      .fromTo(vf, { autoAlpha: 0, scale: 1.12 }, { autoAlpha: 1, scale: 1, duration: 0.6, ease: "expo", onStart: () => sfx("blip", 0.6) }, "-=0.3")
-      .to(vf, { scale: 0.975, duration: 0.12, ease: "out", yoyo: true, repeat: 1 }, "+=0.15")
-      .call(() => { flash(0.8); sfx("click"); sfx("shine", 0.6); })
-      .to(rows, { scale: 1.03, duration: 0.1, ease: "out", yoyo: true, repeat: 1 }, "<")
-      .to(vf, { autoAlpha: 0, scale: 0.97, duration: 0.3, ease: "out" }, "+=0.35")
-      .to(rows, { y: 540, scale: 0.2, autoAlpha: 0, rotation: () => R(-30, 30), duration: 0.5, ease: "dive", stagger: { each: 0.035, from: "edges" }, onStart: () => sfx("zip") }, "<")
-      .call(() => {
-        ripple(960, 540, { size: 300, scale: 6 });
-        burst(960, 540, 50, 1.2);
-        flash(0.6);
-        sfx("boom", 0.8);
-        ST.locked = false;
-        go(sceneIntro, "D");
-      }));
-  }, [], MEMBERS.length * STEP);
+  };
+
+  const tl = A(gsap.timeline({ paused: true, onUpdate: () => { const t = tl.time(); drawLights(t); motionBlur(t); } }));
+  /* 從原本的桌布淡進黑畫面（原片開頭有 0.7 秒沒聲音），蓋住以後就把桌布停掉省顯卡 */
+  tl.fromTo(root, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, ease: "none" }, 0);
+  if (typeof ShaderBG !== "undefined") tl.call(() => ShaderBG.pause(true), [], 0.6);
+
+  /* 通緝星星一顆一顆加、一閃一閃 */
+  GTA_WANTED.forEach(([t, n, on]) => tl.set(slots, { autoAlpha: (k) => (k >= 5 - n ? (on ? 1 : 0.28) : 0) }, t));
+  /* 8.63：最左邊那顆飛出去 → 8.8：鏡頭一閃，星星到了正中間 */
+  tl.set(slots[0], { autoAlpha: 0 }, 8.633)
+    .fromTo(flyer, { x: 1649, y: 88, scale: 1, rotation: 0, autoAlpha: 1 },
+      { x: 1284, y: 354, scale: 2.6, rotation: -80, duration: 0.167, ease: "power2.in", immediateRender: false }, 8.633)
+    .set([flyer, ...slots], { autoAlpha: 0 }, 8.8);
+
+  /* 中間那顆星星慢慢飄到第一張名牌的星星那裡、變得一樣大，9.9 名牌「啪」出現，星星剛好變成名牌上的那顆 */
+  const fs = rectOf($(".gta-bstar", cards[0]));
+  const dest = { x: fs.x + fs.w / 2, y: fs.y + fs.h / 2, s: fs.w / 32 };
+  tl.fromTo(mid, { x: 960, y: 540, scale: 1.9, autoAlpha: 1 }, { scale: 1.15, duration: 0.25, ease: "out", immediateRender: false }, 8.8)
+    .to(mid, { x: 960 + (dest.x - 960) * 0.08, y: 540 + (dest.y - 540) * 0.08, duration: 0.6, ease: "sine.inOut" }, 9.05)
+    .to(mid, { x: dest.x, y: dest.y, scale: dest.s, duration: 0.25, ease: "power2.in" }, 9.65)
+    .set(mid, { autoAlpha: 0 }, 9.9)
+    .set(cards[0], { autoAlpha: 1 }, 9.9);
+
+  /* 每個人在畫面上的時候都慢慢放大一點點（不會死死地停著） */
+  const hold = (c, from, to) => tl.fromTo(c, { scale: 1 }, { scale: 1.025, duration: to - from, ease: "none", immediateRender: false }, from);
+  hold(cards[0], 9.9, 11.68);
+  /* 換人（原片第 2 個 logo 那段，重複 4 次）：上一個往左甩出去（越來越快）→ 黑一下 → 下一個從右邊衝進來、12.0 撞到定位＋閃光 */
+  for (let k = 0; k < cards.length - 1; k++) {
+    const o = k * GTA.L, out = cards[k], inn = cards[k + 1];
+    if (FX.reduced) {
+      tl.set(out, { autoAlpha: 0 }, 11.8 + o).set(inn, { autoAlpha: 1 }, 12.0 + o);
+    } else {
+      tl.to(out, { x: 960 - 1500, duration: 0.165, ease: "power2.in" }, 11.68 + o)
+        .set(out, { autoAlpha: 0 }, 11.845 + o)
+        .fromTo(inn, { x: 960 + 1300, autoAlpha: 1 }, { x: 960, duration: 0.115, ease: "none", immediateRender: false }, 11.885 + o);
+    }
+    hold(inn, 12.0 + o, k + 1 < cards.length - 1 ? 11.68 + o + GTA.L : 13.79 + o);
+  }
+  /* 最後一個人直接消失（原片也是一刀切掉），燈光自己淡掉 */
+  tl.set(cards[cards.length - 1], { autoAlpha: 0 }, 13.79 + (cards.length - 2) * GTA.L)
+    .set({}, {}, GTA.dur);
+
+  const clock = SFX.track("gtaIntro");
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    gsap.ticker.remove(tick);
+    if (typeof ShaderBG !== "undefined") ShaderBG.pause(false);
+    ST.locked = false;
+    go(sceneIntro, "E");
+  };
+  /* 每一格都問聲音播到哪裡了，畫面就跳到那裡（預熱的時候不管，預熱會自己跳） */
+  const tick = () => {
+    if (FX.warming) return;
+    const t = clock.time();
+    tl.time(Math.min(t, GTA.dur));
+    if (t >= GTA.dur) finish();
+  };
+  gsap.ticker.add(tick);
+  onLeave(() => {
+    gsap.ticker.remove(tick);
+    clock.stop();
+    if (typeof ShaderBG !== "undefined") ShaderBG.pause(false);
+  });
+  return tl;
 }
 
 /* =========================================================
@@ -1666,7 +1721,13 @@ async function warmUp() {
     });
   };
   const finish = async () => { seek(0.3); await frames(); seek(1); await frames(); };
-  const steps = [sceneIntro, sceneProfile, sceneSchool, sceneKickoff, () => { ST.seen = new Set([1, 2, 3]); sceneMenu(); }, mouthStats];
+  /* 成員介紹：五張名牌各畫一次（第一張「啪」出現、後面滑進來的那一下都不會卡） */
+  const members = async () => {
+    const tl = sceneMembers();
+    for (let i = 0; i < MEMBERS.length; i++) { tl.time(i ? 12.05 + (i - 1) * GTA.L : 10); await frames(); }
+    tl.time(11.75); await frames();
+  };
+  const steps = [members, sceneIntro, sceneProfile, sceneSchool, sceneKickoff, () => { ST.seen = new Set([1, 2, 3]); sceneMenu(); }, mouthStats];
   QUESTIONS.forEach(q => steps.push(() => { ST.menuShown = true; sceneQuestion(q.id, C.yellow); }));
   steps.push(() => { ST.unlocked = true; sceneQ11(); }, sceneThanks, sceneFinale,
     () => { sceneEl.className = "dark"; unlockScene(); });
@@ -1678,13 +1739,14 @@ async function warmUp() {
   try {
     await Promise.race([document.fonts.load('80px "Huninn"', "高中生了沒").then(() => document.fonts.ready), sleepMs(4000)]);
     SFX.on = false;
+    FX.warming = true;
     Object.assign(window, { shake() {}, setBg() {}, letterbox() {}, flash() {}, toast() {}, startWallpaper() {} });
     layers.forEach(l => { l.style.opacity = "0.01"; });
     for (const fn of steps) {
       if (performance.now() - t0 > 8000) break;   /* 很慢的電腦：最多等 8 秒，剩下的就算了 */
       killAll();
       try {
-        fn(); await finish();
+        await fn(); await finish();
         /* 問題頁：再按一下「學長快講」，把回答框和這一題的背景也畫一次 */
         if (ST.primary) { ST.primary(); await finish(); if (ST.typer) ST.typer.skip(); await finish(); }
       } catch (e) {}
@@ -1692,6 +1754,7 @@ async function warmUp() {
   } finally {
     note.remove();
     killAll();
+    FX.warming = false;
     Object.assign(window, keep);
     layers.forEach(l => { l.style.opacity = ""; });
     gsap.set([sceneEl, decoEl, world], { clearProps: "transform,opacity,visibility,filter" });
