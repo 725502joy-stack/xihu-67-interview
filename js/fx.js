@@ -316,6 +316,7 @@ const SOUNDS = {
   /* 亮晶晶：用柔化過的版本（削掉 4kHz 以上的高頻、比較小聲），而且 2.5 秒內最多響一次，不會一直刺耳 */
   sparkle: { files: ["sparkle_soft"], vol: 0.85, gap: 2.5 },
   fail:    { files: ["fail"], vol: 1 },
+  wasted:  { files: ["wasted"], vol: 1 },
   stamp:   { files: ["stamp"], vol: 1 },
   tick:    { files: ["tick"], vol: 1 },
   tickHi:  { files: ["tick_hi"], vol: 1 },

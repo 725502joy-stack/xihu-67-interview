@@ -1337,36 +1337,72 @@ function countdown(old) {
     .to(ring, { scale: 1.15, autoAlpha: 0, duration: 0.45, ease: "out" }, "<")
     .add(slam(num), "<")
     .add(fadeAway([label, num], { y: "-=60", duration: 0.35 }), "+=0.9")
-    .call(fakeGuesses);
+    .call(guessQuiz);
 }
 
-function fakeGuesses() {
-  const tl = A(gsap.timeline());
-  /* 亂猜的答案用對話泡泡，像台下觀眾在喊；被兩筆紅線劃掉 */
-  UNLOCK.fakes.forEach((txt, i) => {
-    const f = el("div", "abs fake", `<span class="fake-b${i % 2 ? " r" : ""}">${phraseHTML(txt)}</span>`, sceneEl);
-    animate67(f);
-    const x = el("div", "abs xmark", "<i></i><i></i>", sceneEl);
-    const bars = $$("i", x);
-    /* 兩筆紅線像用筆畫的：先左上→右下，再右上→左下 */
-    gsap.set(bars[0], { rotation: 45, clipPath: "inset(0% 100% 0% 0% round 35px)" });
-    gsap.set(bars[1], { rotation: -45, clipPath: "inset(0% 0% 0% 100% round 35px)" });
-    gsap.set([f, x], { autoAlpha: 0 });
-    tl.add(popIn(f))
-      .set(x, { autoAlpha: 1 }, "+=0.8")
-      .to(bars[0], { clipPath: "inset(0% 0% 0% 0% round 35px)", duration: 0.16, ease: "out", onStart: () => sfx("stamp", 0.8) })
-      .to(bars[1], { clipPath: "inset(0% 0% 0% 0% round 35px)", duration: 0.16, ease: "out", onStart: () => sfx("stamp", 0.8) }, "+=0.06")
-      .call(() => { shake(18); if (i === UNLOCK.fakes.length - 1) sfx("fail"); })
-      .to(f, { autoAlpha: 0.4, duration: 0.2, ease: "out" })
-      .to([f, x], { x: i % 2 ? 1500 : -1500, rotation: i % 2 ? 12 : -12, duration: 0.4, ease: "exit", delay: 0.5, onStart: () => sfx("swish") });
+/* 時間到 → 四選一：四張卡片只差幾個字。選錯 → 畫面變灰、「猜錯了！」（字對在音效重擊那一拍）→ 那張卡劃掉，可以再選
+   選對 → 卡片變黃、火花 → 進第 11 題。簡報筆／空白鍵 = 直接選正確答案 */
+function guessQuiz() {
+  const title = el("div", "abs ch-title", phraseHTML(UNLOCK.pick), sceneEl);
+  optical(title);
+  const cards = UNLOCK.choices.map((txt, i) => {
+    const c = el("div", "abs choice", `<b class="ch-k">${"ABCD"[i]}</b><span class="ch-t">${phraseHTML(txt)}</span>`, sceneEl);
+    c.setAttribute("role", "button");
+    gsap.set(c, { x: i % 2 ? 980 : 100, y: i < 2 ? 250 : 560 });
+    c.addEventListener("click", () => pick(i));
+    if (FINE) {
+      c.addEventListener("pointerenter", () => { if (!ST.locked && !c._out) { sfx("hover"); gsap.to(c, { scale: 1.02, ...SPRING.spring, overwrite: "auto" }); } });
+      c.addEventListener("pointerleave", () => { if (!c._out) gsap.to(c, { scale: 1, ...SPRING.spring, overwrite: "auto" }); });
+    }
+    return c;
   });
-  const rv = el("div", "abs fake", `正確答案是${"<span class=\"dotc\">·</span>".repeat(6)}`, sceneEl);
-  rv.style.color = C.yellow;
-  const dots = $$(".dotc", rv);
-  gsap.set([rv, ...dots], { autoAlpha: 0 });
-  tl.add(popIn(rv))
-    .fromTo(dots, { autoAlpha: 0, y: -40 }, { autoAlpha: 1, y: 0, ...SPRING.springBouncy, stagger: { each: 0.28, onStart: () => sfx("blip") } })
-    .call(() => button("快公布啦！", 960, 840, () => go(sceneQ11, "D"), { cls: "yellow" }));
+  gsap.set([title, ...cards], { autoAlpha: 0 });
+  ST.locked = false;   /* 卡片一出現就可以選，不用等進場動畫跑完 */
+  A(gsap.timeline())
+    .add(rise(title, { sound: false }))
+    .fromTo(cards, { autoAlpha: 0, y: "+=40" }, { autoAlpha: 1, y: "-=40", duration: 0.6, ease: "expo", stagger: { each: 0.08, onStart: () => sfx("pop", 0.6) } }, "-=0.3");
+  ST.primary = () => pick(UNLOCK.answer);
+
+  function pick(i) {
+    const c = cards[i];
+    if (ST.locked || c._out) return;
+    ST.locked = true;
+    gsap.killTweensOf(c);
+    if (i === UNLOCK.answer) right(c); else wrong(c);
+  }
+  function right(c) {
+    ST.primary = null;
+    sfx("click");
+    c.classList.add("ok");
+    const p = centerOf(c);
+    A(gsap.timeline()
+      .to(c, { scale: 0.97, duration: 0.09, ease: "out" })
+      .to(c, { scale: 1, ...SPRING.spring })
+      .to(cards.filter(x => x !== c).concat(title), { autoAlpha: 0.25, duration: 0.4, ease: "out" }, 0)
+      .call(() => { sfx("fanfare", 0.8); burst(p.x, p.y, 34, 0.9); shake(16); }, [], 0.12)
+      .call(() => go(sceneQ11, "D"), [], 1.5));
+    /* go() 會檢查 ST.locked，所以換場前要先放開 */
+    wait(1.48, () => { ST.locked = false; });
+  }
+  function wrong(c) {
+    sfx("wasted");
+    const HIT = 2.45;   /* 音效重擊的那一拍（秒） */
+    const veil = el("div", "abs wasted", `<div class="w-txt">${phraseHTML(UNLOCK.wrong)}</div>`, sceneEl);
+    const txt = $(".w-txt", veil);
+    gsap.set(veil, { autoAlpha: 0 });
+    gsap.set(txt, { autoAlpha: 0 });
+    c._out = true;
+    c.classList.add("out");
+    A(gsap.timeline()
+      .to(c, { scale: 0.97, autoAlpha: 0.45, duration: 0.3, ease: "out" }, 0)
+      .to(c, { x: "+=10", duration: 0.05, repeat: 5, yoyo: true, ease: "none" }, 0)
+      /* 前面那聲「咻——」的時候畫面慢慢變灰 */
+      .to(veil, { autoAlpha: 1, duration: HIT - 0.2, ease: "inOut" }, 0.15)
+      .fromTo(txt, { autoAlpha: 0, scale: 1.18 }, { autoAlpha: 1, scale: 1, duration: 0.35, ease: "expo" }, HIT)
+      .call(() => shake(30), [], HIT)
+      .to(veil, { autoAlpha: 0, duration: 0.45, ease: "out" }, HIT + 1.3)
+      .call(() => { veil.remove(); ST.locked = false; }));
+  }
 }
 
 /* =========================================================

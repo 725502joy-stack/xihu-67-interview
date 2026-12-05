@@ -142,7 +142,7 @@ body.litefx:not(.lowfx) :is(.btn, .play-btn, .qcard, .stat-card, .card, .qbadge,
 
 /* ---------- 玻璃（所有卡片、按鈕、框框共用） ---------- */
 .btn, .play-btn, .sticker, .tag, .card, .stat-card, .qcard, .qbadge, .ans-panel,
-.avatar-mini, .bubble, .warn, .fake-b, .mb-nick, .mb-bio,
+.avatar-mini, .bubble, .warn, .fake-b, .choice, .mb-nick, .mb-bio,
 .mb-line span, .hero-sub span, .loader-bar, .pbar, .dvd67, .laugh, .card-rarity,
 .card-avatar, .cr-s, .ko-rec, .q-icon, .a-score, .battery, .tr-glass, #toast {
   background: var(--g-fill);
@@ -808,6 +808,38 @@ kbd {
   -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
 }
 
+/* 四選一 */
+.ch-title { left: 0; right: 0; top: 96px; text-align: center; font-size: 84px; font-weight: 800; color: #fff; letter-spacing: -.02em; text-shadow: 0 14px 44px rgba(0,0,0,.35); }
+.choice {
+  left: 0; top: 0; width: 840px; height: 260px;
+  display: flex; align-items: center; gap: 30px;
+  padding: 0 44px 0 36px;
+  border-radius: var(--r-lg, 44px);
+  color: var(--ink);
+  cursor: pointer;
+}
+.ch-k {
+  flex: none; width: 88px; height: 88px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 52px; font-weight: 800; color: #fff;
+  background: linear-gradient(155deg, rgba(255,255,255,.4), rgba(255,255,255,0) 55%), var(--blue);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.6), 0 8px 18px rgba(0,60,180,.25);
+}
+.ch-t { font-size: 42px; line-height: 1.3; font-weight: 600; }
+.choice.out { cursor: default; }
+.choice.out .ch-k { background: #8E8E93; box-shadow: none; }
+.choice.ok .ch-k { background: linear-gradient(155deg, rgba(255,255,255,.5), rgba(255,255,255,0) 55%), var(--yellow); color: var(--ink); }
+.choice.ok { box-shadow: 0 0 0 4px rgba(255,214,10,.85), 0 24px 60px rgba(255,200,0,.35); }
+/* 猜錯：整個畫面變灰變暗（內顯、手機不做灰階，只蓋一層暗色） */
+.wasted {
+  inset: 0; z-index: 60; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(20,20,26,.5);
+  -webkit-backdrop-filter: grayscale(1); backdrop-filter: grayscale(1);
+}
+:is(.litefx, .lowfx) .wasted { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(28,28,34,.72); }
+.w-txt { font-size: 190px; font-weight: 800; letter-spacing: .02em; color: #FF453A; text-shadow: 0 4px 0 rgba(0,0,0,.45), 0 20px 60px rgba(0,0,0,.6); }
+
 /* ---------- 第 11 題 ---------- */
 .golden {
   position: absolute; inset: 0;
@@ -1141,7 +1173,7 @@ kbd {
 .play-ring { opacity: .45; }
 
 /* ---- 3. 要讀字的玻璃：多一層霧 ---- */
-.ans-panel, .warn, .fake-b {
+.ans-panel, .warn, .fake-b, .choice {
   --g-fill: linear-gradient(rgba(255,255,255,.56), rgba(255,255,255,.56)), var(--lg-tint);
   --g-blur: blur(28px) saturate(170%);
   --lg-post: blur(14px) saturate(170%);
@@ -1152,7 +1184,7 @@ kbd {
   --lg-rim-top: rgba(255,255,255,.5);
 }
 /* 一樣寫成兩層，考卷、方格紙那幾題的背景層數才對得上 */
-.lowfx :is(.ans-panel, .warn, .fake-b) { --g-fill: linear-gradient(180deg, rgba(255,255,255,.93), rgba(246,247,251,.9)), linear-gradient(transparent, transparent); }
+.lowfx :is(.ans-panel, .warn, .fake-b, .choice) { --g-fill: linear-gradient(180deg, rgba(255,255,255,.93), rgba(246,247,251,.9)), linear-gradient(transparent, transparent); }
 .fake-b::after { background: rgba(255,255,255,.6); }
 
 /* ---- 4. 小標籤、貼紙（只有毛玻璃） ---- */
