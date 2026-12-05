@@ -285,11 +285,11 @@ function wiggle(target, deg = 4, dur = 1.6, rest = 2.6) {
   if (FX.reduced) return null;
   return A(gsap.to(target, { rotation: deg, duration: dur, ease: "wig", repeat: -1, repeatDelay: rest }));
 }
-/* 按下去：先縮一下，放開用彈簧回來 */
+/* 按下去：先縮一下，放開用彈簧回來（不回彈：按完通常馬上換場，按鈕不能在換場那一刻「再大一下」） */
 function pressFx(btn) {
   return gsap.timeline()
     .to(btn, { scale: 0.93, duration: 0.09, ease: "out", overwrite: "auto" })
-    .to(btn, { scale: 1, ...SPRING.springPop });
+    .to(btn, { scale: 1, ...SPRING.spring });
 }
 /* 撞擊：不再整個畫面亂晃。改成鏡頭被撞了一下（往前推一點點再彈回來），只有大撞擊才帶一點點上下震
    0.6 秒內只撞一次；減少動態效果時不做 */
@@ -1020,12 +1020,14 @@ function typewriter(view, text, opts = {}) {
    A 鏡片：從按的地方長出一片毛玻璃蓋住畫面 → 換場 → 玻璃慢慢退霧、新畫面輕輕往後退到定位
    B 玻璃板：四片斜斜的透明玻璃從左邊滑過去（像 iOS 的抽屜）
    C 快門：上下兩片毛玻璃合起來再打開
-   D 穿越：鏡頭往前衝進畫面、蓋上一層霧 → 新畫面從前面退回定位
+   D 起霧：舊畫面輕輕往後退、蓋上一層霧 → 新畫面從前面退回定位（舊畫面不再往前衝，看起來才不會「先放大一下才跳」）
    E 黑場：淡出成黑色再淡入（電影換段落）
-   F 減少動態效果：只有淡入淡出 */
+   F 減少動態效果：只有淡入淡出
+   注意：新畫面「從大一點退回定位」的 fromTo 一定要 immediateRender: false
+   不然 GSAP 會在轉場一開始（還沒換場）就把舊畫面設成 1.03 倍 → 舊畫面突然放大一下才跳 */
 const SCENE_LAYERS = () => [sceneEl, decoEl];
 function settle(tl, from = 1.035, dur = 0.9) {
-  return tl.fromTo(SCENE_LAYERS(), { scale: from }, { scale: 1, duration: dur, ease: "expo", clearProps: "transform" }, "<");
+  return tl.fromTo(SCENE_LAYERS(), { scale: from }, { scale: 1, duration: dur, ease: "expo", immediateRender: false, clearProps: "transform" }, "<");
 }
 const TRANS = {
   A(mid, from = { x: 960, y: 540 }) {
@@ -1069,9 +1071,9 @@ const TRANS = {
     const veil = el("div", "trans-full tr-glass tr-veil", null, transEl);
     const tl = gsap.timeline();
     tl.fromTo(veil, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.42, ease: "dive" })
-      .to(SCENE_LAYERS(), { scale: 1.14, duration: 0.42, ease: "dive" }, 0)
+      .to(SCENE_LAYERS(), { scale: 0.97, duration: 0.42, ease: "inOut" }, 0)
       .call(mid)
-      .fromTo(SCENE_LAYERS(), { scale: 1.08 }, { scale: 1, duration: 0.95, ease: "expo", clearProps: "transform" })
+      .fromTo(SCENE_LAYERS(), { scale: 1.06 }, { scale: 1, duration: 0.95, ease: "expo", immediateRender: false, clearProps: "transform" })
       .to(veil, { autoAlpha: 0, duration: 0.55, ease: "out", onComplete: () => veil.remove() }, "<0.04");
     return tl;
   },
@@ -1088,7 +1090,7 @@ const TRANS = {
     const tl = gsap.timeline();
     tl.to(SCENE_LAYERS(), { autoAlpha: 0, duration: 0.25, ease: "out" })
       .call(mid)
-      .fromTo(SCENE_LAYERS(), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: "out", clearProps: "opacity,visibility" });
+      .fromTo(SCENE_LAYERS(), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: "out", immediateRender: false, clearProps: "opacity,visibility" });
     return tl;
   }
 };

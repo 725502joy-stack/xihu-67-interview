@@ -477,13 +477,12 @@ function sceneMembers() {
       .to(vf, { scale: 0.975, duration: 0.12, ease: "out", yoyo: true, repeat: 1 }, "+=0.15")
       .call(() => { flash(0.8); sfx("click"); sfx("shine", 0.6); })
       .to(rows, { scale: 1.03, duration: 0.1, ease: "out", yoyo: true, repeat: 1 }, "<")
-      .to(vf, { autoAlpha: 0, scale: 1.05, duration: 0.3, ease: "out" }, "+=0.35")
+      .to(vf, { autoAlpha: 0, scale: 0.97, duration: 0.3, ease: "out" }, "+=0.35")
       .to(rows, { y: 540, scale: 0.2, autoAlpha: 0, rotation: () => R(-30, 30), duration: 0.5, ease: "dive", stagger: { each: 0.035, from: "edges" }, onStart: () => sfx("zip") }, "<")
       .call(() => {
         ripple(960, 540, { size: 300, scale: 6 });
         burst(960, 540, 50, 1.2);
         flash(0.6);
-        shake(30);
         sfx("boom", 0.8);
         ST.locked = false;
         go(sceneIntro, "D");
@@ -711,7 +710,7 @@ function sceneKickoff() {
     .to(chars, { y: -30, duration: 0.14, ease: "out", yoyo: true, repeat: 1, stagger: { each: 0.035, from: "end" } }, T1 + 0.72 + 0.46)
     .call(() => sfx("fanfare", 0.8), [], T1 + 0.72 + 0.5)
   /* 5. 收掉 → 十題選單 */
-    .to([line1, rec], { autoAlpha: 0, scale: 1.05, duration: 0.35, ease: "out" }, T1 + 2.25)
+    .to([line1, rec], { autoAlpha: 0, scale: 0.97, duration: 0.35, ease: "out" }, T1 + 2.25)
     .call(finish, [], T1 + 2.3);
 }
 
@@ -888,7 +887,7 @@ function openQuestion(id) {
   const tl = gsap.timeline()
     .to(cards, { rotationX: 0, rotationY: 0, duration: 0.2, ease: "out" }, 0)
     .to(card, { scale: 0.94, duration: 0.1, ease: "out" }, 0)
-    .to(card, { scale: 1.06, ...SPRING.springPop }, 0.1);
+    .to(card, { scale: 1, ...SPRING.spring }, 0.1);
   if (v === 0) {
     tl.set(grid, { transformOrigin: `${c.x - g.x}px ${c.y - g.y}px` }, 0.1)
       .to(grid, { scale: 3.2, duration: 0.62, ease: "dive" }, 0.12);
@@ -904,7 +903,7 @@ function openQuestion(id) {
     .call(() => setBg(color, 0.6), [], v === 0 ? 0.2 : 0.3)
     .call(() => { clearScene(); sceneQuestion(id, color); L.el.style.clipPath = "none"; })
     .to(L.el, { autoAlpha: 0, duration: 0.6, ease: "out", onComplete: () => { L.el.remove(); ST.locked = false; } })
-    .fromTo([sceneEl, decoEl], { scale: 1.04 }, { scale: 1, duration: 0.9, ease: "expo", clearProps: "transform" }, "<");
+    .fromTo([sceneEl, decoEl], { scale: 1.04 }, { scale: 1, duration: 0.9, ease: "expo", immediateRender: false, clearProps: "transform" }, "<");
 }
 
 /* =========================================================
