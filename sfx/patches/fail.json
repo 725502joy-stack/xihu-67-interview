@@ -1,91 +1,22 @@
 {
  "name": "fail",
- "description": "出糗：卡通「哇—哇—哇—哇～」往下掉，最後一個音抖抖的。",
+ "description": "出糗、答錯：益智節目的蜂鳴器「嗶——」。",
  "layers": [
   {
-   "wave": "triangle",
-   "freq": [
-    [
-     0,
-     392
-    ],
-    [
-     0.17,
-     392
-    ],
-    [
-     0.17,
-     370
-    ],
-    [
-     0.34,
-     370
-    ],
-    [
-     0.34,
-     349
-    ],
-    [
-     0.51,
-     349
-    ],
-    [
-     0.51,
-     330
-    ],
-    [
-     1.05,
-     300
-    ]
-   ],
-   "vibrato": {
-    "rate": 6,
-    "depth": [
-     [
-      0,
-      0
-     ],
-     [
-      0.55,
-      0
-     ],
-     [
-      0.62,
-      0.5
-     ],
-     [
-      1.05,
-      0.6
-     ]
-    ]
-   },
-   "partials": [
-    [
-     1,
-     0,
-     1
-    ],
-    [
-     2,
-     -10,
-     0.6
-    ],
-    [
-     3,
-     -18,
-     0.4
-    ]
-   ],
+   "wave": "sample",
+   "file": "../sources/buzzer.mp3",
+   "start": 0,
+   "length": 0.6,
    "env": {
-    "attack": 0.01,
-    "hold": 0.82,
-    "release": 0.25,
+    "attack": 0.002,
+    "hold": 0.518,
+    "release": 0.08,
     "curve": 2
    },
    "filters": [
     {
      "type": "lowpass",
-     "cutoff": 2500
+     "cutoff": 5000
     }
    ]
   }
@@ -93,21 +24,10 @@
  "master": {
   "lufs": -22,
   "peak_db": -1,
-  "highpass": 150,
-  "reverb": {
-   "mix": 0.08,
-   "decay": 0.3
-  }
+  "highpass": 150
  },
  "vary": {
-  "pitch": 0.5,
-  "gain_db": 1
- },
- "expect": {
-  "pitch": "falling",
-  "duration": [
-   0.9,
-   1.4
-  ]
+  "pitch": 0,
+  "gain_db": 0
  }
 }

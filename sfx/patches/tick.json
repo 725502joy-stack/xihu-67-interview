@@ -1,64 +1,27 @@
 {
  "name": "tick",
- "description": "倒數：木魚「叩」。",
+ "description": "倒數：時鐘「滴」。",
  "layers": [
   {
-   "wave": "sine",
-   "freq": 900,
-   "partials": [
-    [
-     1,
-     0,
-     1
-    ],
-    [
-     2.76,
-     -8,
-     0.5
-    ],
-    [
-     5.4,
-     -16,
-     0.3
-    ]
-   ],
+   "wave": "sample",
+   "file": "../sources/clock2.mp3",
+   "start": 0.235,
+   "length": 0.07,
    "env": {
-    "attack": 0.0005,
-    "hold": 0.002,
-    "release": 0.06,
-    "curve": 3
+    "attack": 0.002,
+    "hold": 0.033,
+    "release": 0.035,
+    "curve": 2
    }
-  },
-  {
-   "wave": "noise",
-   "env": {
-    "attack": 0.0005,
-    "hold": 0.001,
-    "release": 0.005,
-    "curve": 3
-   },
-   "filters": [
-    {
-     "type": "highpass",
-     "cutoff": 3000
-    }
-   ],
-   "gain_db": -12
   }
  ],
  "master": {
   "lufs": -23,
   "peak_db": -1,
-  "highpass": 250
+  "highpass": 300
  },
  "vary": {
-  "pitch": 0.5,
-  "gain_db": 1
- },
- "expect": {
-  "duration": [
-   0.03,
-   0.15
-  ]
+  "pitch": 0,
+  "gain_db": 0
  }
 }

@@ -1,62 +1,49 @@
 {
  "name": "d_idea",
- "description": "Q5 背景：問號變燈泡「叮！」。",
+ "description": "Q5 想到了：燈泡「喀」亮起來 + 小小一聲「叮」。",
  "layers": [
   {
-   "wave": "sine",
-   "freq": [
-    [
-     0,
-     1319
-    ],
-    [
-     0.06,
-     1319
-    ],
-    [
-     0.06,
-     1976
-    ]
-   ],
-   "fm": {
-    "ratio": 2,
-    "index": [
-     [
-      0,
-      1.5
-     ],
-     [
-      0.3,
-      0.1
-     ]
-    ]
-   },
+   "wave": "sample",
+   "file": "../sources/flashlight.mp3",
+   "start": 0,
+   "length": 0.16,
    "env": {
-    "attack": 0.001,
-    "hold": 0.06,
-    "release": 0.3,
-    "curve": 3
+    "attack": 0.002,
+    "hold": 0.118,
+    "release": 0.04,
+    "curve": 2
    }
+  },
+  {
+   "wave": "sample",
+   "file": "../sources/ding.mp3",
+   "start": 0.03,
+   "length": 0.5,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.14800000000000002,
+    "release": 0.35,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 8000
+    }
+   ],
+   "gain_db": -9,
+   "at": [
+    0.12
+   ]
   }
  ],
  "master": {
   "lufs": -27,
   "peak_db": -1,
-  "highpass": 400,
-  "reverb": {
-   "mix": 0.12,
-   "decay": 0.4
-  }
+  "highpass": 200
  },
  "vary": {
-  "pitch": 0.5,
-  "gain_db": 1
- },
- "expect": {
-  "pitch": "rising",
-  "duration": [
-   0.2,
-   0.7
-  ]
+  "pitch": 0,
+  "gain_db": 0
  }
 }

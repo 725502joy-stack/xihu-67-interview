@@ -1,106 +1,24 @@
 {
  "name": "glitch",
- "description": "系統警告：亂跳的 8-bit 嗶嗶 + 雜訊。",
+ "description": "解鎖前的雜訊：訊號干擾「滋滋」。",
  "layers": [
   {
-   "wave": "square",
-   "duty": 0.25,
-   "freq": [
-    [
-     0,
-     880
-    ],
-    [
-     0.03,
-     880
-    ],
-    [
-     0.03,
-     233
-    ],
-    [
-     0.06,
-     233
-    ],
-    [
-     0.06,
-     1568
-    ],
-    [
-     0.09,
-     1568
-    ],
-    [
-     0.09,
-     330
-    ],
-    [
-     0.12,
-     330
-    ],
-    [
-     0.12,
-     1175
-    ],
-    [
-     0.15,
-     1175
-    ],
-    [
-     0.15,
-     196
-    ],
-    [
-     0.2,
-     196
-    ],
-    [
-     0.2,
-     988
-    ],
-    [
-     0.24,
-     988
-    ],
-    [
-     0.24,
-     262
-    ]
-   ],
+   "wave": "sample",
+   "file": "../sources/glitch.mp3",
+   "start": 0.028,
+   "length": 0.54,
    "env": {
-    "attack": 0.001,
-    "hold": 0.28,
-    "release": 0.04,
+    "attack": 0.002,
+    "hold": 0.48800000000000004,
+    "release": 0.05,
     "curve": 2
    },
    "filters": [
     {
      "type": "lowpass",
-     "cutoff": 4500
+     "cutoff": 10000
     }
    ]
-  },
-  {
-   "wave": "noise",
-   "at": [
-    0,
-    0.09,
-    0.2
-   ],
-   "env": {
-    "attack": 0.0005,
-    "hold": 0.02,
-    "release": 0.02,
-    "curve": 2
-   },
-   "filters": [
-    {
-     "type": "bandpass",
-     "cutoff": 2500,
-     "q": 1
-    }
-   ],
-   "gain_db": -8
   }
  ],
  "master": {
@@ -109,13 +27,7 @@
   "highpass": 200
  },
  "vary": {
-  "pitch": 0.5,
-  "gain_db": 1
- },
- "expect": {
-  "duration": [
-   0.25,
-   0.5
-  ]
+  "pitch": 0,
+  "gain_db": 0
  }
 }

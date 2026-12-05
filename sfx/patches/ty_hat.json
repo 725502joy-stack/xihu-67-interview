@@ -1,48 +1,24 @@
 {
  "name": "ty_hat",
- "description": "Q9 熱音社：鼓手敲 hi-hat「次」。",
+ "description": "Q9 熱音社表演：鼓手敲一下 hi-hat。",
  "layers": [
   {
-   "wave": "noise",
+   "wave": "sample",
+   "file": "../sources/hihat2.mp3",
+   "start": 0,
+   "length": 0.12,
    "env": {
-    "attack": 0.0005,
-    "hold": 0.003,
-    "release": 0.03,
-    "curve": 3
+    "attack": 0.002,
+    "hold": 0.057999999999999996,
+    "release": 0.06,
+    "curve": 2
    },
    "filters": [
-    {
-     "type": "highpass",
-     "cutoff": 7000
-    },
-    {
-     "type": "bandpass",
-     "cutoff": 9000,
-     "q": 0.9
-    },
     {
      "type": "lowpass",
      "cutoff": 11000
     }
    ]
-  },
-  {
-   "wave": "square",
-   "duty": 0.5,
-   "freq": 3300,
-   "env": {
-    "attack": 0.0005,
-    "hold": 0.001,
-    "release": 0.02,
-    "curve": 3
-   },
-   "filters": [
-    {
-     "type": "highpass",
-     "cutoff": 6000
-    }
-   ],
-   "gain_db": -14
   }
  ],
  "master": {
@@ -51,13 +27,7 @@
   "highpass": 2000
  },
  "vary": {
-  "pitch": 1,
-  "gain_db": 2
- },
- "expect": {
-  "duration": [
-   0.02,
-   0.1
-  ]
+  "pitch": 0,
+  "gain_db": 0
  }
 }

@@ -1,68 +1,18 @@
 {
  "name": "zip",
- "description": "鏡頭拉近／東西被吸走：快速往上「咻溜」。",
+ "description": "東西被拉走、載入條往前衝：撕一段膠帶「嘶啦」。",
  "layers": [
   {
-   "wave": "sine",
-   "freq": [
-    [
-     0,
-     300
-    ],
-    [
-     0.25,
-     1500
-    ]
-   ],
-   "partials": [
-    [
-     1,
-     0,
-     1
-    ],
-    [
-     2,
-     -10,
-     0.6
-    ],
-    [
-     3,
-     -18,
-     0.4
-    ]
-   ],
+   "wave": "sample",
+   "file": "../sources/tape2.mp3",
+   "start": 0.185,
+   "length": 0.27,
    "env": {
-    "attack": 0.01,
-    "hold": 0.15,
-    "release": 0.1,
+    "attack": 0.002,
+    "hold": 0.188,
+    "release": 0.08,
     "curve": 2
    }
-  },
-  {
-   "wave": "noise",
-   "env": {
-    "attack": 0.1,
-    "hold": 0.05,
-    "release": 0.12,
-    "curve": 2
-   },
-   "filters": [
-    {
-     "type": "bandpass",
-     "cutoff": [
-      [
-       0,
-       800
-      ],
-      [
-       0.25,
-       4000
-      ]
-     ],
-     "q": 2
-    }
-   ],
-   "gain_db": -8
   }
  ],
  "master": {
@@ -71,14 +21,7 @@
   "highpass": 200
  },
  "vary": {
-  "pitch": 0.5,
-  "gain_db": 1
- },
- "expect": {
-  "pitch": "rising",
-  "duration": [
-   0.2,
-   0.45
-  ]
+  "pitch": 0,
+  "gain_db": 0
  }
 }

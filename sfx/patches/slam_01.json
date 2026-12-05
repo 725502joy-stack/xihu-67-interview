@@ -1,0 +1,44 @@
+{
+ "name": "slam_01",
+ "description": "大字砸下來：大鼓 + 一掌拍在牆上／紙上／重擊。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/kick.mp3",
+   "start": 0.095,
+   "length": 0.22,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.118,
+    "release": 0.1,
+    "curve": 2
+   }
+  },
+  {
+   "wave": "sample",
+   "file": "../sources/wall_slap.mp3",
+   "start": 0.5,
+   "length": 0.3,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.178,
+    "release": 0.12,
+    "curve": 2
+   },
+   "gain_db": -3
+  }
+ ],
+ "master": {
+  "lufs": -19.5,
+  "peak_db": -1,
+  "highpass": 45,
+  "reverb": {
+   "mix": 0.05,
+   "decay": 0.3
+  }
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "name": "ty_kalimba_03",
+ "description": "Q8 未來：拇指琴「叮」。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/_work/kalimba_+16.00.wav",
+   "start": 0,
+   "length": 0.3,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.09799999999999998,
+    "release": 0.2,
+    "curve": 2
+   }
+  }
+ ],
+ "master": {
+  "lufs": -30.8,
+  "peak_db": -1,
+  "highpass": 200
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "name": "pop_03",
+ "description": "東西冒出來：拔麥克筆蓋「啵」。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/cap_sharpie.mp3",
+   "start": 0.235,
+   "length": 0.12,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.06799999999999999,
+    "release": 0.05,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 10000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -25.5,
+  "peak_db": -1,
+  "highpass": 200
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

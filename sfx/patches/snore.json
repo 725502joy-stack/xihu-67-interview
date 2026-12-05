@@ -1,63 +1,27 @@
 {
  "name": "snore",
- "description": "睡著：低低的「呼～」。",
+ "description": "睡著：打呼。",
  "layers": [
   {
-   "wave": "saw",
-   "freq": [
-    [
-     0,
-     110
-    ],
-    [
-     0.5,
-     95
-    ]
-   ],
+   "wave": "sample",
+   "file": "../sources/snore.mp3",
+   "start": 0.033,
+   "length": 0.95,
    "env": {
-    "attack": 0.15,
-    "hold": 0.15,
-    "release": 0.25,
+    "attack": 0.002,
+    "hold": 0.748,
+    "release": 0.2,
     "curve": 2
-   },
-   "filters": [
-    {
-     "type": "lowpass",
-     "cutoff": 500
-    }
-   ]
-  },
-  {
-   "wave": "noise",
-   "env": {
-    "attack": 0.15,
-    "hold": 0.15,
-    "release": 0.25,
-    "curve": 2
-   },
-   "filters": [
-    {
-     "type": "bandpass",
-     "cutoff": 600,
-     "q": 1.5
-    }
-   ],
-   "gain_db": -10
+   }
   }
  ],
  "master": {
   "lufs": -27,
   "peak_db": -1,
-  "highpass": 60
+  "highpass": 100
  },
  "vary": {
-  "pitch": 0.5,
-  "gain_db": 1
- },
- "expect": {
-  "duration": [
-   0.4,
-   0.8
-  ]
+  "pitch": 0,
+  "gain_db": 0
  }
 }

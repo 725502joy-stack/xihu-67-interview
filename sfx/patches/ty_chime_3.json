@@ -1,48 +1,27 @@
 {
  "name": "ty_chime_3",
- "description": "Q10 給學弟妹：很輕的小鈴聲（C 大調五聲音階）。",
+ "description": "Q10 給學弟妹：鐵琴輕輕一下。",
  "layers": [
   {
-   "wave": "sine",
-   "freq": 1319,
-   "fm": {
-    "ratio": 3,
-    "index": [
-     [
-      0,
-      0.9
-     ],
-     [
-      0.2,
-      0.1
-     ]
-    ]
-   },
+   "wave": "sample",
+   "file": "../sources/_work/glock_-8.00.wav",
+   "start": 0,
+   "length": 0.4,
    "env": {
     "attack": 0.002,
-    "hold": 0.005,
-    "release": 0.22,
-    "curve": 3
+    "hold": 0.09800000000000003,
+    "release": 0.3,
+    "curve": 2
    }
   }
  ],
  "master": {
   "lufs": -31,
   "peak_db": -1,
-  "highpass": 400,
-  "reverb": {
-   "mix": 0.15,
-   "decay": 0.5
-  }
+  "highpass": 300
  },
  "vary": {
   "pitch": 0,
-  "gain_db": 1.5
- },
- "expect": {
-  "duration": [
-   0.1,
-   0.5
-  ]
+  "gain_db": 0
  }
 }

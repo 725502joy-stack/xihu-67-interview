@@ -1,87 +1,27 @@
 {
  "name": "stamp",
- "description": "蓋章：悶悶的「碰」+ 紙的拍打聲。",
+ "description": "蓋章：真的印章「碰」在紙上。",
  "layers": [
   {
-   "wave": "sine",
-   "freq": [
-    [
-     0,
-     170
-    ],
-    [
-     0.08,
-     70
-    ]
-   ],
+   "wave": "sample",
+   "file": "../sources/stamp.mp3",
+   "start": 0.495,
+   "length": 0.25,
    "env": {
-    "attack": 0.001,
-    "hold": 0.01,
+    "attack": 0.002,
+    "hold": 0.148,
     "release": 0.1,
-    "curve": 2.5
-   },
-   "drive": 1.5
-  },
-  {
-   "wave": "noise",
-   "env": {
-    "attack": 0.0005,
-    "hold": 0.006,
-    "release": 0.04,
-    "curve": 3
-   },
-   "filters": [
-    {
-     "type": "bandpass",
-     "cutoff": 900,
-     "q": 1
-    }
-   ],
-   "gain_db": -6
-  },
-  {
-   "wave": "sine",
-   "freq": 300,
-   "partials": [
-    [
-     1,
-     0,
-     1
-    ],
-    [
-     2.76,
-     -8,
-     0.5
-    ],
-    [
-     5.4,
-     -16,
-     0.3
-    ]
-   ],
-   "env": {
-    "attack": 0.0005,
-    "hold": 0.002,
-    "release": 0.05,
-    "curve": 3
-   },
-   "gain_db": -10
+    "curve": 2
+   }
   }
  ],
  "master": {
   "lufs": -22,
   "peak_db": -1,
-  "highpass": 50
+  "highpass": 80
  },
  "vary": {
-  "pitch": 1,
-  "gain_db": 1
- },
- "expect": {
-  "pitch": "falling",
-  "duration": [
-   0.08,
-   0.3
-  ]
+  "pitch": 0,
+  "gain_db": 0
  }
 }

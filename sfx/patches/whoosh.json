@@ -1,39 +1,18 @@
 {
  "name": "whoosh",
- "description": "換場：一陣風「咻」，帶通雜訊由低掃到高再落下。",
+ "description": "換場、鏡頭拉進去：比較大的一陣風「咻——」。",
  "layers": [
   {
-   "wave": "noise",
+   "wave": "sample",
+   "file": "../sources/swoosh1.mp3",
+   "start": 0.11,
+   "length": 0.34,
    "env": {
-    "attack": 0.13,
-    "hold": 0.02,
-    "release": 0.22,
+    "attack": 0.01,
+    "hold": 0.23,
+    "release": 0.1,
     "curve": 2
-   },
-   "filters": [
-    {
-     "type": "bandpass",
-     "cutoff": [
-      [
-       0,
-       300
-      ],
-      [
-       0.15,
-       2200
-      ],
-      [
-       0.37,
-       500
-      ]
-     ],
-     "q": 1.8
-    },
-    {
-     "type": "lowpass",
-     "cutoff": 9000
-    }
-   ]
+   }
   }
  ],
  "master": {
@@ -42,13 +21,7 @@
   "highpass": 150
  },
  "vary": {
-  "pitch": 1,
-  "gain_db": 1
- },
- "expect": {
-  "duration": [
-   0.25,
-   0.55
-  ]
+  "pitch": 0,
+  "gain_db": 0
  }
 }

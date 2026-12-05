@@ -1,49 +1,27 @@
 {
  "name": "flip",
- "description": "卡片翻轉：紙片「啪啦啦」。",
+ "description": "卡片翻面：翻一張紙「啪啦」。",
  "layers": [
   {
-   "wave": "noise",
-   "at": [
-    0,
-    0.045,
-    0.09,
-    0.13,
-    0.165
-   ],
-   "jitter": {
-    "time": 0.006,
-    "pitch": 0,
-    "gain_db": 3
-   },
+   "wave": "sample",
+   "file": "../sources/page_turn.mp3",
+   "start": 0.042,
+   "length": 0.29,
    "env": {
-    "attack": 0.0005,
-    "hold": 0.006,
-    "release": 0.025,
-    "curve": 3
-   },
-   "filters": [
-    {
-     "type": "bandpass",
-     "cutoff": 1800,
-     "q": 1.2
-    }
-   ]
+    "attack": 0.002,
+    "hold": 0.18799999999999997,
+    "release": 0.1,
+    "curve": 2
+   }
   }
  ],
  "master": {
   "lufs": -26,
   "peak_db": -1,
-  "highpass": 400
+  "highpass": 300
  },
  "vary": {
-  "pitch": 0.5,
-  "gain_db": 1
- },
- "expect": {
-  "duration": [
-   0.15,
-   0.35
-  ]
+  "pitch": 0,
+  "gain_db": 0
  }
 }

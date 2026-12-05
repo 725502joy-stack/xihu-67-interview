@@ -60,14 +60,15 @@ js/main.js            每一幕的流程
 js/vendor/            GSAP 函式庫
 fonts/                粉圓（中文）、Archivo（英文數字、JOYSTUDIO），都只留有用到的字
 assets/sfx/           音效（WAV）
-sfx/                  音效的原始設定檔
+sfx/                  音效的原始設定檔、原始錄音（sfx/sources）
 tools/subset_font.py  重新產生粉圓字型的小工具
 tools/build_street_font.py  重新產生英文數字字型的小工具
 ```
 
 ## 音效
 
-所有音效都是用程式合成的（沒有用網路上的音效檔），放在 `assets/sfx/`。
+音效是真實錄音（噴漆罐、麥克筆蓋、膠帶、紙、籃球、鐵捲門……）剪成的，錄音來自 [Freesound](https://freesound.org)，全部是 CC0（公眾領域），原始檔和來源列在 [sfx/sources/CREDITS.md](sfx/sources/CREDITS.md)。
+剪好的音效放在 `assets/sfx/`，用 `python sfx/make_street.py <game-sfx 的 scripts 資料夾>` 重新產生。
 每個音效什麼時候響、怎麼改，都寫在 [sfx/SOUND_STYLE.md](sfx/SOUND_STYLE.md)。
 整體音量改 `js/fx.js` 裡的 `SFX.master`，按 **M** 可以靜音。
 
@@ -76,3 +77,4 @@ tools/build_street_font.py  重新產生英文數字字型的小工具
 - 動畫：[GSAP](https://gsap.com/)（含 SplitText、MorphSVG、DrawSVG 等外掛，皆免費）
 - 字型：[jf open 粉圓](https://github.com/justfont/open-huninn-font)（SIL Open Font License 1.1）
 - 英文、數字字型：[Archivo](https://github.com/google/fonts/tree/main/ofl/archivo)（SIL Open Font License 1.1）
+- 音效錄音：[Freesound](https://freesound.org) 上的 CC0 錄音（[來源清單](sfx/sources/CREDITS.md)）

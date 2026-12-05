@@ -1,59 +1,27 @@
 {
  "name": "thud",
- "description": "一張卡片／一個字塊落地：軟軟的「咚」。",
+ "description": "字落地：紙箱「咚」。",
  "layers": [
   {
-   "wave": "sine",
-   "freq": [
-    [
-     0,
-     180
-    ],
-    [
-     0.1,
-     70
-    ]
-   ],
+   "wave": "sample",
+   "file": "../sources/box_thud.mp3",
+   "start": 0.055,
+   "length": 0.2,
    "env": {
-    "attack": 0.001,
-    "hold": 0.01,
-    "release": 0.12,
-    "curve": 2.5
-   },
-   "drive": 1
-  },
-  {
-   "wave": "noise",
-   "env": {
-    "attack": 0.0005,
-    "hold": 0.004,
-    "release": 0.025,
-    "curve": 3
-   },
-   "filters": [
-    {
-     "type": "bandpass",
-     "cutoff": 1200,
-     "q": 0.8
-    }
-   ],
-   "gain_db": -12
+    "attack": 0.002,
+    "hold": 0.11800000000000001,
+    "release": 0.08,
+    "curve": 2
+   }
   }
  ],
  "master": {
   "lufs": -24,
   "peak_db": -1,
-  "highpass": 50
+  "highpass": 60
  },
  "vary": {
-  "pitch": 1,
-  "gain_db": 1
- },
- "expect": {
-  "pitch": "falling",
-  "duration": [
-   0.08,
-   0.3
-  ]
+  "pitch": 0,
+  "gain_db": 0
  }
 }

@@ -1,0 +1,27 @@
+{
+ "name": "shutter",
+ "description": "鐵捲門轉場：鐵捲門拉下來再拉上去。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/shutter.mp3",
+   "start": 0,
+   "length": 1.3,
+   "env": {
+    "attack": 0.02,
+    "hold": 0.88,
+    "release": 0.4,
+    "curve": 2
+   }
+  }
+ ],
+ "master": {
+  "lufs": -22,
+  "peak_db": -1,
+  "highpass": 60
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

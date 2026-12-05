@@ -1,70 +1,33 @@
 {
  "name": "shine",
- "description": "卡片反光：一陣柔柔的亮晶晶。",
+ "description": "反光掃過去：一串小鈴鐺。",
  "layers": [
   {
-   "wave": "sine",
-   "freq": [
-    [
-     0,
-     1000
-    ],
-    [
-     0.5,
-     1700
-    ]
-   ],
-   "fm": {
-    "ratio": 2,
-    "index": 0.6
-   },
+   "wave": "sample",
+   "file": "../sources/magic.mp3",
+   "start": 0.468,
+   "length": 0.78,
    "env": {
-    "attack": 0.15,
-    "hold": 0.1,
-    "release": 0.3,
-    "curve": 2
-   },
-   "gain_db": -2
-  },
-  {
-   "wave": "noise",
-   "env": {
-    "attack": 0.15,
-    "hold": 0.1,
-    "release": 0.3,
+    "attack": 0.002,
+    "hold": 0.378,
+    "release": 0.4,
     "curve": 2
    },
    "filters": [
     {
-     "type": "highpass",
-     "cutoff": 6000
-    },
-    {
      "type": "lowpass",
-     "cutoff": 10000
+     "cutoff": 9000
     }
-   ],
-   "gain_db": -18
+   ]
   }
  ],
  "master": {
   "lufs": -30,
   "peak_db": -1,
-  "highpass": 600,
-  "reverb": {
-   "mix": 0.15,
-   "decay": 0.5
-  }
+  "highpass": 800
  },
  "vary": {
-  "pitch": 0.5,
-  "gain_db": 1
- },
- "expect": {
-  "pitch": "rising",
-  "duration": [
-   0.4,
-   0.9
-  ]
+  "pitch": 0,
+  "gain_db": 0
  }
 }

@@ -4,14 +4,16 @@
 
 ## Identity
 - **作品：** 學校大螢幕播放的互動式「訪談電影」網頁，觀眾是國中生
-- **風格：** cartoon（Neo-Memphis 扁平幾何、奶油色底、珊瑚／天藍／鵝黃）
+- **風格：** 街頭真實錄音（網站是深色塗鴉牆，美國街頭感）：噴漆罐、麥克筆蓋、膠帶、紙、籃球、鐵捲門
 - **氣氛：** 歡樂、誇張但不吵；全場偏小聲，不能蓋過講話
-- **平台：** 純靜態網頁（file:// 也要能播），HTMLAudio 播 WAV（音效資料夾：`assets/sfx/`）
+- **平台：** 純靜態網頁（file:// 用 HTMLAudio、放網路上用 Web Audio）播 WAV（音效資料夾：`assets/sfx/`）
 
 ## Palette
-- **音色來源：** sine + FM 鈴鐺、木頭 partials（木魚、敲擊）、彈簧 vibrato（boing）、圓圓的 driven sine 低音；8-bit 方波只用在「系統警告」
-- **空間：** 小房間 reverb，mix 0.08–0.18
-- **音樂調性：** 沒有背景音樂；號角用 C 大調 Do-Mi-Sol-Do
+- **音色來源：** Freesound 上的 CC0 真實錄音（`sfx/sources/`，來源列在 `CREDITS.md`），剪成乾淨的一下；只有第 7 題的吉他弦是 Karplus-Strong 撥弦（`make_street.py` 裡的 `pluck()`）
+- **家族：** 塗鴉工具（噴漆罐、珠子、麥克筆蓋、膠帶、紙）＋街頭（籃球、鐵捲門、大鼓、拍牆）＋少數特別的（蜂鳴器、歡呼、打字機、風鈴）
+- **大字砸下來：** 同一個大鼓當「重量」，加不同的拍打聲當「材質」，再一點點空間（reverb 0.05），三個版本聽起來才像同一個東西
+- **空間：** 錄音本身就有空間，不另外加 reverb（slam 例外）
+- **音樂調性：** 沒有背景音樂；吉他弦用 G 大調五聲音階、鐵琴 C6 D6 E6 G6、拇指琴 C5 D5 E5
 
 ## Loudness ladder (master.lufs)，比一般遊戲再小聲 3–4 dB
 | 等級 | LUFS | 音效 |
@@ -35,7 +37,7 @@
 | sparkle | 閃亮特效（回答裡的亮點字）、Q7 太陽、金句（用 `sparkle_soft.wav`，2.5 秒內最多響一次） |
 | fail | 第 2 題紅字、第 5 題「沒有之後了」、亂猜最後一個被打叉 |
 | stamp | 「已看」章、丙級章、亂猜被打叉、NG 拍立得落地 |
-| tick / tick_hi | 6.7 秒倒數，最後兩秒變高音 |
+| tick / tick_hi | 6.7 秒倒數，最後兩秒換成另一聲、比較大聲 |
 | boom | 成員全部爆開、第 11 題解鎖大爆炸 |
 | fanfare | 「時間到！」、電量「充電完成！」 |
 | glitch | 中場電量警告、解鎖前卡片開始狂抖 |
@@ -55,14 +57,17 @@
 | draw | 波浪線、螢光筆、刪除線、金句底線 |
 | shine | 受訪者卡片反光 |
 | rumble | 解鎖前卡片一起狂抖 |
+| shutter | 鐵捲門轉場（TRANS.C）門開始往下拉的時候；門落地時再一個比較小聲的 slam |
 | mem_dog / mem_ipad / mem_87 / mem_bike / mem_roar | 五個成員各自的登場音效（在 `js/data.js` 的 MEMBERS 設定） |
-| spoke / pencil / bloop / wood / pip / tock / pluck / kalimba / hat / chimeS | 第 1～10 題學長回答時的打字聲，每題一種（鋼絲、紅筆、冒泡、木琴、問號、時鐘、吉他、拇指琴、hi-hat、小鈴），在 `js/answers.js` 設定 |
+| spoke / pencil / bloop / wood / pip / tock / pluck / kalimba / hat / chimeS | 第 1～10 題學長回答時的打字聲，每題一種（腳踏車飛輪、鉛筆、切菜、敲木頭、鍵盤、時鐘、吉他弦、拇指琴、hi-hat、鐵琴），在 `js/answers.js` 設定 |
 | scribble / bubble / idea / spot / rain | 回答時的背景元素：Q2 紅筆打勾、Q3 泡泡破、Q5 問號變燈泡、Q9 舞台燈、Q7 雨滴 |
 
 ## 怎麼改
-1. 改 `sfx/make_patches.py` 裡那個音效的參數，跑 `python sfx/make_patches.py` 產生 `sfx/patches/*.json`
-2. 用 game-sfx 的 `sfx.py` 重新算圖到 `assets/sfx/`（pop、slam、type、tap、boing 加 `--variants 3`）
+1. 改 `sfx/make_street.py` 裡那個音效的設定：用哪個錄音、從第幾秒剪多長（`S(錄音, 開始, 長度, r=淡出)`）、濾波、多大聲（LUFS）
+2. 跑 `python sfx/make_street.py <game-sfx 的 scripts 資料夾>`：會寫 `sfx/patches/*.json`，再用 game-sfx 的 `sfx.py` 算到 `assets/sfx/`
 3. 檔名不變，程式就不用改；音量倍率在 `js/fx.js` 的 `SOUNDS`，整體音量是 `SFX.master`
+4. 要換新的錄音：只用 Freesound 的 CC0，下載到 `sfx/sources/` 並在 `CREDITS.md` 加一行
+5. `mem_*` 五個成員音效還是舊的合成音（成員介紹改成 GTA 開頭後就沒在用了），舊的合成產生器在 git 歷史裡（commit 1a08188 的 `sfx/make_patches.py`）
 
 ## Decisions
 - 2026-12-03 全部：原本用網路迷因音效，使用者覺得不好聽，全部改成合成音效，整體偏小聲
@@ -73,3 +78,4 @@
 - 2026-12-04 收尾：補上播放鍵、學校小圖示、進度條、充電、NG 對話框、最後一幕的音效，都沿用現有音效、不新增檔案；計數器的 blip 只讓第一個數字響，避免太吵
 - 2026-12-04 第三批：使用者要每題回答風格都不一樣、不要重複，加 10 種打字聲（-30 ~ -31 LUFS，吉他和小鈴用五聲音階隨機挑音）和 5 個背景元素音效；pencil／spoke／scribble 原本 2–5 kHz 太多，降頻＋low-pass
 - 2026-12-05 sparkle：還是太常響、偏刺耳 → 另存 `sparkle_soft.wav`（4 kHz 雙重 low-pass、峰值 0.30→0.18、尾巴加快淡出，5 kHz 以上能量 25%→0.6%）；拿掉播放鍵、謝謝收看、最後一幕的 sparkle；同一個音效可設 `gap` 秒數冷卻
+- 2026-12-06 全部：使用者覺得合成音效「有點爛」，網站也改成塗鴉牆了 → 除了迷因音效、GTA 開頭、WASTED、榮譽以外，全部換成 Freesound 的 CC0 真實錄音（71 個，`make_street.py`），音量照舊的 LUFS；鐵捲門轉場加真的鐵捲門聲（shutter）

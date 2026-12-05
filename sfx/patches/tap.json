@@ -1,64 +1,27 @@
 {
  "name": "tap",
- "description": "每個字落下／冒出：很輕的木頭「叩」。",
+ "description": "文字一行一行跳出來：鉛筆點在紙上，很小聲。",
  "layers": [
   {
-   "wave": "sine",
-   "freq": 700,
-   "partials": [
-    [
-     1,
-     0,
-     1
-    ],
-    [
-     2.76,
-     -8,
-     0.5
-    ],
-    [
-     5.4,
-     -16,
-     0.3
-    ]
-   ],
+   "wave": "sample",
+   "file": "../sources/pencil_tap.mp3",
+   "start": 0,
+   "length": 0.08,
    "env": {
-    "attack": 0.0005,
-    "hold": 0.002,
+    "attack": 0.002,
+    "hold": 0.038,
     "release": 0.04,
-    "curve": 3
+    "curve": 2
    }
-  },
-  {
-   "wave": "noise",
-   "env": {
-    "attack": 0.0005,
-    "hold": 0.001,
-    "release": 0.004,
-    "curve": 3
-   },
-   "filters": [
-    {
-     "type": "highpass",
-     "cutoff": 3000
-    }
-   ],
-   "gain_db": -14
   }
  ],
  "master": {
-  "lufs": -29,
+  "lufs": -29.5,
   "peak_db": -1,
-  "highpass": 250
+  "highpass": 400
  },
  "vary": {
-  "pitch": 3,
-  "gain_db": 1.5
- },
- "expect": {
-  "duration": [
-   0.02,
-   0.1
-  ]
+  "pitch": 1.5,
+  "gain_db": 1
  }
 }

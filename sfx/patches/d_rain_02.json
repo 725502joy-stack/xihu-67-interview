@@ -1,0 +1,27 @@
+{
+ "name": "d_rain_02",
+ "description": "Q7 下雨：一滴水。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/drop2.mp3",
+   "start": 0.005,
+   "length": 0.1,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.048,
+    "release": 0.05,
+    "curve": 2
+   }
+  }
+ ],
+ "master": {
+  "lufs": -31.7,
+  "peak_db": -1,
+  "highpass": 300
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

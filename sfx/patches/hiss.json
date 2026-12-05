@@ -1,23 +1,22 @@
 {
  "name": "hiss",
- "description": "冒煙／蒸氣：輕輕的「嘶——」。",
+ "description": "冒煙、蒸氣：「噗嘶——」。",
  "layers": [
   {
-   "wave": "noise",
+   "wave": "sample",
+   "file": "../sources/steam.mp3",
+   "start": 0.035,
+   "length": 0.64,
    "env": {
-    "attack": 0.08,
-    "hold": 0.25,
-    "release": 0.35,
+    "attack": 0.03,
+    "hold": 0.41,
+    "release": 0.2,
     "curve": 2
    },
    "filters": [
     {
-     "type": "highpass",
-     "cutoff": 2500
-    },
-    {
      "type": "lowpass",
-     "cutoff": 7000
+     "cutoff": 10000
     }
    ]
   }
@@ -25,16 +24,10 @@
  "master": {
   "lufs": -30,
   "peak_db": -1,
-  "highpass": 1000
+  "highpass": 300
  },
  "vary": {
-  "pitch": 0.5,
-  "gain_db": 1
- },
- "expect": {
-  "duration": [
-   0.5,
-   0.9
-  ]
+  "pitch": 0,
+  "gain_db": 0
  }
 }

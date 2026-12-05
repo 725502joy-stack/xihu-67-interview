@@ -1,37 +1,22 @@
 {
  "name": "swish",
- "description": "東西滑進來／飛出去：短短的「咻」。",
+ "description": "東西滑進來／滑出去：揮一下「咻」。",
  "layers": [
   {
-   "wave": "noise",
+   "wave": "sample",
+   "file": "../sources/swing_woosh.mp3",
+   "start": 0.02,
+   "length": 0.28,
    "env": {
-    "attack": 0.05,
-    "hold": 0.01,
-    "release": 0.12,
+    "attack": 0.01,
+    "hold": 0.19,
+    "release": 0.08,
     "curve": 2
    },
    "filters": [
     {
-     "type": "bandpass",
-     "cutoff": [
-      [
-       0,
-       500
-      ],
-      [
-       0.06,
-       1600
-      ],
-      [
-       0.18,
-       600
-      ]
-     ],
-     "q": 1.6
-    },
-    {
      "type": "lowpass",
-     "cutoff": 5000
+     "cutoff": 9000
     }
    ]
   }
@@ -39,16 +24,10 @@
  "master": {
   "lufs": -28,
   "peak_db": -1,
-  "highpass": 300
+  "highpass": 250
  },
  "vary": {
-  "pitch": 1.5,
-  "gain_db": 1.5
- },
- "expect": {
-  "duration": [
-   0.12,
-   0.3
-  ]
+  "pitch": 0,
+  "gain_db": 0
  }
 }

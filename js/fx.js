@@ -359,6 +359,7 @@ const SOUNDS = {
   draw:    { files: ["draw"], vol: 1 },
   shine:   { files: ["shine"], vol: 1 },
   rumble:  { files: ["rumble"], vol: 1 },
+  shutter: { files: ["shutter"], vol: 1 },
   /* 成員專屬（data.js 的 MEMBERS[].sound） */
   mem_dog:  { files: ["mem_dog"], vol: 1 },
   mem_ipad: { files: ["mem_ipad"], vol: 1 },
@@ -1279,8 +1280,9 @@ const TRANS = {
     const door = el("div", "trans-shape tr-shutter", `<b>${mark67("溪湖67")}</b>`, transEl);
     gsap.set(door, { y: -1180, force3D: true });
     const tl = gsap.timeline();
-    tl.to(door, { y: -30, duration: 0.46, ease: "power3.in" })
-      .call(() => { sfx("slam", 0.7); shake(18); })
+    tl.call(() => sfx("shutter", 0.8))
+      .to(door, { y: -30, duration: 0.46, ease: "power3.in" })
+      .call(() => { sfx("slam", 0.5); shake(18); })
       .to(door, { y: -62, duration: 0.09, ease: "out" })
       .to(door, { y: -30, duration: 0.14, ease: "power2.in" })
       .call(mid)

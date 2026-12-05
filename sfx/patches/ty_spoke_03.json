@@ -1,0 +1,27 @@
+{
+ "name": "ty_spoke_03",
+ "description": "Q1 騎車：腳踏車飛輪「喀啦」一小段。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/freewheel.mp3",
+   "start": 0.93,
+   "length": 0.05,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.028,
+    "release": 0.02,
+    "curve": 2
+   }
+  }
+ ],
+ "master": {
+  "lufs": -31.2,
+  "peak_db": -1,
+  "highpass": 500
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

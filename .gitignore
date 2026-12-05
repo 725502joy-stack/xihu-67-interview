@@ -10,3 +10,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# 音效：變音高的錄音（make_street.py 每次會重做）
+sfx/sources/_work/

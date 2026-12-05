@@ -1,59 +1,33 @@
 {
  "name": "chime",
- "description": "章節標題出現：一顆柔柔的小鐘。",
+ "description": "結尾的字出現：清清的「叮」。",
  "layers": [
   {
-   "wave": "sine",
-   "freq": 1319,
-   "fm": {
-    "ratio": 2,
-    "index": [
-     [
-      0,
-      1.2
-     ],
-     [
-      0.4,
-      0.1
-     ]
-    ]
-   },
+   "wave": "sample",
+   "file": "../sources/ding.mp3",
+   "start": 0.042,
+   "length": 0.8,
    "env": {
     "attack": 0.002,
-    "hold": 0.02,
-    "release": 0.45,
-    "curve": 3
-   }
-  },
-  {
-   "wave": "sine",
-   "freq": 1976,
-   "env": {
-    "attack": 0.002,
-    "hold": 0.01,
-    "release": 0.3,
-    "curve": 3
+    "hold": 0.29800000000000004,
+    "release": 0.5,
+    "curve": 2
    },
-   "gain_db": -12
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 8000
+    }
+   ]
   }
  ],
  "master": {
   "lufs": -27,
   "peak_db": -1,
-  "highpass": 300,
-  "reverb": {
-   "mix": 0.15,
-   "decay": 0.5
-  }
+  "highpass": 300
  },
  "vary": {
-  "pitch": 0.5,
-  "gain_db": 1
- },
- "expect": {
-  "duration": [
-   0.3,
-   1.0
-  ]
+  "pitch": 0,
+  "gain_db": 0
  }
 }
