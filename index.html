@@ -2,7 +2,11 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" id="vp" content="width=device-width, initial-scale=1">
+  <!-- iPhone／iPad（iPhone 上的 Chrome 也是 Safari 的核心）：整支片是 1920×1080 再縮小到手機上，
+       但 Safari 會照「縮小之前」的大小、再乘 3 倍（Retina）去存每一層畫面，一層全螢幕就要 75MB，成員介紹一下子就把記憶體吃光、整頁當掉重來。
+       改成先用 1280 寬排版、再讓整頁縮到手機寬：Safari 就會照縮小後的大小存，記憶體只要原本的十分之一左右 -->
+  <script>(function(){var u=navigator.userAgent;if(/iPhone|iPad|iPod/.test(u)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){document.getElementById("vp").setAttribute("content","width=1280, minimum-scale=0.1, user-scalable=no");document.documentElement.className+=" ios-wide";}})();</script>
   <title>高中生了沒？｜溪湖高中 阿呈學長訪談</title>
   <meta name="description" content="國三生 × 溪湖高中學長，10＋1 題真心話訪談互動電影。">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">

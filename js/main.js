@@ -444,12 +444,13 @@ function sceneMembers() {
     do { c = Math.floor(R(0, 4)); } while (c === lastCorner);
     lastCorner = c;
     const [cx, cy] = CORNERS[c];
-    /* 不用透明度淡入：父層透明度 < 1 時裡面的毛玻璃會失效，到 1 的瞬間才突然變回玻璃（會跳一下）。卡片本來就從畫面外滑進來，直接顯示就好 */
-    gsap.set(card, { x: cx * 2300, y: cy * 1350, visibility: "hidden" });
+    /* 不用透明度淡入：父層透明度 < 1 時裡面的毛玻璃會失效，到 1 的瞬間才突然變回玻璃（會跳一下）。卡片本來就從畫面外滑進來，直接顯示就好
+       輪到才顯示（display: none 的時候完全不佔記憶體）、滑走就整張刪掉：五張超大色塊不會同時留在記憶體裡（iPhone 會當掉） */
+    gsap.set(card, { x: cx * 2300, y: cy * 1350, display: "none" });
 
     const t0 = i * STEP;
     tl.call(() => { setBg(look.bg, IN); sfx("whoosh", 0.4); }, [], t0)
-      .set(card, { visibility: "visible" }, t0)
+      .set(card, { display: "block" }, t0)
       .to(card, { x: 0, y: 0, duration: IN, ease: "drawer" }, t0)
       .fromTo(sides, { x: (k) => SIDE_POS[k][0] + cx * 240, y: (k) => SIDE_POS[k][1] + cy * 150 },
         { x: (k) => SIDE_POS[k][0], y: (k) => SIDE_POS[k][1], duration: IN + 0.3, ease: "drawer" }, t0)
@@ -457,7 +458,7 @@ function sceneMembers() {
       .fromTo(chips, { autoAlpha: 0, y: 20, scale: 0.94 }, { autoAlpha: 1, y: 0, scale: 1, ...SPRING.spring, stagger: 0.08 }, t0 + IN * 0.6)
       .call(() => sfx("swish", 0.4), [], t0 + IN + HOLD)
       .to(card, { x: -cx * 2300, y: -cy * 1350, duration: OUT, ease: "power2.in" }, t0 + IN + HOLD)
-      .set(card, { autoAlpha: 0 }, t0 + STEP);
+      .call(() => card.remove(), [], t0 + STEP);
   });
 
   /* 大合照：五個名字從左右兩邊滑進來排好 → 觀景窗對焦 → 「喀嚓」拍一張 → 全部被吸進中間 */

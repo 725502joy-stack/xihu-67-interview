@@ -106,6 +106,18 @@
   });
   refresh();
 
+  /* iPhone：整頁是用 1280 寬排版再縮小的（見 index.html），面板要放大回手指按得到的大小 */
+  function fitDev() {
+    if (!document.documentElement.classList.contains("ios-wide")) return;
+    const pt = innerHeight > innerWidth ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+    const k = innerWidth / pt;
+    root.style.zoom = k;
+    panel.style.width = Math.min(pt * 0.94, 430) + "px";
+    panel.style.maxHeight = innerHeight / k - 72 + "px";
+  }
+  fitDev();
+  addEventListener("resize", fitDev);
+
   /* 電腦：按 D 叫出／收起 */
   addEventListener("keydown", (e) => {
     if (e.key !== "d" && e.key !== "D") return;
