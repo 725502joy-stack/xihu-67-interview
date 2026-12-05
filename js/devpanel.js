@@ -39,6 +39,7 @@
 
   const SCENES = [
     ["開頭", () => scenePlay()],
+    ["DVD 彩蛋", () => { scenePlay(); dvd(); }],   /* 不用在 Play 畫面等 67 秒 */
     ["成員", () => sceneMembers()],
     ["大標題", () => sceneIntro()],
     ["受訪者卡", () => sceneProfile()],
@@ -46,7 +47,8 @@
     ["開始採訪囉", () => sceneKickoff()],
     ["選單", () => menuWith(new Set(), false)],
     ["中場（電量）", () => menuWith(range(1, 5), false)],
-    ["解鎖 Q11", () => menuWith(range(1, 10), true)],
+    ["口頭禪統計", () => { ST.mouthShown = false; menuWith(range(1, 10), true); }],
+    ["解鎖 Q11", () => { ST.mouthShown = true; menuWith(range(1, 10), true); }],
     ["Q11", () => { ST.unlocked = true; sceneQ11(); }],
     ["謝謝大家", () => sceneThanks()],
     ["片尾名單", () => sceneCredits()],

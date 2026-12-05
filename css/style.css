@@ -218,6 +218,9 @@ body.litefx:not(.lowfx) :is(.btn, .play-btn, .qcard, .stat-card, .card, .qbadge,
 .btn.yellow { --tint: var(--yellow); color: var(--ink); text-shadow: 0 1px 0 rgba(255,255,255,.4); }
 .btn.sky { --tint: var(--sky); color: var(--ink); text-shadow: 0 1px 0 rgba(255,255,255,.4); }
 .btn.small { font-size: 46px; padding: 24px 50px; }
+/* Play 畫面「從上次的地方繼續」：次要按鈕，白色玻璃、比較小，不搶 Play 的風頭 */
+.btn.resume-btn { --tint: rgba(255,255,255,.55); color: var(--ink); font-size: 34px; padding: 14px 34px 14px 16px; gap: 16px; text-shadow: none; }
+.btn.resume-btn kbd { min-width: 44px; height: 44px; font-size: 24px; margin-right: 16px; vertical-align: middle; }
 .btn:focus-visible, .play-btn:focus-visible { outline: 5px solid rgba(255,255,255,.95); outline-offset: 8px; }
 /* ---------- 背景漂浮的玻璃形狀（fx.js 的 makeShape） ---------- */
 .sh { position: absolute; left: 0; top: 0; }
@@ -533,6 +536,17 @@ kbd {
   font-size: 120px; line-height: 1;
   filter: drop-shadow(0 14px 20px rgba(18,20,64,.3));
 }
+/* 十題看完：學長口頭禪統計（蓋在選單上面） */
+.mouth-scrim { background: radial-gradient(ellipse at 50% 45%, rgba(24,20,60,.34), rgba(24,20,60,.22) 75%); }
+.mouth-title { left: 0; right: 0; top: 92px; z-index: 60; text-align: center; font-size: 104px; color: #fff;
+  text-shadow: 0 1px 1px rgba(20,22,60,.14), 0 6px 18px rgba(20,22,60,.16), 0 24px 64px rgba(20,16,70,.32); }
+.mouth-sub { top: 236px; z-index: 60; font-size: 40px; font-weight: 600; color: rgba(255,255,255,.82); }
+.stat-card.mouth { top: 360px; height: 440px; z-index: 60; padding: 118px 22px 30px; will-change: transform, opacity; }
+.stat-card.mouth .big { font-size: 120px; line-height: 1; margin-bottom: 30px; }
+.stat-card.mouth .num { min-width: 0; }
+.stat-card.mouth .unit { font-size: 48px; margin-left: 10px; font-weight: 700; }
+.stat-card.mouth .small { font-size: 42px; }
+.stat-card.mouth .stat-icon { font-size: 100px; right: -26px; top: -46px; }
 .src-note { left: 130px; bottom: 70px; font-size: 40px; color: var(--ink2); font-weight: 500; }
 
 /* ---------- SCENE 04 十題選單 ---------- */

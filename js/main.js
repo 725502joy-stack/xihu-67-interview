@@ -17,6 +17,22 @@ const ST = {
   scene: ""
 };
 
+/* ---------- 重開後接著播 ----------
+   瀏覽器當掉、不小心關掉：重開以後 Play 畫面會多一顆「從上次的地方繼續」，直接回到選單（看過的題目都記得）
+   只記 3 小時內的（前一天彩排的不算）；看到片尾名單就清掉。用 file:// 打開也可以 */
+const SAVE_KEY = "xihu67-progress", SAVE_TTL = 3 * 3600e3;
+function saveProgress() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ seen: [...ST.seen], inter: ST.intermission, unlocked: ST.unlocked, t: Date.now() })); } catch (e) {}
+}
+function clearProgress() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+function loadProgress() {
+  try {
+    const p = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (p && Date.now() - p.t < SAVE_TTL && (p.seen.length || p.unlocked)) return p;
+  } catch (e) {}
+  return null;
+}
+
 /* ---------- 畫布縮放 ---------- */
 function fit() {
   const s = Math.min(innerWidth / 1920, innerHeight / 1080);
@@ -59,6 +75,7 @@ function clearScene() {
   ST.primary = null;
   ST.skip = null;
   ST.typer = null;
+  ST.resume = null;
 }
 
 /* 換場：type 是轉場的種類（fx.js 的 TRANS），from 是轉場從哪裡開始（例如按下去的按鈕）
@@ -283,12 +300,33 @@ function scenePlay() {
   const breathe = FX.reduced ? null : A(gsap.to(btn, { scale: 1.03, duration: 1.6, yoyo: true, repeat: -1, ease: "sine.inOut", delay: 1.4 }));
   const dvdCall = wait(67, dvd);
 
+  /* 上次播到一半（3 小時內）：多一顆「從上次的地方繼續」（滑鼠點，或按 ← ／簡報筆的「上一頁」） */
+  const saved = loadProgress();
+  let resumeBtn = null;
+  if (saved) {
+    const where = saved.unlocked ? "第 11 題" : `已看 ${saved.seen.length} 題`;
+    resumeBtn = button(`<kbd>←</kbd>從上次的地方繼續（${where}）`, 960, 890, () => resume(saved, resumeBtn), { cls: "small resume-btn", primary: false, delay: 1.0 });
+    ST.resume = () => { if (!ST.locked && !resumeBtn._used) { resumeBtn._used = true; sfx("click"); pressFx(resumeBtn); resume(saved, resumeBtn); } };
+  }
+  const resume = (p, b) => {
+    ST.resume = null;
+    SFX.prime();
+    dvdCall.kill();
+    $$(".dvd67").forEach(d => { gsap.killTweensOf(d); d.remove(); });
+    Object.assign(ST, { seen: new Set(p.seen), intermission: !!p.inter, unlocked: !!p.unlocked, menuShown: true, menuReached: true });
+    const c = centerOf(b);
+    if (p.unlocked) go(() => { ST.scene = "unlock"; letterbox(true); unlockScene(); }, "A", c);
+    else go(sceneMenu, "A", c);
+  };
+
   const start = () => {
     if (ST.locked) return;
     ST.locked = true;
     SFX.prime();
     sfx("click");
     ST.primary = null;
+    ST.resume = null;
+    if (resumeBtn) { gsap.killTweensOf(resumeBtn); A(fadeAway(resumeBtn)); }
     if (breathe) breathe.kill();
     dvdCall.kill();
     $$(".dvd67").forEach(d => { gsap.killTweensOf(d); d.remove(); });
@@ -309,6 +347,7 @@ function scenePlay() {
 }
 
 function dvd() {
+  if ($(".dvd67")) return;
   const d = el("div", "dvd67", mark67("67"), sceneEl);
   animate67(d);
   const w = d.offsetWidth, h = d.offsetHeight;
@@ -822,7 +861,7 @@ function sceneMenu() {
       /* 卡片輕輕上下浮（用 yPercent，不會跟進場、滑鼠傾斜打架） */
       if (!FX.reduced) cards.forEach((c, i) => A(gsap.to(c, { yPercent: R(-3, -1.5), duration: R(1.8, 2.6), ease: "sine.inOut", yoyo: true, repeat: -1, delay: i * 0.08 })));
       ST.justSeen = null;
-      if (ST.seen.size === 10 && !ST.unlocked) wait(0.6, unlockSequence);
+      if (ST.seen.size === 10 && !ST.unlocked) wait(0.6, ST.mouthShown ? unlockSequence : mouthStats);
       else if (ST.seen.size >= 5 && !ST.intermission) wait(0.5, intermission);
     });
 }
@@ -1015,7 +1054,93 @@ function backToMenu(id, b) {
   ST.newSeen = !ST.seen.has(id);
   ST.seen.add(id);
   ST.justSeen = id;
+  saveProgress();
   go(sceneMenu, ST.transI++ % 2 ? "B" : "A", centerOf(b));
+}
+
+/* =========================================================
+   十題都看完：學長口頭禪統計（約 6 秒，空白鍵可以跳過），接著才解鎖第 11 題
+   數字從 data.js 的回答自動算（MOUTH）
+   ========================================================= */
+function mouthCount() {
+  const text = QUESTIONS.map(q => q.a.replace(/\[\[([^|\]]*)\|[^\]]*\]\]/g, "$1")).join("\n");
+  return MOUTH.items.map(it => ({ ...it, n: (text.match(new RegExp(it.find, "g")) || []).length }));
+}
+function mouthStats() {
+  if (ST.locked) return;
+  ST.mouthShown = true;
+  ST.locked = true;
+  const items = mouthCount();
+  const best = items.reduce((b, it, i) => it.n > items[b].n ? i : b, 0);
+  /* 後面的選單整個淡掉、往後退（已看的章、卡片上的字會跟統計卡打架）；統計完再淡回來，接著被吸進第 11 題 */
+  const scrim = el("div", "warn-scrim mouth-scrim", null, sceneEl);
+  const behind = $$(".grid", sceneEl);
+  const fade = $$(".mn-title, .progress", sceneEl);
+  const title = el("div", "abs title mouth-title", esc(MOUTH.title), sceneEl);
+  const sub = el("div", "abs center-x mouth-sub", esc(MOUTH.sub), sceneEl);
+  const tints = [C.yellow, C.sky, C.coral, C.white, C.yellow];
+  const n = items.length, G = 40, W = Math.min(380, (1700 - G * (n - 1)) / n);
+  const x0 = (1920 - (n * W + (n - 1) * G)) / 2;
+  const cards = items.map((it, i) => {
+    const c = el("div", "stat-card mouth",
+      `<div class="big"><span class="num">0</span><span class="unit">次</span></div><div class="small">${phraseHTML(it.label)}</div>${it.icon ? `<div class="stat-icon">${it.icon}</div>` : ""}`, sceneEl);
+    c.style.left = x0 + i * (W + G) + "px";
+    c.style.width = W + "px";
+    c.style.setProperty("--tint", tints[i % tints.length]);
+    return c;
+  });
+  const nums = cards.map(c => $(".num", c));
+  const icons = cards.map(c => $(".stat-icon", c)).filter(Boolean);
+  const chars = split(title);
+  optical(title);
+  gsap.set([scrim, sub, ...cards, ...icons], { autoAlpha: 0 });
+  let tag = null;
+
+  let ended = false;
+  const done = () => {
+    if (ended) return;
+    ended = true;
+    ST.skip = null;
+    const out = [title, sub, ...cards, tag].filter(Boolean);
+    gsap.killTweensOf([scrim, ...behind, ...out, ...icons]);
+    gsap.timeline()
+      /* 只淡出、不縮放：四張玻璃卡一起縮放，內顯每一格都要重算模糊，會卡一下 */
+      .to(out, { autoAlpha: 0, duration: 0.3, ease: "out", onStart: () => sfx("zip", 0.6) })
+      .to(scrim, { autoAlpha: 0, duration: 0.4, ease: "out" }, 0.15)
+      .set(behind, { display: "" }, 0.15)
+      .to(behind, { scale: 1, autoAlpha: 1, duration: 0.5, ease: "out" }, 0.15)
+      .call(() => { [scrim, ...out].forEach(e => e.remove()); ST.locked = false; unlockSequence(); });
+  };
+
+  const tl = A(gsap.timeline({ onComplete: done }));
+  tl.to(scrim, { autoAlpha: 1, duration: 0.5, ease: "out" }, 0)
+    /* 淡完直接 display: none（只設 visibility 的話，內顯還是會為了後面那十張玻璃卡卡一下） */
+    .to(behind, { scale: 0.92, autoAlpha: 0, duration: 0.5, ease: "out" }, 0)
+    .set(behind, { display: "none" }, 0.5)
+    .to(fade, { autoAlpha: 0, duration: 0.3, ease: "out" }, 0)
+    .add(rise(chars, { stagger: { amount: 0.35 }, dist: 34, sound: "tap", vol: 0.5 }), 0.15)
+    .add(rise(sub, { dist: 20, sound: false }), 0.45)
+    /* 卡片像發牌一樣一張一張放下來 */
+    .fromTo(cards, { autoAlpha: 0, y: 150, scale: 0.9, rotation: (i) => (i % 2 ? 7 : -7) },
+      { autoAlpha: 1, y: 0, scale: 1, rotation: (i) => (i % 2 ? 1.5 : -1.5), ...SPRING.springPop, duration: 0.8, stagger: { each: 0.12, onStart: () => sfx("swish", 0.5), onComplete: () => sfx("tap", 0.6) } }, 0.55)
+    .fromTo(icons, { autoAlpha: 0, scale: 0.5, rotation: -30 }, { autoAlpha: 1, scale: 1, rotation: 12, ...SPRING.springBouncy, stagger: { each: 0.12, onStart: () => sfx("pop", 0.4) } }, 1.0);
+  /* 數字從 0 跳上去 */
+  items.forEach((it, i) => {
+    const o = { v: 0 };
+    tl.to(o, { v: it.n, duration: 1, ease: "expo", onStart: () => sfx("blip", 0.5), onUpdate: () => { nums[i].textContent = Math.round(o.v); } }, 1.15 + i * 0.12);
+  });
+  /* 最多的那張：彈一下＋貼一張「最常出現！」 */
+  tl.call(() => {
+    const c = cards[best], p = centerOf(c);
+    A(gsap.fromTo(c, { scale: 1.08 }, { scale: 1, ...SPRING.springBouncy }));
+    burst(p.x, p.y - 120, 24, 0.9);
+    shake(12);
+    tag = sticker(MOUTH.top, p.x, p.y + rectOf(c).h / 2 + 10, { parent: sceneEl, stay: true, rot: -6 });
+    tag.style.zIndex = 62;
+    tag.style.fontSize = "44px";
+  }, [], 2.45)
+    .to({}, { duration: 2.6 });
+  ST.skip = () => { tl.kill(); done(); };
 }
 
 /* =========================================================
@@ -1025,6 +1150,7 @@ function intermission() {
   if (ST.locked) return;
   ST.intermission = true;
   ST.locked = true;
+  saveProgress();
   /* 故障條紋：只跳 3 下、半透明（不做快速閃爍，對光敏感的人比較安全） */
   const bars = [];
   if (!FX.reduced) for (let i = 0; i < (FX.low ? 3 : 6); i++) {
@@ -1103,6 +1229,7 @@ function unlockSequence() {
   ST.unlocked = true;
   ST.locked = true;
   ST.scene = "unlock";
+  saveProgress();
   const cards = $$(".qcard");
   gsap.killTweensOf(cards);
   /* 黑邊進來後，格子往上挪 40px，讓上下黑邊到卡片的距離一樣（110→70、30→70） */
@@ -1336,6 +1463,7 @@ function sceneThanks() {
 
 function sceneCredits() {
   ST.scene = "credits";
+  clearProgress();   /* 演到片尾了：下次打開就是從頭 */
   sceneEl.className = "dark";
   setBg(C.navy);
   letterbox(true);
@@ -1449,9 +1577,11 @@ addEventListener("keydown", (e) => {
   if (k === "l" || k === "L") { toast("畫面：" + cycleFx()); return; }
   if (k === "a" || k === "A") { setReduced(!FX.reduced); toast(FX.reduced ? "動畫：簡化（減少動態效果）" : "動畫：完整版"); return; }
   if (k === "r" || k === "R") {
-    if (!rTimer) { rTimer = setTimeout(() => { reloading = true; location.reload(); }, 2000); toast("繼續按住 R 會從頭重播"); }
+    if (!rTimer) { rTimer = setTimeout(() => { reloading = true; clearProgress(); location.reload(); }, 2000); toast("繼續按住 R 會從頭重播"); }
     return;
   }
+  /* Play 畫面：← ／簡報筆「上一頁」＝從上次的地方繼續 */
+  if (["ArrowLeft", "PageUp"].includes(k) && ST.resume) { e.preventDefault(); if (!e.repeat) ST.resume(); return; }
   if ([" ", "ArrowRight", "Enter", "PageDown"].includes(k)) {
     e.preventDefault();
     if (e.repeat) return;
@@ -1498,7 +1628,7 @@ async function warmUp() {
     });
   };
   const finish = async () => { seek(0.3); await frames(); seek(1); await frames(); };
-  const steps = [sceneIntro, sceneProfile, sceneSchool, sceneKickoff, () => { ST.seen = new Set([1, 2, 3]); sceneMenu(); }];
+  const steps = [sceneIntro, sceneProfile, sceneSchool, sceneKickoff, () => { ST.seen = new Set([1, 2, 3]); sceneMenu(); }, mouthStats];
   QUESTIONS.forEach(q => steps.push(() => { ST.menuShown = true; sceneQuestion(q.id, C.yellow); }));
   steps.push(() => { ST.unlocked = true; sceneQ11(); }, sceneThanks, sceneFinale,
     () => { sceneEl.className = "dark"; unlockScene(); });
@@ -1529,7 +1659,7 @@ async function warmUp() {
     gsap.set([sceneEl, decoEl, world], { clearProps: "transform,opacity,visibility,filter" });
     $$(".pt, .cf", fxEl).forEach(e => gsap.set(e, { autoAlpha: 0 }));
     gsap.set("#flash", { opacity: 0 });
-    Object.assign(ST, { seen: new Set(), justSeen: null, newSeen: false, intermission: false, unlocked: false,
+    Object.assign(ST, { seen: new Set(), justSeen: null, newSeen: false, intermission: false, unlocked: false, mouthShown: false, resume: null,
       menuShown: false, menuReached: false, transI: 0, primary: null, skip: null, locked: false, typer: null, scene: "" });
     SFX.on = was;
   }
