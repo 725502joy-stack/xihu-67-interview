@@ -800,7 +800,7 @@ kbd {
   color: var(--yellow); text-align: center; position: relative;
   text-shadow: 0 0 40px rgba(255,214,10,.45), 0 16px 40px rgba(0,0,0,.35);
 }
-.golden svg { width: 1300px; height: 80px; margin-top: 10px; overflow: visible; filter: drop-shadow(0 0 16px rgba(255,255,255,.5)); }
+.golden > svg { width: 1300px; height: 80px; margin-top: 10px; overflow: visible; filter: drop-shadow(0 0 16px rgba(255,255,255,.5)); }
 
 /* ---------- 結尾 ---------- */
 .thanks { left: 0; right: 0; text-align: center; font-size: 156px; line-height: 1.25; }
@@ -1058,6 +1058,12 @@ kbd {
   text-shadow: none;
   font-weight: 700;
   letter-spacing: 0;
+}
+/* 很暗的底（金句的深色霧）上面：染色加深，不然半透明的黃會被底色吃成土黃色 */
+.btn.solid {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--tint) 97%, transparent),
+    color-mix(in srgb, var(--tint) 90%, transparent));
 }
 /* 題目卡、統計卡：顏色淡一點，讓背景透得出來 */
 .qcard, .stat-card {

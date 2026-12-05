@@ -154,7 +154,29 @@ function split(target) {
     wordDelimiter: { delimiter: /​/, replaceWith: "" }
   });
   fitPhrases(target, st.words);
+  squeezePunct(st.chars);
   return st.chars;
+}
+/* 兩個全形標點連在一起（「穩」，、：「）時，中間會空出快一個字寬：量出兩邊沒有筆畫的空白，多出來的擠掉 */
+const PUNCT = "，。、！？：；「」『』（）";
+function squeezePunct(chars) {
+  for (let i = 0; i < chars.length - 1; i++) {
+    const a = chars[i].textContent, b = chars[i + 1].textContent;
+    if (!PUNCT.includes(a) || !PUNCT.includes(b)) continue;
+    const cs = getComputedStyle(chars[i]);
+    const fs = parseFloat(cs.fontSize);
+    _ink.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const ma = _ink.measureText(a), mb = _ink.measureText(b);
+    const gap = (ma.width - ma.actualBoundingBoxRight + (parseFloat(cs.letterSpacing) || 0)) - mb.actualBoundingBoxLeft;
+    const extra = gap - fs * 0.34;
+    if (extra > fs * 0.1) chars[i].style.marginRight = -Math.round(extra) + "px";
+  }
+  /* 兩個標點剛好被拆在兩行（行尾「：」、下一行開頭「「」）就不用擠，不然那一行會被算短、整行往右偏 */
+  for (let i = 0; i < chars.length - 1; i++) {
+    if (!chars[i].style.marginRight) continue;
+    const a = chars[i].getBoundingClientRect(), b = chars[i + 1].getBoundingClientRect();
+    if (Math.abs(a.top - b.top) > a.height / 2) chars[i].style.marginRight = "";
+  }
 }
 /* 最長的短句如果比一整行還寬，就把字縮小到剛好放得下，避免句子被從中間切開 */
 function fitPhrases(target, words) {
@@ -172,17 +194,47 @@ function fitPhrases(target, words) {
    用畫布量出第一個字左邊、最後一個字右邊「沒有筆畫的空白」各有多寬，把整行往右推一半的差距（用 CSS translate，不會跟 GSAP 的 transform 打架）
    只用在「一行、置中」的大字上 */
 const _ink = document.createElement("canvas").getContext("2d");
+/* 一行字頭尾「沒有筆畫的空白」差多少 → 要往右推幾 px 才看起來置中 */
+function inkShift(cs, first, last) {
+  _ink.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const f = _ink.measureText(first), l = _ink.measureText(last);
+  const lead = -f.actualBoundingBoxLeft;
+  const trail = l.width - l.actualBoundingBoxRight + (parseFloat(cs.letterSpacing) || 0);
+  const dx = Math.round((trail - lead) / 2);
+  return Math.abs(dx) >= 2 ? dx : 0;
+}
 function optical(...nodes) {
   nodes.flat().forEach(node => {
     const txt = Array.from(node.textContent.replace(/\s+$/, "").replace(/^\s+/, ""));
     if (!txt.length) return;
-    const cs = getComputedStyle(node);
-    _ink.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-    const f = _ink.measureText(txt[0]), l = _ink.measureText(txt[txt.length - 1]);
-    const lead = -f.actualBoundingBoxLeft;
-    const trail = l.width - l.actualBoundingBoxRight + (parseFloat(cs.letterSpacing) || 0);
-    const dx = Math.round((trail - lead) / 2);
-    node.style.translate = Math.abs(dx) >= 2 ? `${dx}px 0` : "";
+    const dx = inkShift(getComputedStyle(node), txt[0], txt[txt.length - 1]);
+    node.style.translate = dx ? `${dx}px 0` : "";
+  });
+}
+/* 同上，但用 position: relative + left 推（給 GSAP 會動到 transform 的元素用：
+   GSAP 第一次讀 transform 時會把 CSS translate 併進去，之後動 x 就會把推的量蓋掉） */
+function opticalRel(...nodes) {
+  nodes.flat().forEach(node => {
+    const txt = Array.from(node.textContent.trim());
+    if (!txt.length) return;
+    const dx = inkShift(getComputedStyle(node), txt[0], txt[txt.length - 1]);
+    node.style.position = "relative";
+    node.style.left = dx ? dx + "px" : "";
+  });
+}
+/* 會自動換行、置中的拆字標題（題目）：先找出每一行有哪些字，再一行一行各自推
+   （每個字本來就是 position: relative，用 left 推，不會跟逐字動畫的 transform 打架） */
+function opticalLines(chars) {
+  const rows = [];
+  let y0 = null;
+  chars.forEach(c => {
+    const r = c.getBoundingClientRect();
+    if (y0 === null || Math.abs(r.top - y0) > r.height / 2) { rows.push([]); y0 = r.top; }
+    rows[rows.length - 1].push(c);
+  });
+  rows.forEach(row => {
+    const dx = inkShift(getComputedStyle(row[0]), row[0].textContent, row[row.length - 1].textContent);
+    row.forEach(c => { c.style.left = dx ? dx + "px" : ""; });
   });
 }
 
@@ -414,6 +466,7 @@ function sceneIntro() {
   const pill = $("span", sub);
   const lines = el("div", "hero-lines", INTRO.lines.map(l => `<p>${phraseHTML(l)}</p>`).join(""), sceneEl);
   const ps = $$("p", lines);
+  opticalRel(ps);
   gsap.set([pill, ...ps, q], { autoAlpha: 0 });
 
   /* 大標題從下面對焦浮上來（一波一波、越來越快），「？」最後從天上掉下來砸在最後面 */
@@ -878,9 +931,10 @@ function sceneQuestion(id, color) {
   const qt = el("div", "qtext", esc(q.q), sceneEl);
   const chars = split(qt);
   centerText(qt);
+  opticalLines(chars);
   /* 學長「正在輸入……」的泡泡（像 iMessage 的三個點） */
   const bubble = el("div", "abs bubble", "<i></i><i></i><i></i>", sceneEl);
-  gsap.set(bubble, { x: 560, y: 905, autoAlpha: 0 });
+  gsap.set(bubble, { autoAlpha: 0 });
   const icon = el("div", "abs q-icon", `<span>${Q_ICON[(id - 1) % Q_ICON.length]}</span>`, sceneEl);
   gsap.set(icon, { autoAlpha: 0 });
 
@@ -891,7 +945,11 @@ function sceneQuestion(id, color) {
     .fromTo(icon, { autoAlpha: 0, scale: 0.6, rotation: -30 }, { autoAlpha: 1, scale: 1, rotation: -6, ...SPRING.springBouncy, onStart: () => sfx("pop") }, "-=0.2")
     .call(() => { if (!FX.reduced) A(gsap.to(icon, { y: -18, rotation: 6, duration: 1.7, ease: "sine.inOut", yoyo: true, repeat: -1 })); })
     .call(() => {
-      button("學長快講！", 1000, 960, () => showAnswer(q, qt, dark), { cls: btnOn(color) });
+      /* 泡泡＋按鈕當成一組，整組置中、上下對齊（泡泡貼在按鈕左邊） */
+      const b = button("學長快講！", 960, 960, () => showAnswer(q, qt, dark), { cls: btnOn(color) });
+      const GAP = 26, bw = b.offsetWidth, uw = bubble.offsetWidth, left = 960 - (uw + GAP + bw) / 2;
+      gsap.set(b, { x: left + uw + GAP + bw / 2 });
+      gsap.set(bubble, { x: left, y: 960 - bubble.offsetHeight / 2 });
       A(gsap.fromTo(bubble, { autoAlpha: 0, scale: 0.8 }, { autoAlpha: 1, scale: 1, ...SPRING.springPop }));
       sfx("blip", 0.6);
       if (!FX.reduced) A(gsap.to($$("i", bubble), { y: -8, opacity: 1, duration: 0.34, ease: "sine.inOut", stagger: { each: 0.14, repeat: -1, yoyo: true } }));
@@ -1202,6 +1260,7 @@ function sceneQ11() {
   const qt = el("div", "qtext", esc(Q11.q), sceneEl);
   const chars = split(qt);
   centerText(qt);
+  opticalLines(chars);
   gsap.set(chars, { autoAlpha: 0 });
   const tl = A(gsap.timeline({ delay: 1 }));
   chars.forEach((c, i) => {
@@ -1246,7 +1305,7 @@ function golden(stars, view) {
       });
     }, [], "<")
     .call(() => {
-      const b = button(`結束了<span class="q">？</span>`, 960, 975, () => go(sceneThanks, "C"), { cls: "small", z: 40 });
+      const b = button(`結束了<span class="q">？</span>`, 960, 975, () => go(sceneThanks, "C"), { cls: "small yellow solid", z: 40 });
       wiggle($(".q", b), 14, 1, 2.4);
     }, [], "+=0.6");
 }
@@ -1436,7 +1495,7 @@ async function warmUp() {
     });
   };
   const finish = async () => { seek(0.3); await frames(); seek(1); await frames(); };
-  const steps = [sceneIntro, sceneProfile, sceneSchool, sceneKickoff, () => { ST.seen = new Set(); sceneMenu(); }];
+  const steps = [sceneIntro, sceneProfile, sceneSchool, sceneKickoff, () => { ST.seen = new Set([1, 2, 3]); sceneMenu(); }];
   QUESTIONS.forEach(q => steps.push(() => { ST.menuShown = true; sceneQuestion(q.id, C.yellow); }));
   steps.push(() => { ST.unlocked = true; sceneQ11(); }, sceneThanks, sceneFinale,
     () => { sceneEl.className = "dark"; unlockScene(); });
