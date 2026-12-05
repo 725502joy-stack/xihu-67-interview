@@ -317,6 +317,7 @@ const SOUNDS = {
   sparkle: { files: ["sparkle_soft"], vol: 0.85, gap: 2.5 },
   fail:    { files: ["fail"], vol: 1 },
   wasted:  { files: ["wasted"], vol: 1 },
+  honour:  { files: ["honour"], vol: 1 },
   stamp:   { files: ["stamp"], vol: 1 },
   tick:    { files: ["tick"], vol: 1 },
   tickHi:  { files: ["tick_hi"], vol: 1 },
@@ -715,6 +716,21 @@ const SEG_FX = {
     /* 「!!」貼在這幾個字的右上方，不要蓋到字 */
     const r = rectOf(seg);
     sticker("!!", Math.min(r.x + r.w + 56, 1830), Math.max(r.y - 44, 70), { rot: 12 });
+  },
+  /* 做了不光彩的事：「榮譽 ↓」小標籤從字的右上方冒出來，箭頭往下掉兩下，然後淡掉 */
+  honour(seg) {
+    sfx("honour");
+    /* 貼在學長頭像的右上角（是學長本人的榮譽掉了）；沒有頭像就貼在字的上面 */
+    const av = document.querySelector("#scene .avatar-mini");
+    const r = rectOf(av || seg);
+    const h = el("div", "sticker honour", `榮譽<svg viewBox="0 0 40 52" width="0.72em" height="0.94em"><path d="M14 4 H26 V28 H37 L20 48 L3 28 H14 Z" fill="${C.red}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>`, fxEl);
+    gsap.set(h, av ? { x: r.x + r.w + 10, y: r.y + 6, xPercent: 0, yPercent: -50, rotation: -6 }
+                   : { x: Math.min(r.x + r.w + 40, 1760), y: Math.max(r.y - 56, 60), xPercent: -50, yPercent: -50, rotation: -6 });
+    const arr = h.querySelector("svg");
+    gsap.timeline({ onComplete: () => h.remove() })
+      .fromTo(h, { autoAlpha: 0, scale: 0.85 }, { autoAlpha: 1, scale: 1, ...SPRING.springPop })
+      .fromTo(arr, { y: -6 }, { y: 6, duration: 0.22, ease: "power2.in", repeat: 3, yoyo: true }, 0.1)
+      .to(h, { autoAlpha: 0, y: "+=14", duration: 0.3, ease: "out" }, 1.35);
   },
   chefHat(seg) {
     sfx("drop", 0.7);
