@@ -376,10 +376,10 @@ kbd {
 .loader-bar { height: 70px; border-radius: 35px; overflow: hidden; padding: 8px; }
 .loader-fill {
   position: relative; overflow: hidden;
-  height: 100%; border-radius: 27px;
+  /* 用寬度長（不用 scaleX）：scaleX 會把左邊的圓角一起壓扁 */
+  width: 0; height: 100%; border-radius: 27px;
   background: linear-gradient(rgba(255,255,255,.6), rgba(255,255,255,0) 60%), linear-gradient(90deg, #5E8BFF, #64D2FF);
   box-shadow: 0 4px 14px rgba(10,132,255,.45);
-  transform-origin: left; transform: scaleX(0);
 }
 .loader-fill::after {
   content: ""; position: absolute; inset: 0;
@@ -565,13 +565,38 @@ kbd {
 .seal b { font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: .02em; }
 .seal.big { left: 0; top: 0; right: auto; width: 170px; height: 170px; z-index: 40; }
 .seal.big b { font-size: 54px; }
+/* 「已看」章：有顏色的玻璃，五種形狀（位置、角度、顏色由 JS 給） */
+.seen-tag {
+  position: absolute; left: 0; top: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff;
+  background:
+    linear-gradient(155deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 52%),
+    linear-gradient(180deg, color-mix(in srgb, var(--tint) 86%, transparent), color-mix(in srgb, var(--tint) 72%, transparent));
+  -webkit-backdrop-filter: blur(10px) saturate(180%); backdrop-filter: blur(10px) saturate(180%);
+  border: 1px solid color-mix(in srgb, var(--tint) 45%, rgba(255,255,255,.55));
+  box-shadow:
+    0 16px 30px -12px color-mix(in srgb, var(--tint) 75%, rgba(20,22,48,.5)),
+    0 3px 8px rgba(20,22,48,.1),
+    inset 0 1.5px 0 rgba(255,255,255,.75),
+    inset 0 0 0 1px rgba(255,255,255,.16),
+    inset 0 -3px 8px rgba(255,255,255,.16);
+  text-shadow: 0 1px 6px color-mix(in srgb, var(--tint) 60%, rgba(0,0,0,.3));
+  z-index: 3;
+  pointer-events: none;
+}
+.seen-tag b { font-size: 36px; line-height: 1; font-weight: 800; letter-spacing: .04em; }
+.seen-tag.sh0 { width: 118px; height: 118px; border-radius: 50%; }
+.seen-tag.sh1 { width: 150px; height: 78px; border-radius: 999px; }
+.seen-tag.sh2 { width: 110px; height: 110px; border-radius: 38px; }
+.seen-tag.sh3 { width: 134px; height: 110px; border-radius: 62% 38% 54% 46% / 52% 60% 40% 48%; }
+.seen-tag.sh4 { width: 116px; height: 116px; border-radius: 58px 14px; }
 .progress { left: 130px; top: 975px; display: flex; align-items: center; gap: 30px; font-size: 46px; font-weight: 700; }
 .ptxt { display: inline-block; transform-origin: 30% 50%; }
 .pbar { width: 420px; height: 40px; border-radius: 20px; overflow: hidden; padding: 6px; }
 .pfill {
-  height: 100%; border-radius: 14px;
+  width: 0; height: 100%; border-radius: 14px;
   background: linear-gradient(rgba(255,255,255,.6), rgba(255,255,255,0) 60%), linear-gradient(90deg, #5E8BFF, #64D2FF);
-  transform-origin: left; transform: scaleX(0);
 }
 
 /* ---------- SCENE 05/06 問題與回答 ---------- */

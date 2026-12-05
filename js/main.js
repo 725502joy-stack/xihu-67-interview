@@ -272,7 +272,7 @@ function loading() {
   A(rise([label, pct, bar], { stagger: 0.06, dist: 24, sound: "tap" }));
   A(gsap.to(label, { scrambleText: { text: "LOADING", chars: "upperCase", speed: 0.5 }, duration: 1, repeat: -1, repeatDelay: 0.25 }));
   const o = { p: 0 };
-  const upd = () => { gsap.set(fill, { scaleX: o.p }); pct.textContent = Math.round(o.p * 100) + "%"; };
+  const upd = () => { gsap.set(fill, { width: o.p * 100 + "%" }); pct.textContent = Math.round(o.p * 100) + "%"; };
   const fontsReady = Promise.race([
     document.fonts.load('80px "Huninn"', "高中生了沒").then(() => document.fonts.ready),
     new Promise(r => setTimeout(r, 6000))
@@ -626,6 +626,28 @@ function sceneKickoff() {
    SCENE 04 十題選單
    ========================================================= */
 const CARD_COLORS = [C.coral, C.sky, C.yellow, C.white, C.navy];
+/* 十張卡五種形狀：圓角方、拱門、斜對角、橢圓、水滴（[左上, 右上, 右下, 左下]，每個角是 [橫, 直]） */
+const CARD_W = 300, CARD_H = 340;
+const CARD_SHAPES = [
+  [[40, 40], [40, 40], [40, 40], [40, 40]],
+  [[150, 150], [150, 150], [30, 30], [30, 30]],
+  [[30, 30], [120, 120], [30, 30], [120, 120]],
+  [[150, 170], [150, 170], [150, 170], [150, 170]],
+  [[20, 20], [20, 20], [100, 100], [20, 20]]
+];
+const shapeCSS = (s) => {
+  const h = s.map(c => c[0] + "px").join(" "), v = s.map(c => c[1] + "px").join(" ");
+  return h === v ? h : `${h} / ${v}`;
+};
+/* 「已看」：每張卡一個不同形狀、不同顏色的玻璃章 */
+const SEEN_TINTS = ["#30D158", "#FF9F0A", "#0A84FF", "#FF5FA2", "#BF5AF2", "#2EC4D6", "#FF6A3D", "#5E5CE6", "#00B386", "#E040FB"];
+const SEEN_ROT = [-12, 8, -6, 10, -9, 6, -14, 9, -5, 12];
+/* 章蓋在卡片右上角那條弧線上（照卡片形狀算，橢圓卡也不會飄在空中） */
+function seenSpot(shape) {
+  /* 小圓角：章往卡片裡縮一點；大圓角（拱門、橢圓）：章就坐在弧線上，才不會蓋住 Q 的數字 */
+  const [rx, ry] = shape[1], k = 1 - Math.SQRT1_2, t = Math.max(0, 1 - rx / 150);
+  return { x: CARD_W - rx * k - 27 * t, y: ry * k + 23 * t };
+}
 
 /* 題目卡：滑鼠在卡片上移動 → 卡片朝滑鼠的方向微微傾斜（像拿在手上的實體卡） */
 function tiltOnHover(c) {
@@ -662,7 +684,7 @@ function sceneMenu() {
 
   const left = 10 - ST.seen.size;
   const title = el("div", "abs title mn-title" + (first ? "" : " again"),
-    esc(first ? "十題任你點，先吃哪一題？" : left > 0 ? `還剩 ${left} 題，繼續點菜！` : "十題全破，你們好強！"), sceneEl);
+    esc(first ? "我們問了這些，先看哪一題？" : left > 0 ? `還剩 ${left} 題，下一題看哪個？` : "十題都看完了！"), sceneEl);
   const grid = el("div", "grid", null, sceneEl);
   const cards = QUESTIONS.map((q, i) => {
     const row = Math.floor(i / 5), col = i % 5;
@@ -671,12 +693,20 @@ function sceneMenu() {
     c.style.left = col * 340 + "px";
     c.style.top = row * 380 + "px";
     c.style.setProperty("--tint", CARD_COLORS[ci]);
+    const shape = CARD_SHAPES[(i + row) % 5];
+    c.style.borderRadius = shapeCSS(shape);
     c.dataset.color = CARD_COLORS[ci];
     c.dataset.id = q.id;
     c.setAttribute("role", "button");
     if (ST.seen.has(q.id)) {
-      /* 看過的題目：右上角蓋一個圓形的「吃過了」章 */
-      const st = el("div", "seal", "<b>吃過了</b>", c);
+      /* 看過的題目：右上角蓋一個「已看」玻璃章 */
+      const st = el("div", "seen-tag sh" + ((i * 3 + 1) % 5), "<b>已看</b>", c);
+      const p = seenSpot(shape);
+      st.style.left = p.x + "px";
+      st.style.top = p.y + "px";
+      st.style.setProperty("--tint", SEEN_TINTS[i]);
+      st.dataset.rot = SEEN_ROT[i];
+      gsap.set(st, { xPercent: -50, yPercent: -50, rotation: SEEN_ROT[i] });
       /* 剛看完的這張先維持原本的顏色，等章蓋下去才變灰 */
       if (q.id === ST.justSeen) gsap.set(st, { autoAlpha: 0 });
       else c.classList.add("seen");
@@ -689,9 +719,9 @@ function sceneMenu() {
 
   /* 進度條：從看這題之前的數字開始，再長到現在的數字（重看舊題目不會多算） */
   const prevN = Math.max(0, ST.seen.size - (ST.justSeen && ST.newSeen ? 1 : 0));
-  const prog = el("div", "abs progress", `<span class="ptxt">已吃 ${prevN} / 10</span><div class="pbar"><div class="pfill"></div></div>`, sceneEl);
+  const prog = el("div", "abs progress", `<span class="ptxt">已看 ${prevN} / 10</span><div class="pbar"><div class="pfill"></div></div>`, sceneEl);
   const ptxt = $(".ptxt", prog);
-  gsap.set($(".pfill", prog), { scaleX: prevN / 10 });
+  gsap.set($(".pfill", prog), { width: prevN * 10 + "%" });
 
   const tl = A(gsap.timeline());
   tl.add(rise(split(title), { stagger: { amount: 0.4 }, dist: 34, sound: "tap", vol: 0.5 }));
@@ -713,11 +743,11 @@ function sceneMenu() {
       gsap.set(back, { x: 960 - p.x, y: 540 - p.y, scale: 1.7, zIndex: 30 });
       tl.to(back, { x: 0, y: 0, scale: 1, ...SPRING.springSlow, onStart: () => sfx("flip", 0.7), onComplete: () => gsap.set(back, { zIndex: "" }) }, 0.25)
         .call(() => {
-          const st = $(".seal", back);
+          const st = $(".seen-tag", back);
           if (!st) return;
           /* 印章：往下蓋（越來越快）→ 碰到卡片那一下才有聲音、卡片才變灰 */
           A(gsap.timeline()
-            .fromTo(st, { autoAlpha: 0, scale: 1.8, rotation: -40 }, { autoAlpha: 1, scale: 1, rotation: -14, duration: 0.2, ease: "power2.in" })
+            .fromTo(st, { autoAlpha: 0, scale: 1.8, rotation: +st.dataset.rot - 26 }, { autoAlpha: 1, scale: 1, rotation: +st.dataset.rot, duration: 0.2, ease: "power2.in" })
             .call(() => { back.classList.add("seen"); shake(12); sfx("stamp"); })
             .to(st, { scale: 0.95, duration: 0.06, ease: "out" })
             .to(st, { scale: 1, ...SPRING.springPop }));
@@ -726,10 +756,10 @@ function sceneMenu() {
   }
   tl.fromTo(prog, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: "expo" }, "<")
     .to($(".pfill", prog), {
-      scaleX: ST.seen.size / 10, duration: 0.9, ease: "expo", onStart: () => sfx("blip"),
+      width: ST.seen.size * 10 + "%", duration: 0.9, ease: "expo", onStart: () => sfx("blip"),
       onComplete: () => {
         if (prevN === ST.seen.size) return;
-        ptxt.textContent = `已吃 ${ST.seen.size} / 10`;
+        ptxt.textContent = `已看 ${ST.seen.size} / 10`;
         sfx("pop", 0.5);
         A(gsap.fromTo(ptxt, { scale: 1.3 }, { scale: 1, ...SPRING.springBouncy }));
         A(gsap.fromTo(ptxt, { color: C.coral }, { color: "#1D1D1F", duration: 0.8, ease: "out" }));

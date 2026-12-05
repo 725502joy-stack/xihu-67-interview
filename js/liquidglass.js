@@ -65,27 +65,33 @@ const LiquidGlass = (() => {
     return defs.firstChild;
   }
 
+  /* 百分比要乘上同一個方向的邊長（橫半徑乘寬、直半徑乘高） */
   function resolveRadius(computed, w, h) {
     const v = parseFloat(computed) || 0;
     return computed.trim().endsWith("%") ? (v / 100) * Math.min(w, h) : v;
   }
   const clampByte = v => Math.max(0, Math.min(255, Math.round(v)));
 
-  function buildMap(w, h, radius, cfg) {
+  /* corners：[左上, 右上, 右下, 左下]，每個角 [橫半徑, 直半徑]（形狀不一樣的卡片，折射也跟著形狀走） */
+  function buildMap(w, h, corners, cfg) {
     const ss = Math.max(0.08, Math.min(SUPERSAMPLE, Math.sqrt(MAX_MAP_PX / (w * h))));
     const bw = Math.max(1, Math.round(w * ss));
     const bh = Math.max(1, Math.round(h * ss));
-    const r = radius * ss;
     const minDim = Math.min(w, h);
     const dx = new Float32Array(bw * bh);
     const dy = new Float32Array(bw * bh);
     let maxAbs = 0;
 
     for (let py = 0; py < bh; py++) {
-      const ty = Math.abs(py + 0.5 - bh / 2) - (bh / 2 - r);
+      const top = py + 0.5 < bh / 2;
       const cy = (py + 0.5) / bh;
       for (let px = 0; px < bw; px++) {
+        const left = px + 0.5 < bw / 2;
+        const c = corners[top ? (left ? 0 : 1) : (left ? 3 : 2)];
+        const r = c[0] * ss, k = c[0] > 0 && c[1] > 0 ? c[0] / c[1] : 1;
+        /* 橢圓的角：把直的方向壓成圓再算距離（近似，邊緣附近夠準） */
         const tx = Math.abs(px + 0.5 - bw / 2) - (bw / 2 - r);
+        const ty = (Math.abs(py + 0.5 - bh / 2) - (bh / 2 - c[1] * ss)) * k;
         const outside = Math.hypot(Math.max(tx, 0), Math.max(ty, 0));
         const inside = Math.min(Math.max(tx, ty), 0);
         const distPx = Math.max(-(outside + inside - r), 0) / ss;
@@ -132,11 +138,11 @@ const LiquidGlass = (() => {
     return { url: canvas.toDataURL("image/png"), scale };
   }
 
-  function acquire(key, w, h, radius, cfg) {
+  function acquire(key, w, h, corners, cfg) {
     const parent = ensureDefs();
     let e = filters.get(key);
     if (e && e.node.isConnected) { e.refs++; e.used = performance.now(); return e; }
-    const { url, scale } = buildMap(w, h, radius, cfg);
+    const { url, scale } = buildMap(w, h, corners, cfg);
     const ns = "http://www.w3.org/2000/svg";
     const id = "lg" + (nextId++);
     const f = document.createElementNS(ns, "filter");
@@ -198,12 +204,16 @@ const LiquidGlass = (() => {
     const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight);
     if (w < 2 || h < 2) return;
     const cs = getComputedStyle(el);
-    const radius = Math.min(resolveRadius(cs.borderTopLeftRadius, w, h), Math.min(w, h) / 2);
+    const corners = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius]
+      .map(v => {
+        const [a, b = a] = v.trim().split(/\s+/);
+        return [Math.min(resolveRadius(a, w, w), w / 2), Math.min(resolveRadius(b, h, h), h / 2)];
+      });
     const cfg = PRESET;
-    const key = [w, h, Math.round(radius)].join("|");
+    const key = [w, h, corners.map(c => c.map(Math.round).join("x")).join(",")].join("|");
     if (live.get(el) === key) return;
     release(el);
-    const e = acquire(key, w, h, radius, cfg);
+    const e = acquire(key, w, h, corners, cfg);
     live.set(el, key);
     /* 折射之後再加一點毛玻璃和飽和度（各種玻璃的量寫在 CSS 的 --lg-post） */
     el.style.backdropFilter = `url(#${e.id}) var(--lg-post)`;
