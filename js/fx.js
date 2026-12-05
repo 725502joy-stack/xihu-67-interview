@@ -714,9 +714,12 @@ const SEG_FX = {
   bigShake(seg) {
     shake(34);
     sfx("slam");
-    /* 「!!」貼在這幾個字的右上方，不要蓋到字 */
+    /* 「!!」貼在回答框的右邊緣、跟這幾個字同一行：字被換到新的一行時，貼在右上方會蓋到上一行的字
+       沒有回答框（其他地方用）才貼在字的右上方 */
     const r = rectOf(seg);
-    sticker("!!", Math.min(r.x + r.w + 56, 1830), Math.max(r.y - 44, 70), { rot: 12 });
+    const panel = document.querySelector("#scene .ans-panel");
+    if (panel) { const p = rectOf(panel); sticker("!!", Math.min(p.x + p.w, 1850), r.y + r.h / 2, { rot: 12 }); }
+    else sticker("!!", Math.min(r.x + r.w + 56, 1830), Math.max(r.y - 44, 70), { rot: 12 });
   },
   /* 做了不光彩的事：「榮譽 ↓」小標籤從字的右上方冒出來，箭頭往下掉兩下，然後淡掉 */
   honour(seg) {
