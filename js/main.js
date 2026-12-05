@@ -402,14 +402,18 @@ function loading() {
    SCENE 01 成員登場：照 GTA V 的開頭做
    - 聲音直接用原片：開頭警車燈＋通緝星星 → 第 1 個人（原片的黃色 logo）→ 後面 4 個人一個一個滑進來（原片的藍色 logo 那段複製 4 次）
      → 最後一個人消失、燈光淡掉。剪接用 tools/build_gta_intro.py 做的，接點都在沒聲音的地方、波形是連續的，不會斷
+   - 全黑等一下下（GTA.boom）→「JOYSTUDIO」從正中間炸出來；爆炸聲也接在同一個音軌後面，炸開那一格就是聲音的第一下
    - 背景的警車燈光也是原片：縮成 64×36 一格一格排在 assets/gta_lights.jpg，畫的時候再放大（本來就很糊，放大看不出來）
      原片的 logo、右上角的星星、中間那顆星星都已經挖掉，換成下面自己畫的
    - 整幕跟著「聲音播到第幾秒」走（SFX.track），不會越播越不同步
    下面寫的時間都是「原片」的秒數；GTA.A 之後那段每重複一次就往後加 GTA.L
    ========================================================= */
-const GTA = { dur: 21.4212, A: 11.6724, L: 1.9856, fps: 30, frames: 643, cols: 32, w: 64, h: 36, cw: 64, ch: 40 };
+const GTA = { dur: 21.4212, boom: 22.0212, end: 26.8212, A: 11.6724, L: 1.9856, fps: 30, frames: 643, cols: 32, w: 64, h: 36, cw: 64, ch: 40 };
 const GTA_IMG = new Image();
 GTA_IMG.src = "assets/gta_lights.jpg";
+const JOY = "JOYSTUDIO";
+const JOY_HOLD = 3.3;   /* 炸出來之後停多久才換下一幕 */
+if (document.fonts) document.fonts.load('200px "JoyHeavy"', JOY).catch(() => {});
 /* 右上角的通緝星星，原片逐格量出來的：[時間, 幾顆（靠右排）, 1 亮／0 暗] */
 const GTA_WANTED = [[3.333, 2, 1], [3.733, 2, 0], [4.133, 3, 1], [4.467, 3, 0], [4.8, 3, 1], [5.133, 3, 0],
   [5.467, 4, 1], [5.733, 4, 0], [6.0, 4, 1], [6.267, 4, 0], [6.533, 4, 1], [6.8, 4, 0],
@@ -462,6 +466,28 @@ function sceneMembers() {
   el("div", "gta-defs", `<svg width="0" height="0">${cards.map((_, i) =>
     `<filter id="gtaMB${i}" x="-60%" y="-10%" width="220%" height="120%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="0 0"/></filter>`).join("")}</svg>`, root);
   const fe = cards.map((_, i) => $(`#gtaMB${i} feGaussianBlur`, root));
+
+  /* JOYSTUDIO：字（一個字母一個 span，才能從中間炸開）＋後面的光 */
+  const nSpark = FX.low ? 14 : 28;
+  const joy = el("div", "joy", `<div class="joy-halo"></div><canvas class="joy-glow"></canvas><canvas class="joy-ring"></canvas><canvas class="joy-ring"></canvas>
+    <div class="joy-streak"></div>${'<i class="joy-spark"></i>'.repeat(nSpark)}
+    <div class="joy-word" aria-label="${JOY}">${[...JOY].map(c => `<span>${c}</span>`).join("")}</div>`, root);
+  const word = $(".joy-word", joy), letters = $$(".joy-word span", joy), sparks = $$(".joy-spark", joy);
+  const [halo, glow, streak] = [".joy-halo", ".joy-glow", ".joy-streak"].map(q => $(q, joy));
+  const rings = $$(".joy-ring", joy);
+  const radial = (cv, n, stops) => {
+    cv.width = cv.height = n;
+    const g = cv.getContext("2d"), gr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+    stops.forEach(([o, c]) => gr.addColorStop(o, c));
+    g.fillStyle = gr;
+    g.fillRect(0, 0, n, n);
+  };
+  radial(glow, 512, [[0, "#fff"], [0.09, "rgba(255,252,244,.9)"], [0.24, "rgba(255,236,210,.4)"], [0.5, "rgba(225,232,255,.1)"], [1, "rgba(225,232,255,0)"]]);
+  rings.forEach(r => radial(r, 768, [[0, "rgba(255,255,255,0)"], [0.72, "rgba(255,255,255,0)"], [0.9, "rgba(255,255,255,.06)"], [0.98, "rgba(255,255,255,.9)"], [1, "rgba(255,255,255,0)"]]));
+  gsap.set([halo, glow, streak, ...rings, word], { xPercent: -50, yPercent: -50 });
+  gsap.set([halo, glow, streak, ...rings, ...sparks], { autoAlpha: 0 });
+  gsap.set(rings, { scale: 0.04 });
+  gsap.set(sparks, { yPercent: -50 });
   let prevT = 0;
   const motionBlur = (t) => {
     const dt = t - prevT;
@@ -516,15 +542,57 @@ function sceneMembers() {
     hold(inn, 12.0 + o, k + 1 < cards.length - 1 ? 11.68 + o + GTA.L : 13.79 + o);
   }
   /* 最後一個人直接消失（原片也是一刀切掉），燈光自己淡掉 */
-  tl.set(cards[cards.length - 1], { autoAlpha: 0 }, 13.79 + (cards.length - 2) * GTA.L)
-    .set({}, {}, GTA.dur);
+  tl.set(cards[cards.length - 1], { autoAlpha: 0 }, 13.79 + (cards.length - 2) * GTA.L);
+
+  /* 全黑等一下下 → 「JOYSTUDIO」從正中間炸出來（B ＝ 爆炸聲的第一下） */
+  const B = GTA.boom;
+  /* force3D：這些東西動完也一直留在顯示卡上，不然每一小段動完都要重畫一次整片（會頓一下） */
+  tl.set(joy, { display: "block" }, B);
+  if (FX.reduced) {
+    /* 減少動態：不炸、不震，字和光淡淡地出來 */
+    tl.fromTo(word, { scale: 0.96, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, force3D: true, duration: 0.6, ease: "out", immediateRender: false }, B)
+      .fromTo(halo, { autoAlpha: 0 }, { autoAlpha: 1, force3D: true, duration: 0.8, ease: "out", immediateRender: false }, B);
+  } else {
+    /* 字母一開始全部擠在正中間、很小、歪歪的 → 一下子炸開到自己的位置（大小會稍微衝過頭再回來） */
+    const ROT = [-26, 17, -11, 23, -19, 13, -24, 9, 21], LIFT = [-34, 22, -16, 30, -8, 26, -28, 12, -20];
+    const toMid = (t) => word.offsetWidth / 2 - (t.offsetLeft + t.offsetWidth / 2);
+    tl.fromTo(letters, { x: (i, t) => toMid(t) * 0.9, y: (i) => LIFT[i % 9], rotation: (i) => ROT[i % 9] },
+      { x: 0, y: 0, rotation: 0, force3D: true, duration: 0.8, ease: "expo.out", immediateRender: false }, B)
+      .fromTo(letters, { scale: 0.12 }, { scale: 1, force3D: true, duration: 0.6, ease: "back.out(1.8)", immediateRender: false }, B);
+    /* 中間一團白光、兩圈衝擊波、一條橫的藍色光痕、火花往外噴 */
+    tl.set([glow, streak, rings[0]], { autoAlpha: 1 }, B)
+      .fromTo(glow, { scale: 0.15 }, { scale: 1.25, force3D: true, duration: 0.9, ease: "expo.out", immediateRender: false }, B)
+      .to(glow, { autoAlpha: 0, force3D: true, duration: 0.8, ease: "power3.out" }, B + 0.04)
+      .fromTo(streak, { scaleX: 0.15, scaleY: 1.6 }, { scaleX: 1.3, scaleY: 0.5, force3D: true, duration: 0.8, ease: "expo.out", immediateRender: false }, B)
+      .to(streak, { autoAlpha: 0, force3D: true, duration: 1.1, ease: "power2.out" }, B + 0.05)
+      .fromTo(rings[0], { scale: 0.04 }, { scale: 1.15, force3D: true, duration: 0.9, ease: "expo.out", immediateRender: false }, B)
+      .to(rings[0], { autoAlpha: 0, force3D: true, duration: 0.8, ease: "power2.out" }, B + 0.03)
+      .fromTo(rings[1], { scale: 0.04 }, { scale: 0.8, force3D: true, duration: 1, ease: "expo.out", immediateRender: false }, B + 0.07)
+      .fromTo(rings[1], { autoAlpha: 0.7 }, { autoAlpha: 0, force3D: true, duration: 0.9, ease: "power2.out", immediateRender: false }, B + 0.07);
+    sparks.forEach((sp, i) => {
+      const a = (i / sparks.length) * Math.PI * 2 + ((i * 37) % 11 - 5) * 0.03;
+      const d = 520 + ((i * 397) % 560), r0 = 40, dur = 0.7 + (i % 5) * 0.08;
+      gsap.set(sp, { width: 70 + ((i * 53) % 110), rotation: a * 180 / Math.PI });
+      tl.set(sp, { autoAlpha: 1 }, B)
+        .fromTo(sp, { x: Math.cos(a) * r0, y: Math.sin(a) * r0 * 0.75, scaleX: 1 },
+          { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.75, scaleX: 0.25, force3D: true, duration: dur, ease: "expo.out", immediateRender: false }, B)
+        .to(sp, { autoAlpha: 0, force3D: true, duration: dur, ease: "power2.in" }, B);
+    });
+    /* 鏡頭被震一下（越震越小） */
+    [[16, -10], [-13, 9], [10, 7], [-8, -6], [6, 4], [-4, -3], [2, 2], [0, 0]].forEach(([x, y], k) =>
+      tl.to(joy, { x, y, force3D: true, duration: 0.045, ease: "sine.inOut" }, B + 0.02 + k * 0.045));
+  }
+  /* 後面留一圈暖暖的光，字慢慢推近 */
+  if (!FX.reduced) tl.fromTo(halo, { autoAlpha: 0 }, { autoAlpha: 1, force3D: true, duration: 0.6, ease: "out", immediateRender: false }, B + 0.05);
+  tl.fromTo(word, { scale: 1 }, { scale: 1.05, force3D: true, duration: JOY_HOLD + 0.7, ease: "none", immediateRender: false }, B)
+    .set({}, {}, B + JOY_HOLD + 0.7);
 
   const clock = SFX.track("gtaIntro");
   let done = false;
+  /* 換下一幕（黑幕蓋上來的這 0.4 秒字還是繼續推近；爆炸聲的尾巴讓它自己放完） */
   const finish = () => {
     if (done) return;
     done = true;
-    gsap.ticker.remove(tick);
     if (typeof ShaderBG !== "undefined") ShaderBG.pause(false);
     ST.locked = false;
     go(sceneIntro, "E");
@@ -533,13 +601,13 @@ function sceneMembers() {
   const tick = () => {
     if (FX.warming) return;
     const t = clock.time();
-    tl.time(Math.min(t, GTA.dur));
-    if (t >= GTA.dur) finish();
+    tl.time(Math.min(t, tl.duration()));
+    if (t >= B + JOY_HOLD) finish();
   };
   gsap.ticker.add(tick);
   onLeave(() => {
     gsap.ticker.remove(tick);
-    clock.stop();
+    if (!done) clock.stop();   /* 中途跳走（開發面板）才把聲音關掉 */
     if (typeof ShaderBG !== "undefined") ShaderBG.pause(false);
   });
   return tl;
@@ -1725,6 +1793,8 @@ async function warmUp() {
     const tl = sceneMembers();
     for (let i = 0; i < MEMBERS.length; i++) { tl.time(i ? 12.05 + (i - 1) * GTA.L : 10); await frames(); }
     tl.time(11.75); await frames();
+    /* JOYSTUDIO 炸開的過程、停好的樣子（字越變越大、光越來越大，每一種大小第一次畫都會頓，所以多畫幾個時間點） */
+    for (const d of [0.04, 0.08, 0.12, 0.18, 0.3, 0.45, 0.6, 0.9, 1.5]) { tl.time(GTA.boom + d); await frames(); }
   };
   const steps = [members, sceneIntro, sceneProfile, sceneSchool, sceneKickoff, () => { ST.seen = new Set([1, 2, 3]); sceneMenu(); }, mouthStats];
   QUESTIONS.forEach(q => steps.push(() => { ST.menuShown = true; sceneQuestion(q.id, C.yellow); }));
@@ -1736,7 +1806,9 @@ async function warmUp() {
   /* 預熱的這幾秒畫面上只有背景：放一行淡淡的「準備中」，不然會以為壞掉了（CSS 讓它晚一點才淡入，快的電腦看不到） */
   const note = el("div", "abs center-x warm-note", "準備中……", stage);
   try {
-    await Promise.race([document.fonts.load('80px "Huninn"', "高中生了沒").then(() => document.fonts.ready), sleepMs(4000)]);
+    /* 兩種字都要先載好，不然預熱時字還沒出來，等於沒畫到（JOYSTUDIO 第一次畫大字會頓） */
+    await Promise.race([Promise.all([document.fonts.load('80px "Huninn"', "高中生了沒"), document.fonts.load('200px "JoyHeavy"', JOY)])
+      .then(() => document.fonts.ready), sleepMs(4000)]);
     SFX.on = false;
     FX.warming = true;
     Object.assign(window, { shake() {}, setBg() {}, letterbox() {}, flash() {}, toast() {}, startWallpaper() {} });

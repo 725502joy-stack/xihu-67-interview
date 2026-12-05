@@ -1,23 +1,27 @@
 """
 成員介紹（GTA 開頭）的素材產生器：
 
-    python tools/build_gta_intro.py "GTA V Rockstar Games logo intro.mp4"
+    python tools/build_gta_intro.py "GTA V Rockstar Games logo intro.mp4" cinematicboom.mp3
 
 會做兩件事：
-1. 音效 assets/sfx/gta_intro.wav
+1. 音效 assets/sfx/gta_intro.wav（最後面接上「JOYSTUDIO」炸出來的爆炸聲）
    原片只有 2 個 logo，我們有 5 個人：
    [開頭警車燈＋星星 + 第 1 個 logo]  +  [第 2 個 logo 滑進來那段] × 4  +  [最後消失＋燈光淡掉]
    接點都選在兩聲中間「幾乎沒聲音」的地方，再做兩件事避免聽起來斷掉：
    - 接點對在波形過零的地方（左右聲道加起來最接近 0）
    - 每一段的最後 50ms 用等功率交叉淡化，慢慢換成「原片裡接點前面那 50ms」，
      所以接點後面那一格剛好就是原片的下一格，波形是連續的，不會有斷層、不會「啪」一聲
+   GTA 那段結束（已經全黑、沒聲音）之後空 BOOM_GAP 秒，接上爆炸聲：
+   - 從聲音真正開始的地方剪（過零點＋2ms 淡入），畫面炸開的那一格就是聲音的第一下
+   - 音量調到「最大聲的那 0.4 秒」是 BOOM_LUFS（GTA 最大聲的地方約 -21.5，這裡大聲一點當高潮）
+   - 放在同一個音軌裡，畫面跟聲音用同一個時鐘，不會對不上
 2. 燈光 assets/gta_lights.jpg
    警車燈光本來就是很糊的光斑，縮成 64×36 再放大幾乎看不出差別，所以直接把原片縮小當背景，
    再把畫面上的 logo、右上角的通緝星星、中間那顆星星挖掉（用周圍的顏色補滿），換成我們自己畫的。
    重複的那段在接點前 1/3 秒也會淡淡地換過去，燈光不會突然跳。
    每一格 64×36，排在 64×40 的格子裡（JPEG 是 8×8 一塊，格子對齊才不會互相滲色），一排 32 格。
 
-需要：ffmpeg、numpy、scipy、Pillow
+需要：ffmpeg、numpy、scipy、Pillow、pyloudnorm
 最後印出來的數字要抄到 js/main.js 的 GTA 常數
 """
 import json
@@ -39,6 +43,10 @@ COLS = 32
 COPIES = 4             # 第 2 個 logo 那段要出現幾次（5 個人 = 第 1 個 logo + 4 次）
 XF = 0.05              # 聲音交叉淡化長度（秒）
 LXF = 10               # 燈光交叉淡化格數
+BOOM_GAP = 0.6         # GTA 那段結束後等多久才炸（秒）
+BOOM_LUFS = -18.0      # 爆炸聲最大聲的那 0.4 秒有多大聲
+BOOM_LEN = 4.8         # 爆炸聲留多長（後面幾乎沒聲音了）
+BOOM_FADE = 0.6        # 最後淡出多久
 
 
 def ffmpeg(*args):
@@ -93,6 +101,40 @@ def build_audio(x):
     k = int(0.03 * SR)
     y[-k:] *= np.linspace(1, 0, k)[:, None]
     return y, A, B
+
+
+def loudest(x):
+    """最大聲的那 0.4 秒有多大聲（LUFS，跟人耳聽起來的大小差不多）"""
+    import pyloudnorm as pyln
+    meter = pyln.Meter(SR, block_size=0.4)
+    w, hop = int(0.4 * SR), int(0.05 * SR)
+    best = -99.0
+    for a in range(0, len(x) - w, hop):
+        try:
+            best = max(best, meter.integrated_loudness(x[a:a + w]))
+        except ValueError:
+            pass
+    return best
+
+
+def build_boom(path, tmp):
+    wav = pathlib.Path(tmp) / "boom.wav"
+    ffmpeg("-i", path, "-vn", "-ac", "2", "-ar", str(SR), "-c:a", "pcm_s16le", str(wav))
+    sr, b = wavfile.read(wav)
+    assert sr == SR
+    b = b.astype(np.float64) / 32768
+    s = zero_cross(b, max(int(0.003 * SR), int(onset(b, 0, 0.5, -50) * SR)))
+    b = b[s:s + int(BOOM_LEN * SR)].copy()
+    k = int(0.002 * SR)
+    b[:k] *= np.linspace(0, 1, k)[:, None]
+    k = int(BOOM_FADE * SR)
+    b[-k:] *= (np.cos(np.linspace(0, np.pi / 2, k)) ** 2)[:, None]
+    before = loudest(b)
+    b *= 10 ** ((BOOM_LUFS - before) / 20)
+    peak = np.abs(b).max()
+    print(f"爆炸聲：從 {s / SR:.4f}s 開始剪，最大聲 {before:.1f} → {loudest(b):.1f} LUFS，峰值 {20 * np.log10(peak):.1f} dBFS")
+    assert peak < 0.9
+    return b
 
 
 def check_seams(y, A, L):
@@ -187,7 +229,7 @@ def save_atlas(frames, path):
 
 
 def main():
-    if len(sys.argv) < 2:
+    if len(sys.argv) < 3:
         print(__doc__)
         sys.exit(1)
     src = sys.argv[1]
@@ -201,17 +243,23 @@ def main():
         x = x.astype(np.float64) / 32768
         v = np.fromfile(raw, np.uint8)
         frames = v[: v.size // (W * H * 3) * W * H * 3].reshape(-1, H, W, 3).astype(np.float64)
+        boom = build_boom(sys.argv[2], tmp)
 
     y, A, B = build_audio(x)
     L = B - A
     print(f"A = {A / SR:.4f}s  B = {B / SR:.4f}s  一段 L = {L / SR:.4f}s  總長 {len(y) / SR:.3f}s")
     check_seams(y, A, L)
+    print(f"GTA 最大聲 {loudest(y):.1f} LUFS")
+    gta_len = len(y)
+    gap = np.zeros((int(round(BOOM_GAP * SR)), 2))
+    y = np.concatenate([y, gap, boom])
+    boom_at = (gta_len + len(gap)) / SR
     out_wav = ROOT / "assets" / "sfx" / "gta_intro.wav"
     wavfile.write(out_wav, SR, np.clip(np.round(y * 32767), -32768, 32767).astype(np.int16))
 
-    lights = build_lights(frames, A, B, len(y))
+    lights = build_lights(frames, A, B, gta_len)
     rows = save_atlas(lights, ROOT / "assets" / "gta_lights.jpg")
-    info = {"dur": round(len(y) / SR, 4), "A": round(A / SR, 4), "L": round(L / SR, 4),
+    info = {"dur": round(gta_len / SR, 4), "boom": round(boom_at, 4), "end": round(len(y) / SR, 4), "A": round(A / SR, 4), "L": round(L / SR, 4),
             "fps": FPS, "frames": len(lights), "cols": COLS, "w": W, "h": H, "cw": CW, "ch": CH, "rows": rows}
     print(json.dumps(info))
 

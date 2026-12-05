@@ -7,6 +7,12 @@
   src: url("../fonts/huninn-subset.woff2") format("woff2");
   font-display: block;
 }
+/* 「JOYSTUDIO」用的字：Archivo（SIL OFL）最寬最粗，只留這幾個字母（tools/build_joystudio_font.py） */
+@font-face {
+  font-family: "JoyHeavy";
+  src: url("../fonts/joystudio.woff2") format("woff2");
+  font-display: block;
+}
 
 :root {
   /* 字和顏色 */
@@ -445,6 +451,21 @@ kbd {
 }
 .gta-cap i { display: block; width: 36px; height: 36px; }
 .lowfx .gta-badge { box-shadow: 0 0 0 4px #111, inset 0 3px 0 rgba(255,255,255,.3); }
+/* 成員介紹最後炸出來的「JOYSTUDIO」：光團、衝擊波、橫向光痕、火花都從正中間出去（全部只動 transform／opacity） */
+.joy { display: none; position: absolute; inset: 0; pointer-events: none; }
+.joy > * { position: absolute; left: 960px; top: 540px; }
+.joy-halo { width: 1800px; height: 420px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 250, 242, .2), rgba(210, 225, 255, .07) 55%, transparent); }
+/* 光團和衝擊波是畫在小 canvas 上再放大（會從很小長到很大，用 CSS 漸層的話瀏覽器會一路重畫好幾次，內顯會頓） */
+.joy-glow { display: block; width: 1500px; height: 1500px; }
+.joy-ring { display: block; width: 1700px; height: 1700px; }
+.joy-streak { width: 2600px; height: 30px; border-radius: 50%;
+  background: radial-gradient(closest-side, #fff, rgba(190, 222, 255, .85) 28%, rgba(80, 140, 255, .25) 70%, transparent); }
+.joy-spark { width: 120px; height: 4px; border-radius: 2px; transform-origin: 0 50%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 236, 200, .8) 60%, #fff); }
+.joy-word { font-family: "JoyHeavy", "Arial Black", sans-serif; font-synthesis: none; font-size: 200px; line-height: 1;
+  letter-spacing: -.02em; white-space: nowrap; color: #fff; }
+.joy-word span { display: inline-block; }
 
 /* ---------- SCENE 02 開場 ---------- */
 .hero { top: 96px; font-size: 250px; line-height: 1.05; font-weight: 800; letter-spacing: -.03em; }
