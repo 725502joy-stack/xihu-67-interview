@@ -434,10 +434,10 @@ kbd {
 }
 
 /* ---------- SCENE 02 開場 ---------- */
-.hero { top: 110px; font-size: 250px; line-height: 1.05; font-weight: 800; letter-spacing: -.03em; }
-.hero-sub { top: 400px; font-size: 62px; font-weight: 700; }
+.hero { top: 96px; font-size: 250px; line-height: 1.05; font-weight: 800; letter-spacing: -.03em; }
+.hero-sub { top: 408px; font-size: 62px; font-weight: 700; }
 .hero-sub span { --tint: var(--sky); display: inline-block; padding: 12px 40px; border-radius: 999px; color: var(--ink); }
-.hero-lines { position: absolute; left: 200px; right: 200px; top: 520px; font-size: 54px; line-height: 1.6; font-weight: 500; text-align: center; color: var(--ink); }
+.hero-lines { position: absolute; left: 200px; right: 200px; top: 528px; font-size: 54px; line-height: 1.6; font-weight: 500; text-align: center; color: var(--ink); }
 .hero-lines p { display: block; }
 
 /* ---------- SCENE 03 受訪者 ---------- */
@@ -461,7 +461,7 @@ kbd {
 /* 角色卡：像一張全息卡 */
 .card {
   --tint: #FFE58A;
-  position: absolute; left: 1210px; top: 40px;
+  position: absolute; left: 1210px; top: 66px;
   width: 600px; height: 784px;
   border-radius: 56px;
   overflow: hidden;
@@ -486,7 +486,7 @@ kbd {
   overflow: hidden;
 }
 .pf-anon {
-  left: 1210px; width: 600px; top: 856px;
+  left: 1210px; width: 600px; top: 878px;
   text-align: center;
   font-size: 34px; line-height: 1.2; font-weight: 600;
   letter-spacing: 8px; padding-left: 8px;
@@ -516,7 +516,8 @@ kbd {
   padding: 40px 30px;
   text-align: center;
   isolation: isolate;
-  display: flex; flex-direction: column; justify-content: center; align-items: stretch;
+  display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch;
+  padding-top: 132px;   /* 三張卡的大字對齊同一條線（小字一行或兩行都一樣），不各自垂直置中 */
 }
 .stat-card .num { display: inline-block; min-width: 1.2em; font-variant-numeric: tabular-nums; }
 .stat-card .big { font-size: 86px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; margin-bottom: 36px; white-space: nowrap; }
@@ -661,6 +662,7 @@ kbd {
 .dark .bubble { color: #fff; }
 
 /* ---------- 中場故障：像 Mac 的玻璃視窗 ---------- */
+.warn-scrim { position: absolute; inset: 0; z-index: 55; background: radial-gradient(ellipse at 50% 50%, rgba(28,22,64,.34), rgba(28,22,64,.18) 70%); pointer-events: none; }
 .glitch-bar { position: absolute; left: -100px; width: 2120px; z-index: 50; opacity: .75; }
 /* 對話框等級的玻璃：多一層霧（後面的卡片不會在字後面變成一團一團髒髒的影子） */
 .warn {

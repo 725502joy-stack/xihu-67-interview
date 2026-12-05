@@ -168,6 +168,24 @@ function fitPhrases(target, words) {
     target.style.fontSize = Math.floor(fs * avail / widest * 0.98) + "px";
   }
 }
+/* 視覺置中：全形的「！」「，」「。」只有一半有筆畫、另一半是空白，置中的一行字結尾是它們時，整行看起來會偏左。
+   用畫布量出第一個字左邊、最後一個字右邊「沒有筆畫的空白」各有多寬，把整行往右推一半的差距（用 CSS translate，不會跟 GSAP 的 transform 打架）
+   只用在「一行、置中」的大字上 */
+const _ink = document.createElement("canvas").getContext("2d");
+function optical(...nodes) {
+  nodes.flat().forEach(node => {
+    const txt = Array.from(node.textContent.replace(/\s+$/, "").replace(/^\s+/, ""));
+    if (!txt.length) return;
+    const cs = getComputedStyle(node);
+    _ink.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const f = _ink.measureText(txt[0]), l = _ink.measureText(txt[txt.length - 1]);
+    const lead = -f.actualBoundingBoxLeft;
+    const trail = l.width - l.actualBoundingBoxRight + (parseFloat(cs.letterSpacing) || 0);
+    const dx = Math.round((trail - lead) / 2);
+    node.style.translate = Math.abs(dx) >= 2 ? `${dx}px 0` : "";
+  });
+}
+
 /* 從天上掉下來的字：重力（越掉越快）→ 落地壓扁一下 → 彈回來 */
 function dropIn(tl, target, at, from = -460) {
   if (FX.reduced) return tl.fromTo(target, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, ease: "out" }, at);
@@ -390,6 +408,7 @@ function sceneIntro() {
   ambient(14);
   const hero = el("div", "abs center-x title hero", esc(INTRO.title), sceneEl);
   const chars = split(hero);
+  optical(hero);
   const q = chars[chars.length - 1];
   const sub = el("div", "abs center-x hero-sub", `<span>${esc(INTRO.sub)}</span>`, sceneEl);
   const pill = $("span", sub);
@@ -519,6 +538,7 @@ function sceneSchool() {
   const note = el("div", "abs src-note", "資料來源：溪湖高中招生簡介（不是我們亂掰的）", sceneEl);
   gsap.set(note, { autoAlpha: 0 });
   const chars = split(title);
+  optical(title);
   const tl = A(gsap.timeline({ delay: 0.2 }));
   tl.add(rise(chars, { stagger: { amount: 0.5, ease: "power1.in" }, dist: 40, sound: "tap", vol: 0.5 }))
     /* 三張卡像發牌一樣一張一張放到桌上 */
@@ -675,6 +695,7 @@ function sceneMenu() {
 
   const tl = A(gsap.timeline());
   tl.add(rise(split(title), { stagger: { amount: 0.4 }, dist: 34, sound: "tap", vol: 0.5 }));
+  optical(title);
   if (first) {
     /* 第一次：十張卡從中間往外一波一波冒出來 */
     tl.fromTo(cards, { autoAlpha: 0, y: 70, scale: 0.86 },
@@ -756,6 +777,8 @@ function openQuestion(id) {
   }
   tl.to(".mn-title, .progress", { autoAlpha: 0, y: -12, duration: 0.3, ease: "out" }, 0)
     .to(L, { r: L.far(), duration: 0.55, ease: "inOut", onUpdate: L.draw }, v === 0 ? 0.2 : 0.3)
+    /* 鏡片在長大的時候，背後的桌布就先換成這一題的顏色：鏡片淡掉時底下已經是同一個顏色，不會先閃回選單的紫色 */
+    .call(() => setBg(color, 0.6), [], v === 0 ? 0.2 : 0.3)
     .call(() => { clearScene(); sceneQuestion(id, color); L.el.style.clipPath = "none"; })
     .to(L.el, { autoAlpha: 0, duration: 0.6, ease: "out", onComplete: () => { L.el.remove(); ST.locked = false; } })
     .fromTo([sceneEl, decoEl], { scale: 1.04 }, { scale: 1, duration: 0.9, ease: "expo", clearProps: "transform" }, "<");
@@ -934,15 +957,21 @@ function intermission() {
   cells[0].classList.add("low");   /* 15%：只剩一格紅色在閃 */
   const lc = $(".l-coral", warn), ls = $(".l-sky", warn), lm = $(".l-main", warn);
   gsap.set(warn, { autoAlpha: 0 });
+  /* 警告視窗出來時：後面的選單暗下去、往後退一點（不用透明度，題目卡是玻璃，父層透明會讓玻璃失效） */
+  const scrim = el("div", "warn-scrim", null, sceneEl);
+  const behind = $$(".grid, .mn-title, .progress", sceneEl);
+  gsap.set(scrim, { autoAlpha: 0 });
 
   const done = () => {
     if (!warn.isConnected) return;
     ST.skip = null;
-    gsap.killTweensOf([warn, lc, ls, lm, ...bars, ...cells]);
+    gsap.killTweensOf([warn, scrim, ...behind, lc, ls, lm, ...bars, ...cells]);
     gsap.timeline()
       .to(warn, { scale: 1.03, duration: 0.12, ease: "out" })
       .to(warn, { scale: 0.92, y: -20, autoAlpha: 0, duration: 0.3, ease: "out", onStart: () => sfx("zip") })
-      .call(() => { burst(960, 540, 30, 1); ripple(960, 540, { size: 420, scale: 4 }); shake(16); warn.remove(); bars.forEach(b => b.remove()); ST.locked = false; });
+      .to(scrim, { autoAlpha: 0, duration: 0.45, ease: "out", onComplete: () => scrim.remove() }, 0.2)
+      .to(behind, { scale: 1, ...SPRING.springSlow }, 0.2)
+      .call(() => { burst(960, 540, 30, 1); ripple(960, 540, { size: 420, scale: 4 }); shake(16); warn.remove(); bars.forEach(b => b.remove()); ST.locked = false; }, [], 0.42);
   };
 
   const tl = A(gsap.timeline({ onComplete: done }));
@@ -951,6 +980,8 @@ function intermission() {
       .to(bars, { autoAlpha: 0, duration: 0.2, ease: "out" }, 0.36);
   }
   tl.call(() => { shake(24); sfx("glitch"); }, [], 0)
+    .to(scrim, { autoAlpha: 1, duration: 0.5, ease: "out" }, 0.3)
+    .to(behind, { scale: 0.95, duration: 0.7, ease: "expo" }, 0.3)
     .fromTo(warn, { autoAlpha: 0, scale: 0.9, y: 30 }, { autoAlpha: 1, scale: 1, y: 0, ...SPRING.springPop, onStart: () => sfx("pop") }, 0.4)
     .fromTo([lc, ls], { autoAlpha: 0.9 }, { scrambleText: { text: msg, chars: "▓▒░#%", speed: 0.6 }, duration: 0.8 }, "<")
     .to(lc, { x: -8, duration: 1.6, ease: "tremble" }, "<")
@@ -1025,6 +1056,7 @@ function unlockScene() {
   const l1 = el("div", "abs ul-line ul-1", esc(UNLOCK.lines[0]), sceneEl);
   const l2 = el("div", "abs ul-line ul-2", esc(UNLOCK.lines[1]), sceneEl);
   const c1 = split(l1), c2 = split(l2);
+  optical(l1, l2);
   const tl = A(gsap.timeline());
   tl.call(() => sfx("slam", 0.8), [], 0.35)
     .add(slam(c1, { stagger: 0.07 }), 0)
@@ -1045,6 +1077,7 @@ function countdown(old) {
   $$(".sticker, .btn", sceneEl).forEach(e => gsap.to(e, { autoAlpha: 0, scale: 0.9, duration: 0.25, ease: "out" }));
   A(fadeAway(old, { stagger: 0.06, onStart: () => sfx("swish") }));
   const label = el("div", "abs cd-label", phraseHTML(UNLOCK.countdownLabel), sceneEl);
+  optical(label);
   /* 給觀眾 6.7 秒：大數字從 6.7 倒數到 0.0，外面一圈光環跟著慢慢變短，最後 2 秒變紅 */
   const SEC = 6.7;
   const ring = el("div", "abs cd-ring", `<svg viewBox="0 0 200 200"><circle class="trk" cx="100" cy="100" r="92"/><circle class="arc" cx="100" cy="100" r="92"/></svg>`, sceneEl);
@@ -1160,6 +1193,7 @@ function golden(stars, view) {
   const g = el("div", "golden", `${Q11.golden.map(l => `<div class="golden-line">${esc(l)}</div>`).join("")}<svg viewBox="0 0 1300 80"><path d="M10,40 C120,0 220,0 330,40 S540,80 650,40 S860,0 970,40 S1180,80 1290,40" fill="none" stroke="${C.coral}" stroke-width="16" stroke-linecap="round"/></svg>`, sceneEl);
   const lines = $$(".golden-line", g);
   const chars = lines.flatMap(l => split(l));
+  optical(lines);
   const path = $("path", g);
   gsap.set(path, { drawSVG: "0%" });
   gsap.set(chars, { autoAlpha: 0 });
@@ -1195,6 +1229,7 @@ function sceneThanks() {
   const t = el("div", "abs title thanks", ENDING.thanks.map(l => `<div>${esc(l)}</div>`).join(""), sceneEl);
   t.style.top = "300px";
   const chars = $$("div", t).flatMap(d => split(d));
+  optical($$(":scope > div", t));
   const tl = A(gsap.timeline({ delay: 0.3 }));
   tl.add(slam(chars, { stagger: 0.07 }))
     .call(() => { shake(26); sfx("slam"); confetti(36); })
@@ -1242,6 +1277,7 @@ function sceneFinale() {
   const f67 = el("div", "abs fin67", mark67("67"), sceneEl);
   const askChars = split(ask);
   const ansChars = split(ans);
+  optical(w, ask, ans);
   gsap.set([w, f67, ...askChars, ...ansChars], { autoAlpha: 0 });
 
   const tl = A(gsap.timeline({ delay: 2 }));
