@@ -1493,7 +1493,7 @@ function sceneThanks() {
   optical($$(":scope > div", t));
   const tl = A(gsap.timeline({ delay: 0.3 }));
   tl.add(slam(chars, { stagger: 0.07 }))
-    .call(() => { shake(26); sfx("slam"); sfx("applause"); confetti(36); })
+    .call(() => { shake(26); sfx("slam"); confetti(36); })
     /* 落地後字慢慢地一波一波晃，像在跟大家揮手 */
     .call(() => { if (!FX.reduced) A(gsap.to(chars, { y: -14, duration: 0.9, ease: "sine.inOut", stagger: { each: 0.08, repeat: -1, yoyo: true } })); }, [], "+=0.4")
     .call(() => button("真的嗎？", 1640, 985, () => go(sceneCredits, "E"), { cls: "small sky" }), [], "+=0.6");
