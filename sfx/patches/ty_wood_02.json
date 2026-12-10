@@ -1,0 +1,27 @@
+{
+ "name": "ty_wood_02",
+ "description": "Q4 上課：敲木頭「叩」。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/knock.mp3",
+   "start": 0.325,
+   "length": 0.1,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.048,
+    "release": 0.05,
+    "curve": 2
+   }
+  }
+ ],
+ "master": {
+  "lufs": -30.8,
+  "peak_db": -1,
+  "highpass": 150
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "name": "zip",
+ "description": "東西被拉走、載入條往前衝：撕一段膠帶「嘶啦」。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/tape2.mp3",
+   "start": 0.185,
+   "length": 0.27,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.188,
+    "release": 0.08,
+    "curve": 2
+   }
+  }
+ ],
+ "master": {
+  "lufs": -27,
+  "peak_db": -1,
+  "highpass": 200
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

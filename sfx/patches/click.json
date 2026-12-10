@@ -1,0 +1,33 @@
+{
+ "name": "click",
+ "description": "按下按鈕：塑膠按鍵「喀」。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/click_btn.mp3",
+   "start": 0.015,
+   "length": 0.12,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.06799999999999999,
+    "release": 0.05,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 10000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -25,
+  "peak_db": -1,
+  "highpass": 300
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

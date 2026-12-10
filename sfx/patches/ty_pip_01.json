@@ -1,0 +1,27 @@
+{
+ "name": "ty_pip_01",
+ "description": "Q5 問問題：鍵盤打字。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/keyboard.mp3",
+   "start": 0.005,
+   "length": 0.09,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.047999999999999994,
+    "release": 0.04,
+    "curve": 2
+   }
+  }
+ ],
+ "master": {
+  "lufs": -30.8,
+  "peak_db": -1,
+  "highpass": 300
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

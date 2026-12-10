@@ -1,0 +1,9 @@
+{
+  "name": "chase-render",
+  "private": true,
+  "description": "追車影片算圖工具（不會放上網站）",
+  "dependencies": {
+    "playwright-core": "^1.49.1",
+    "three": "^0.170.0"
+  }
+}

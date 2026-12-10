@@ -1,0 +1,33 @@
+{
+ "name": "glitch",
+ "description": "解鎖前的雜訊：訊號干擾「滋滋」。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/glitch.mp3",
+   "start": 0.028,
+   "length": 0.54,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.48800000000000004,
+    "release": 0.05,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 10000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -24,
+  "peak_db": -1,
+  "highpass": 200
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

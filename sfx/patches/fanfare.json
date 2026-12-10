@@ -1,0 +1,27 @@
+{
+ "name": "fanfare",
+ "description": "時間到、充電完成、金句：一群人歡呼「喔——！」。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/cheer.mp3",
+   "start": 0.3,
+   "length": 1.5,
+   "env": {
+    "attack": 0.08,
+    "hold": 0.82,
+    "release": 0.6,
+    "curve": 2
+   }
+  }
+ ],
+ "master": {
+  "lufs": -22,
+  "peak_db": -1,
+  "highpass": 150
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

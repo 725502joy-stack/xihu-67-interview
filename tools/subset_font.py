@@ -1,0 +1,36 @@
+import pathlib
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SOURCES = ["index.html", "js/data.js", "js/main.js", "js/fx.js", "js/answers.js", "js/relay.js", "js/paper.js", "js/devpanel.js"]
+
+
+def main():
+    if len(sys.argv) < 2:
+        print("usage: python tools/subset_font.py <jf-openhuninn-2.1.ttf>")
+        sys.exit(1)
+    src_font = sys.argv[1]
+    chars = set()
+    for rel in SOURCES:
+        chars.update((ROOT / rel).read_text(encoding="utf-8"))
+    chars.update(chr(c) for c in range(0x20, 0x7F))
+    chars.update("０１２３４５６７８９％！？，。、：；「」『』（）…·")
+    text = "".join(sorted(c for c in chars if c.isprintable()))
+    out = ROOT / "fonts" / "huninn-subset.woff2"
+    out.parent.mkdir(exist_ok=True)
+    tmp = ROOT / "tools" / "_chars.txt"
+    tmp.write_text(text, encoding="utf-8")
+    subprocess.run([
+        sys.executable, "-m", "fontTools.subset", src_font,
+        f"--text-file={tmp}",
+        "--flavor=woff2",
+        "--layout-features=*",
+        f"--output-file={out}",
+    ], check=True)
+    tmp.unlink()
+    print(f"OK：{len(text)} 個字 → {out}（{out.stat().st_size // 1024} KB）")
+
+
+if __name__ == "__main__":
+    main()

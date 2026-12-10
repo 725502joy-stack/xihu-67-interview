@@ -1,0 +1,33 @@
+{
+ "name": "draw",
+ "description": "畫線、劃重點：噴漆「嘶——」。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/spray_short.mp3",
+   "start": 0.05,
+   "length": 0.48,
+   "env": {
+    "attack": 0.015,
+    "hold": 0.345,
+    "release": 0.12,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 9000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -30,
+  "peak_db": -1,
+  "highpass": 500
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

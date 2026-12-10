@@ -1,0 +1,33 @@
+{
+ "name": "sparkle",
+ "description": "閃亮（大聲版，現在沒用到）：風鈴刷下來。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/marktree.mp3",
+   "start": 0,
+   "length": 1.0,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.598,
+    "release": 0.4,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 9000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -24,
+  "peak_db": -1,
+  "highpass": 1000
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

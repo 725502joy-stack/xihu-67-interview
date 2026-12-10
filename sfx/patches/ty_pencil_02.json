@@ -1,0 +1,33 @@
+{
+ "name": "ty_pencil_02",
+ "description": "Q2 讀書：鉛筆在紙上寫一筆。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/pencil_draw.mp3",
+   "start": 0.9,
+   "length": 0.08,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.048,
+    "release": 0.03,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 9000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -31.7,
+  "peak_db": -1,
+  "highpass": 400
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

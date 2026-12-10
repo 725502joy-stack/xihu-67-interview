@@ -1,0 +1,33 @@
+{
+ "name": "blip",
+ "description": "點點、數字跳動：噴漆罐裡的珠子「喀」一下（比 hover 大聲）。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/rattle.mp3",
+   "start": 0.305,
+   "length": 0.08,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.038,
+    "release": 0.04,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 7000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -30,
+  "peak_db": -1,
+  "highpass": 600
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

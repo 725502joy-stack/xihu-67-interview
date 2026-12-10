@@ -1,0 +1,33 @@
+{
+ "name": "ty_hat",
+ "description": "Q9 熱音社表演：鼓手敲一下 hi-hat。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/hihat2.mp3",
+   "start": 0,
+   "length": 0.12,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.057999999999999996,
+    "release": 0.06,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 11000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -31,
+  "peak_db": -1,
+  "highpass": 2000
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "name": "pop_02",
+ "description": "東西冒出來：麥克筆蓋蓋上「喀」。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/cap_sharpie.mp3",
+   "start": 1.575,
+   "length": 0.14,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.07800000000000001,
+    "release": 0.06,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 10000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -25.5,
+  "peak_db": -1,
+  "highpass": 200
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

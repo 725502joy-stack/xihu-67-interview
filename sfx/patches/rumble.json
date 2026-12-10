@@ -1,0 +1,27 @@
+{
+ "name": "rumble",
+ "description": "解鎖的震動：真的鐵捲門轟隆隆。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/shutter.mp3",
+   "start": 0,
+   "length": 1.6,
+   "env": {
+    "attack": 0.05,
+    "hold": 1.05,
+    "release": 0.5,
+    "curve": 2
+   }
+  }
+ ],
+ "master": {
+  "lufs": -24,
+  "peak_db": -1,
+  "highpass": 60
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

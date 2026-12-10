@@ -1,0 +1,33 @@
+{
+ "name": "hover",
+ "description": "滑鼠移上去：噴漆罐裡的珠子輕輕「叩」一下。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/rattle.mp3",
+   "start": 0.055,
+   "length": 0.07,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.028000000000000004,
+    "release": 0.04,
+    "curve": 2
+   },
+   "filters": [
+    {
+     "type": "lowpass",
+     "cutoff": 9000
+    }
+   ]
+  }
+ ],
+ "master": {
+  "lufs": -34,
+  "peak_db": -1,
+  "highpass": 800
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

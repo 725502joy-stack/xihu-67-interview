@@ -1,0 +1,27 @@
+{
+ "name": "tap",
+ "description": "文字一行一行跳出來：鉛筆點在紙上，很小聲。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/pencil_tap.mp3",
+   "start": 0,
+   "length": 0.08,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.038,
+    "release": 0.04,
+    "curve": 2
+   }
+  }
+ ],
+ "master": {
+  "lufs": -29.5,
+  "peak_db": -1,
+  "highpass": 400
+ },
+ "vary": {
+  "pitch": 1.5,
+  "gain_db": 1
+ }
+}

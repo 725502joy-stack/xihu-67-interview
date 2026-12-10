@@ -1,0 +1,40 @@
+{
+ "name": "boom",
+ "description": "大爆炸：很低的重擊 + 一點爆炸的碎聲。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/bass_impact.mp3",
+   "start": 0.055,
+   "length": 1.5,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.698,
+    "release": 0.8,
+    "curve": 2
+   }
+  },
+  {
+   "wave": "sample",
+   "file": "../sources/boom.mp3",
+   "start": 0,
+   "length": 0.4,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.14800000000000002,
+    "release": 0.25,
+    "curve": 2
+   },
+   "gain_db": -8
+  }
+ ],
+ "master": {
+  "lufs": -17,
+  "peak_db": -1,
+  "highpass": 30
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

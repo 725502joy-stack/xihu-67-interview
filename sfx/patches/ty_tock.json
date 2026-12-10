@@ -1,0 +1,27 @@
+{
+ "name": "ty_tock",
+ "description": "Q6 緊張：時鐘滴答。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/clock.mp3",
+   "start": 0.025,
+   "length": 0.08,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.038,
+    "release": 0.04,
+    "curve": 2
+   }
+  }
+ ],
+ "master": {
+  "lufs": -30,
+  "peak_db": -1,
+  "highpass": 300
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}

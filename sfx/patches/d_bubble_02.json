@@ -1,0 +1,27 @@
+{
+ "name": "d_bubble_02",
+ "description": "Q3 鍋子冒泡泡：「啵」。",
+ "layers": [
+  {
+   "wave": "sample",
+   "file": "../sources/bubble2.mp3",
+   "start": 0,
+   "length": 0.1,
+   "env": {
+    "attack": 0.002,
+    "hold": 0.058,
+    "release": 0.04,
+    "curve": 2
+   }
+  }
+ ],
+ "master": {
+  "lufs": -28.8,
+  "peak_db": -1,
+  "highpass": 200
+ },
+ "vary": {
+  "pitch": 0,
+  "gain_db": 0
+ }
+}
