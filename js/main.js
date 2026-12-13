@@ -596,7 +596,7 @@ function loading() {
   });
 }
 
-const GTA = { dur: 21.4212, boom: 33.9212, end: 38.7212, A: 11.6724, L: 1.9856, fps: 30, frames: 643, cols: 32, w: 64, h: 36, cw: 64, ch: 40 };
+const GTA = { dur: 21.4212, boom: 29.5045, end: 34.3045, A: 11.6724, L: 1.9856, fps: 30, frames: 643, cols: 32, w: 64, h: 36, cw: 64, ch: 40 };
 const GTA_IMG = new Image();
 GTA_IMG.src = "assets/gta_lights.jpg";
 const JOY = "JOYSTUDIO";
