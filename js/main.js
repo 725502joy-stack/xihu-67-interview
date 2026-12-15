@@ -222,6 +222,7 @@ function dropIn(tl, target, at, from = -460) {
 
 const fakeEl = $("#fake-intro");
 function fakeClear() {
+  if (BGM.cur && BGM.cur.k === "bling") bgm(null, { out: 0.5 });
   gsap.killTweensOf($$("#fake-intro *"));
   fakeEl.innerHTML = "";
   fakeEl.hidden = true;
@@ -238,6 +239,7 @@ function scenePlay() {
   bgm(null, { out: 0.5 });
   setBg(C.cream);
   fakeClear();
+  BGM.prep("bling");
   fakeEl.hidden = false;
   onLeave(fakeClear);
   const scr = el("div", "fi-screen fi-play", `
@@ -311,6 +313,7 @@ function fakeIntro() {
   ST.locked = true;
   fakeEl.innerHTML = "";
   fakeEl.hidden = false;
+  bgm("bling", { at: 0, vol: BGM_VOL.fake, fade: 0.3 });
   const WORDART = "高中生活超充實！".split("").map((c, i) => `<i style="color:${["#FF0000", "#FF8800", "#FFFF00", "#00CC00", "#00FFFF", "#0000FF", "#CC00FF", "#FF00CC"][i % 8]}">${c}</i>`).join("");
   const scr = el("div", "fi-screen", `
     <div class="fi-bg"></div>
@@ -394,6 +397,8 @@ function fakeIntro() {
     ST.fakeEsc = null;
     if (slide) slide.kill();
     if (marq) marq.kill();
+    bgm(null, { out: 2 });
+    BGM.drop("bling");
     ST.scene = "play";
     ambient(14);
     loading();

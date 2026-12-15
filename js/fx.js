@@ -494,9 +494,10 @@ const MUSIC = {
   ib:   { file: "bgm_ib.m4a",   A: 24.22,  B: 49.82 },
   wfl:  { file: "bgm_wfl.m4a",  A: 2.073,  B: 91.9831 },
   baby: { file: "bgm_baby.m4a", S: 12.5, A: 33.871, B: 96.7281 },
-  iris: { file: "bgm_iris.m4a" }
+  iris: { file: "bgm_iris.m4a" },
+  bling: { file: "bgm_bling.m4a", A: 0, B: 208.5 }
 };
-const BGM_VOL = { intro: 0.45, profile: 0.4, kickoff: 0.45, menu: 0.35, answer: 0.25, q11: 0.3, golden: 0.55 };
+const BGM_VOL = { intro: 0.45, profile: 0.4, kickoff: 0.45, menu: 0.35, answer: 0.25, q11: 0.3, golden: 0.55, fake: 0.45 };
 const BGM_GAIN = 0.6;
 
 const BGM = {
